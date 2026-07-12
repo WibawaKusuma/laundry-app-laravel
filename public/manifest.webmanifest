@@ -1,0 +1,25 @@
+{
+    "name": "IS Laundry",
+    "short_name": "IS Laundry",
+    "description": "Sistem operasional laundry untuk transaksi, pelanggan, paket, promo, dan laporan.",
+    "start_url": "/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#f1f5f9",
+    "theme_color": "#1d4ed8",
+    "orientation": "portrait-primary",
+    "icons": [
+        {
+            "src": "/icons/favicon.png",
+            "sizes": "348x348",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/pwa-icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ]
+}
