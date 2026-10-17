@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,6 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckTenantRole::class,
         ]);
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->is('superadmin*')) {
+                return route('superadmin.login');
+            }
+            return route('login');
+        });
         $middleware->validateCsrfTokens(except: [
             'pos/calculate',
             'orders/*/status',

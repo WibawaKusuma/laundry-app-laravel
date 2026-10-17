@@ -30,9 +30,7 @@ Route::middleware([
         ->middleware('throttle:pin-throttle');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/', function () {
-        return redirect()->route('pos.index');
-    });
+
 
     // POS Routes (Owner, Admin Cabang, Kasir)
     Route::middleware(['role:owner,admin_cabang,kasir'])->group(function () {
