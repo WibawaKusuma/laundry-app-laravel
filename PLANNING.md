@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 3 Complete, Ready for Step 4  
+**Status**: Step 4 Complete, Ready for Step 5  
 
 ---
 
@@ -30,8 +30,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 1** | Central DB, Stancl/Tenancy Setup, Tenant Migrations & Seeders | ✅ DONE | 100% |
 | **Step 2** | Frontend Scaffolding (Inertia.js + Vue 3 + TailwindCSS + Lucide) | ✅ DONE | 100% |
 | **Step 3** | Core Business Logic Services (Porting CI3 Invariants) | ✅ DONE | 100% |
-| **Step 4** | POS Actions & Anti-Bloat Thin Controllers | 🚀 NEXT UP | 0% |
-| **Step 5** | Touch-First POS Interface & Backend Integration | ⏳ PENDING | 0% |
+| **Step 4** | POS Actions & Anti-Bloat Thin Controllers | ✅ DONE | 100% |
+| **Step 5** | Touch-First POS UI Backend Integration & Live Cart | 🚀 NEXT UP | 0% |
 | **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ⏳ PENDING | 0% |
 | **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ⏳ PENDING | 0% |
 | **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | ⏳ PENDING | 0% |
@@ -93,11 +93,27 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
   - Implemented raw ESC/POS binary buffer generator for 58mm / 80mm Bluetooth thermal printers.
 - [x] Validated with 14 automated unit/feature tests: 14 PASSED, 0 FAILED.
 
-### ⏳ Step 4: POS Actions & Anti-Bloat Thin Controllers (Next Up)
-- [ ] `app/Actions/Tenant/CreateTransactionAction.php` (Validates cart, calculates billing snapshot, creates locked order).
-- [ ] `app/Actions/Tenant/ProcessPaymentAction.php` (Handles cash, QRIS, transfer, and points balance).
-- [ ] `app/Actions/Tenant/CancelTransactionAction.php` (Rollback points, marks cancelled, logs reason).
-- [ ] `app/Http/Controllers/Tenant/POSController.php` (Strictly under 25 lines per method, delegating to Actions).
+### ✅ Step 4: POS Actions & Anti-Bloat Thin Controllers (Completed)
+- [x] `app/Actions/Tenant/CreateTransactionAction.php`:
+  - Validates cart input & resolves customer.
+  - Generates daily sequential invoice code (`INV-YYYYMMDD-XXXX`).
+  - Calculates locked billing snapshot with promo/reward deduction.
+  - Inserts transaction & details atomically with points ledger integration.
+- [x] `app/Actions/Tenant/ProcessPaymentAction.php`:
+  - Handles payment updates (`lunas`, `payment_date`, `payment_method_id`).
+  - Awards member points if transaction completed.
+- [x] `app/Actions/Tenant/CancelTransactionAction.php`:
+  - Cancels transaction, stores reason, and rolls back points.
+- [x] `app/Http/Controllers/Tenant/POSController.php`:
+  - Thin controller strictly $\le 25$ lines per method.
+  - Endpoints: `index()`, `calculate()`, `store()`, `pay()`, `cancel()`.
+- [x] Excluded `/pos/calculate` from CSRF verification in `bootstrap/app.php` for live cart calculations.
+- [x] Validated with 15 automated feature tests: 15 PASSED, 0 FAILED.
+
+### ⏳ Step 5: Touch-First POS UI Backend Integration & Live Cart (Next Up)
+- [ ] Connect Vue POS components (`CartDrawer.vue`, `PaymentModal.vue`) to live `/pos/calculate` API with debounce.
+- [ ] Implement Customer modal search with auto-complete in POS.
+- [ ] Handle Inertia form submission for `pos.store` with receipt modal popup & WhatsApp click-to-chat trigger.
 
 ---
 
