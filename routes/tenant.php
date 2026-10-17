@@ -18,6 +18,7 @@ Route::middleware([
     'web',
     InitializeTenancyByDomain::class,
     PreventAccessFromCentralDomains::class,
+    \App\Http\Middleware\EnsureTenantIsActive::class,
 ])->group(function () {
     // Auth Routes
     Route::get('/login', [AuthController::class, 'loginPage'])->name('login');
