@@ -1,13 +1,11 @@
 ﻿# AGENTS.md — Standar Operasional & Panduan Pengembang AI
-## Proyek: Laundry App (Modern Multi-Tenant Architecture)
+## Proyek: Laundry App (Modern Multi-Tenant SaaS Platform)
 
-Dokumen ini adalah **SOP (Standard Operating Procedure)** wajib bagi setiap AI Agent / Software Engineer yang bekerja pada codebase `C:\Project\laundry-app`. Dokumen ini menjamin bahwa arsitektur tetap bersih, modular, tidak membengkak, dan patuh pada seluruh aturan bisnis laundry.
+Dokumen ini adalah **SOP (Standard Operating Procedure)** wajib bagi setiap AI Agent / Software Engineer yang bekerja pada codebase `C:\Project\laundry-app`. Dokumen ini menjamin arsitektur tetap bersih, modular, aman, dan patuh pada seluruh aturan bisnis laundry dan platform SaaS.
 
 ---
 
 ## 1. Aturan Anti-Bloatware (Pencegahan File Membengkak)
-
-Salah satu masalah terbesar di sistem lama adalah controller raksasa (>1.400 baris kode). Di sistem baru ini, diberlakukan aturan ketat:
 
 ### 1.1. Aturan Controller (Thin Controller)
 * Controller **HANYA** bertugas menerima request, memanggil Action/Service, dan mengembalikan response/Inertia view.
@@ -20,10 +18,10 @@ Salah satu masalah terbesar di sistem lama adalah controller raksasa (>1.400 bar
 Client Request
       │
       ▼
-FormRequest           ──> Memvalidasi data & sanitasi
+FormRequest           ──> Memvalidasi data & sanitasi input
       │
       ▼
-Controller            ──> Menerima DTO / Validated Data
+Controller            ──> Menerima input & memanggil Action (15 baris)
       │
       ▼
 Action Class          ──> Mengorkestrasi 1 aksi tunggal (Single Responsibility)
@@ -39,115 +37,91 @@ Action Class          ──> Mengorkestrasi 1 aksi tunggal (Single Responsibili
 
 ---
 
-## 2. Struktur Direktori Lengkap & Penempatan File (Project Layout)
+## 2. SOP Saklar Fitur Modular (Feature Toggles)
 
-Setiap file baru **HARUS** ditempatkan pada folder yang sesuai dengan fungsinya:
+Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bot) dikendalikan melalui konfigurasi dinamis:
 
-```text
-C:\Project\laundry-app/
-├── app/
-│   ├── Actions/
-│   │   ├── Central/                    <-- Aksi Superadmin (CreateTenantAction, dll)
-│   │   └── Tenant/
-│   │       ├── CreateTransactionAction.php    <-- Aksi simpan order kasir
-│   │       ├── ProcessPaymentAction.php       <-- Aksi bayar tagihan
-│   │       ├── CancelTransactionAction.php    <-- Aksi batalkan nota
-│   │       └── UpdateTransactionItemsAction.php
-│   ├── DTOs/                           <-- Data Transfer Objects
-│   │   └── TransactionData.php
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── Central/                <-- Controller Super Admin (Web pusat)
-│   │   │   └── Tenant/                 <-- Controller Kasir & Admin Cabang
-│   │   │       ├── POSController.php
-│   │   │       ├── TransactionController.php
-│   │   │       ├── CustomerController.php
-│   │   │       ├── ExpenseController.php
-│   │   │       └── ReportController.php
-│   │   ├── Middleware/
-│   │   │   └── EnsureUserRole.php      <-- Proteksi RBAC
-│   │   └── Requests/
-│   │       └── Tenant/                 <-- Validasi Form Request per fitur
-│   │           ├── StoreTransactionRequest.php
-│   │           └── ProcessPaymentRequest.php
-│   ├── Models/
-│   │   ├── Central/                    <-- Model Central DB: Tenant, Domain
-│   │   └── Tenant/                     <-- Model Tenant DB: Transaction, Customer, dll
-│   ├── Services/
-│   │   ├── BenefitCalculatorService.php   <-- Kalkulator Diskon Promo & Reward
-│   │   ├── PointLedgerService.php         <-- Pengelola Poin Atomik
-│   │   ├── ThermalReceiptService.php      <-- Generator Byte ESC/POS Bluetooth
-│   │   └── NotificationService.php        <-- WhatsApp Message Builder
-│   └── Jobs/
-│       └── SendWhatsappNotificationJob.php <-- Background Worker Queue
-├── database/
-│   ├── migrations/                     <-- KHUSUS Central Database (tenants, domains)
-│   └── migrations/tenant/              <-- KHUSUS Tenant Database (transaksi, dll)
-├── resources/
-│   ├── js/
-│   │   ├── Pages/                      <-- Halaman Utama (Inertia View)
-│   │   │   ├── POS/Index.vue
-│   │   │   ├── Transaksi/Detail.vue
-│   │   │   └── Laporan/Index.vue
-│   │   ├── Components/
-│   │   │   ├── POS/                    <-- Sub-komponen modular POS
-│   │   │   │   ├── CategoryTabs.vue
-│   │   │   │   ├── PackageGrid.vue
-│   │   │   │   ├── CartDrawer.vue
-│   │   │   │   ├── QuickKeypad.vue
-│   │   │   │   └── PaymentModal.vue
-│   │   │   └── UI/                     <-- Komponen Dasar (Button, Badge, Modal, Input)
-│   │   └── composables/                <-- Logic reaktif (useCart, useThermalPrinter)
-│   └── css/
-├── routes/
-│   ├── web.php                         <-- Route Central DB
-│   └── tenant.php                      <-- Route Tenant DB (darmasaba.xxx, tabanan.xxx)
-├── PRD.md
-├── AGENTS.md
-└── ARCHITECTURE_MULTI_DATABASE.md
-```
+### 2.1. Pemeriksaan di Backend (Middleware & Service)
+* Buat helper atau trait: `TenantFeature::isEnabled('points')`.
+* Proteksi Route: Gunakan middleware `CheckFeatureToggle:points`. Jika fitur dinonaktifkan oleh owner toko, route mengembalikan `403 Forbidden` atau redirect aman.
+* Logic Bypass: Di `BenefitCalculatorService`, jika `points` mati, evaluasi reward member langsung di-bypass tanpa error.
+
+### 2.2. Pemeriksaan di Frontend (Vue 3 / Inertia)
+* Seluruh status saklar fitur dikirim otomatis melalui `HandleInertiaRequests` middleware:
+  ```php
+  'features' => [
+      'points' => tenant_config('enable_point_system', true),
+      'expenses' => tenant_config('enable_expenses', true),
+      'whatsapp_auto' => tenant_config('enable_whatsapp_gateway', true),
+  ]
+  ```
+* Di template Vue, sembunyikan menu atau elemen antarmuka menggunakan `v-if`:
+  ```html
+  <PointBadge v-if="$page.props.features.points" :points="customer.points" />
+  ```
 
 ---
 
-## 3. SOP Isolasi Database Cabang (Multi-Tenant Strict Isolation)
+## 3. SOP Multi-Cabang di Dalam Tenant (Branch Scoping)
+
+* Setiap brand memiliki banyak cabang di dalam database tenant-nya.
+* Semua tabel operasional (`transactions`, `customers`, `expenses`, `users`) **WAJIB** memiliki kolom `branch_id`.
+* **Kasir**: Selalu difilter secara otomatis oleh Global Scope `BelongsToBranch` sesuai `branch_id` kasir yang sedang login. Kasir tidak boleh bisa mengakses data cabang lain.
+* **Owner Brand**: Memiliki hak akses lintas cabang (`branch_id = null / all`) untuk melihat konsolidasi total laporan seluruh cabangnya.
+
+---
+
+## 4. SOP Isolasi Database Multi-Tenant (`stancl/tenancy` v3)
 
 1. **Pemisahan Migrasi**:
-   - Jika membuat tabel untuk cabang (seperti tabel pelanggan atau transaksi), file migrasi **WAJIB** berada di `database/migrations/tenant/`.
-   - Jalankan migrasi cabang hanya via: `php artisan tenants:migrate`.
+   - `database/migrations/`: HANYA untuk Central Database (`tenants`, `domains`).
+   - `database/migrations/tenant/`: KHUSUS tabel operasional brand laundry.
    - **DILARANG KERAS** menjalankan migrasi tenant ke database pusat (`laundry_central`).
-2. **Koneksi Dinamis**:
-   - Semua route di `routes/tenant.php` berada di bawah middleware `InitializeTenancyByDomain`.
-   - Saat request masuk, koneksi PostgreSQL otomatis beralih ke database cabang tersebut.
-   - Jangan pernah melakukan cross-database query (misal JOIN antara tabel central dengan tabel tenant).
+2. **Eksekusi Migrasi Massal**:
+   - Selalu gunakan: `php artisan tenants:migrate`.
+3. **Pemberian Nama Database**:
+   - Otomatis menggunakan prefix: `tenant_<tenant_id>` (contoh: `tenant_islaundry`, `tenant_rahpolaundry`).
+4. **Koneksi Dinamis**:
+   - Request domain `app.islaundry.id` beralih ke database `tenant_islaundry`.
+   - Request domain `pos.rahpolaundry.com` beralih ke database `tenant_rahpolaundry`.
+   - Tidak boleh ada query cross-database.
 
 ---
 
-## 4. SOP Role-Based Access Control (RBAC)
+## 5. SOP Integritas Bisnis & Finansial
 
-1. **Role Yang Diakui**:
-   - `superadmin`: Akses Central Portal (Kelola Cabang).
-   - `admin_cabang`: Akses Penuh Cabang (Master Paket, Laporan, User Kasir, Promo).
-   - `kasir`: Akses POS, Transaksi, Pelanggan, Bayar, Catat Pengeluaran.
-2. **Penegakan Hak Akses**:
-   - Setiap route tenant harus diproteksi middleware role, contoh: `middleware(['role:admin_cabang'])`.
-   - Tombol sensitif di frontend (seperti tombol Hapus Paket, Pengaturan Promo, Batal Transaksi) harus dicek dengan permissions:
-     `v-if="$page.props.auth.user.role === 'admin_cabang'"`.
+1. **Snapshot Billing ("Nota WhatsApp adalah Kontrak")**:
+   - Nilai tagihan disimpan di kolom `subtotal_normal`, `diskon_total`, dan `total_akhir`.
+   - **DILARANG KERAS** menghitung ulang nilai snapshot pada operasi baca (buka detail nota, cetak struk, laporan omset).
+2. **Kalkulator Terpusat**:
+   - Seluruh aturan diskon harus memanggil `BenefitCalculatorService::calculate()`.
+   - Diskon selalu memotong dari item yang memiliki harga paling murah terlebih dahulu.
+3. **Pemisahan Sepatu**:
+   - Tolak keranjang yang mencampur kategori alas kaki dengan pakaian.
+4. **Poin Ledger Mutasi Ganda**:
+   - Setiap mutasi poin wajib disertai pencatatan baris di `poin_member_log`.
+   - Aturan emas: `SUM(delta) == m_pelanggan.poin_member`.
 
 ---
 
-## 5. SOP Desain UI/UX (Mobile & Tablet First)
+## 6. SOP Desain UI/UX (Mobile & Tablet First)
 
 1. **Target Sentuh**: Semua tombol, kartu layanan, dan input di layar kasir wajib memiliki area sentuh minimal **$48\times48\text{ px}$**.
 2. **Tata Letak**:
-   - Tablet (Landscape): Layar terbagi 2 porsi (Katalog Layanan & Live Cart + Numpad).
-   - Mobile: Katalog 1-kolom dengan tombol Floating Cart yang membuka Bottom-Sheet Drawer.
+   - Tablet (Landscape): Layar terbagi 2 porsi (Katalog Layanan & Live Cart + Numpad Timbangan).
+   - Mobile (< 768px): Katalog 1-kolom dengan tombol Floating Cart yang membuka Bottom-Sheet Drawer.
 3. **Pencegahan Reload**: Seluruh interaksi keranjang dan filter harus reaktif (Inertia + Vue). Jangan pernah memicu full-page browser reload.
 
 ---
 
-## 6. SOP Integritas Bisnis & Finansial
+## 7. Checklist Kualitas Sebelum Menyelesaikan Task (Quality Gate)
 
-1. **Snapshot Billing**: Nilai tagihan disimpan di kolom `subtotal_normal`, `diskon_total`, dan `total_akhir`. Dilarang menghitung ulang pada view/laporan!
-2. **Kalkulator Terpusat**: Seluruh aturan diskon harus memanggil `BenefitCalculatorService::calculate()`.
-3. **Pemisahan Sepatu**: Tolak penyimpanan keranjang yang mencampur kategori alas kaki dengan pakaian.
-4. **Poin Ledger**: Setiap mutasi poin wajib disertai pencatatan baris di `poin_member_log`.
+Setiap AI Agent sebelum menganggap sebuah task selesai, wajib memvalidasi hal berikut:
+
+- [ ] **Migrasi Berjalan Mulus**: `php artisan tenants:migrate` sukses tanpa error pada PostgreSQL.
+- [ ] **Tidak Ada Raw SQL**: Tidak ada query khusus MySQL; kompatibel murni PostgreSQL.
+- [ ] **Thin Controller Dipatuhi**: Tidak ada controller method yang membengkak melebihi 25 baris.
+- [ ] **Feature Toggle Diuji**: Fitur opsional (poin, pengeluaran) dapat dimatikan dengan aman tanpa memicu crash.
+- [ ] **Branch Scoping Teruji**: Kasir cabang A tidak bisa melihat transaksi cabang B.
+- [ ] **Billing Snapshot Teruji**: Angka tagihan terkunci dengan benar pada nota baru.
+- [ ] **Responsif & Touch Friendly**: Tombol nyaman disentuh pada mode tablet / mobile.
