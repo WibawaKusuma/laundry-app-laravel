@@ -11,7 +11,9 @@ Route::get('/', function () {
 
 // Central Superadmin Guest Auth
 Route::get('/superadmin/login', [AuthController::class, 'loginPage'])->name('superadmin.login');
-Route::post('/superadmin/login', [AuthController::class, 'login'])->name('superadmin.login.post');
+Route::post('/superadmin/login', [AuthController::class, 'login'])
+    ->name('superadmin.login.post')
+    ->middleware('throttle:auth-throttle');
 Route::post('/superadmin/logout', [AuthController::class, 'logout'])->name('superadmin.logout');
 
 // Central Superadmin Authenticated Management

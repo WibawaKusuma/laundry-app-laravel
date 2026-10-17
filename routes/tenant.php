@@ -22,8 +22,12 @@ Route::middleware([
 ])->group(function () {
     // Auth Routes
     Route::get('/login', [AuthController::class, 'loginPage'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-    Route::post('/login/pin', [AuthController::class, 'loginPin'])->name('login.pin');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login.post')
+        ->middleware('throttle:auth-throttle');
+    Route::post('/login/pin', [AuthController::class, 'loginPin'])
+        ->name('login.pin')
+        ->middleware('throttle:pin-throttle');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/', function () {
@@ -33,8 +37,12 @@ Route::middleware([
     // POS Routes (Owner, Admin Cabang, Kasir)
     Route::middleware(['role:owner,admin_cabang,kasir'])->group(function () {
         Route::get('/pos', [POSController::class, 'index'])->name('pos.index');
-        Route::post('/pos/calculate', [POSController::class, 'calculate'])->name('pos.calculate');
-        Route::post('/pos/transactions', [POSController::class, 'store'])->name('pos.store');
+        Route::post('/pos/calculate', [POSController::class, 'calculate'])
+            ->name('pos.calculate')
+            ->middleware('throttle:pos-calculate');
+        Route::post('/pos/transactions', [POSController::class, 'store'])
+            ->name('pos.store')
+            ->middleware('throttle:pos-checkout');
         Route::get('/pos/transactions/{id}/receipt', [POSController::class, 'printReceipt'])->name('pos.receipt');
         Route::post('/pos/transactions/{id}/pay', [POSController::class, 'pay'])->name('pos.pay');
         Route::post('/pos/transactions/{id}/cancel', [POSController::class, 'cancel'])->name('pos.cancel');
