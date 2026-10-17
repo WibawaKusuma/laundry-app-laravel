@@ -1,0 +1,198 @@
+<?php
+
+namespace App\Services;
+
+class ReceiptBuilderService
+{
+    /**
+     * Normalisasi nomor telepon ke format internasional WhatsApp (628xxx).
+     */
+    public function formatWhatsAppPhone(?string $phone): ?string
+    {
+        if (!$phone) {
+            return null;
+        }
+
+        // Hapus karakter non-digit
+        $clean = preg_replace('/[^0-9]/', '', $phone);
+        if (str_starts_with($clean, '0')) {
+            $clean = '62' . substr($clean, 1);
+        } elseif (str_starts_with($clean, '8')) {
+            $clean = '62' . $clean;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Membangun teks nota WhatsApp berbasis Snapshot Terkunci.
+     */
+    public function buildWhatsAppText(object $transaction, array $details, array $configs): string
+    {
+        $companyName = strtoupper($configs['company_name'] ?? 'SMART LAUNDRY');
+        $tagline = $configs['company_tagline'] ?? 'Bersih, Cepat, Rapi';
+        $address = $configs['company_address'] ?? '';
+        $phone = $configs['company_phone'] ?? '';
+
+        $lines = [];
+        $lines[] = "🧺 *{$companyName}* 🧺";
+        if ($tagline) $lines[] = "_{$tagline}_";
+        if ($address) $lines[] = "📍 {$address}";
+        if ($phone) $lines[] = "📞 {$phone}";
+        $lines[] = "----------------------------------------";
+        $lines[] = "No. Nota: *{$transaction->invoice_code}*";
+        $lines[] = "Pelanggan: *" . ($transaction->customer_name ?? 'Pelanggan Umum') . "*";
+        $lines[] = "Tgl Masuk: " . date('d/m/Y H:i', strtotime((string) $transaction->entry_date));
+        if (!empty($transaction->deadline)) {
+            $lines[] = "Est. Selesai: " . date('d/m/Y H:i', strtotime((string) $transaction->deadline));
+        }
+        $lines[] = "----------------------------------------";
+        $lines[] = "*RINCIAN PESANAN:*";
+
+        foreach ($details as $d) {
+            $qty = rtrim(rtrim(number_format((float) $d->qty, 2, '.', ''), '0'), '.');
+            $unit = $d->unit_name ?? 'Item';
+            $price = number_format((float) $d->price, 0, ',', '.');
+            $subtotal = number_format((float) $d->subtotal, 0, ',', '.');
+            
+            $itemLine = "• {$qty} {$unit} {$d->package_name} @ Rp {$price} = Rp {$subtotal}";
+            if (!empty($d->customer_notes)) {
+                $itemLine .= " _(Catatan: {$d->customer_notes})_";
+            }
+            $lines[] = $itemLine;
+        }
+
+        $lines[] = "----------------------------------------";
+        $lines[] = "Subtotal: Rp " . number_format((float) $transaction->subtotal_normal, 0, ',', '.');
+
+        if ((float) $transaction->discount_total > 0) {
+            $desc = $transaction->benefit_description ? " ({$transaction->benefit_description})" : "";
+            $lines[] = "Diskon: -Rp " . number_format((float) $transaction->discount_total, 0, ',', '.') . $desc;
+        }
+
+        $grandTotal = number_format((float) $transaction->grand_total, 0, ',', '.');
+        $lines[] = "*TOTAL TAGIHAN: Rp {$grandTotal}*";
+
+        $statusBayar = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
+        $metode = strtoupper((string) ($transaction->payment_method_name ?? 'TUNAI'));
+        $statusLine = $statusBayar === 'LUNAS' ? "Status: *LUNAS ({$metode})* ✅" : "Status: *BELUM LUNAS* ⏳";
+        $lines[] = $statusLine;
+        $lines[] = "----------------------------------------";
+        $lines[] = "Terima kasih telah mempercayakan laundry Anda kepada kami! 🙏";
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Membangun direct link wa.me.
+     */
+    public function buildWhatsAppUrl(object $transaction, array $details, array $configs): ?string
+    {
+        $phone = $this->formatWhatsAppPhone($transaction->customer_phone ?? null);
+        if (!$phone) {
+            return null;
+        }
+
+        $text = $this->buildWhatsAppText($transaction, $details, $configs);
+        return "https://wa.me/{$phone}?text=" . rawurlencode($text);
+    }
+
+    /**
+     * Menghasilkan binary raw buffer ESC/POS untuk thermal printer (58mm / 80mm).
+     */
+    public function buildEscPosBinary(object $transaction, array $details, array $configs, int $paperWidth = 58): string
+    {
+        $maxChars = ($paperWidth === 80) ? 42 : 32;
+        $divLine = str_repeat('-', $maxChars) . "\n";
+
+        $ESC = "\x1b";
+        $GS = "\x1d";
+
+        $out = "";
+        // Initialize printer
+        $out .= $ESC . "@";
+
+        // Header: Center align
+        $out .= $ESC . "a\x01";
+        // Double height & bold for Brand Name
+        $out .= $ESC . "!\x30";
+        $out .= ($configs['company_name'] ?? 'SMART LAUNDRY') . "\n";
+        // Normal text
+        $out .= $ESC . "!\x00";
+
+        if (!empty($configs['company_tagline'])) {
+            $out .= $configs['company_tagline'] . "\n";
+        }
+        if (!empty($configs['company_address'])) {
+            $out .= $configs['company_address'] . "\n";
+        }
+        if (!empty($configs['company_phone'])) {
+            $out .= "Telp: " . $configs['company_phone'] . "\n";
+        }
+
+        // Left align
+        $out .= $ESC . "a\x00";
+        $out .= $divLine;
+        $out .= "Nota    : " . $transaction->invoice_code . "\n";
+        $out .= "Cust    : " . ($transaction->customer_name ?? 'Umum') . "\n";
+        $out .= "Tgl     : " . date('d/m/Y H:i', strtotime((string) $transaction->entry_date)) . "\n";
+        if (!empty($transaction->deadline)) {
+            $out .= "Selesai : " . date('d/m/Y H:i', strtotime((string) $transaction->deadline)) . "\n";
+        }
+        $out .= $divLine;
+
+        // Items
+        foreach ($details as $d) {
+            $qty = rtrim(rtrim(number_format((float) $d->qty, 2, '.', ''), '0'), '.');
+            $unit = $d->unit_name ?? '';
+            $out .= $d->package_name . "\n";
+            
+            $priceStr = number_format((float) $d->price, 0, ',', '.');
+            $subtotalStr = number_format((float) $d->subtotal, 0, ',', '.');
+            $leftCol = "  {$qty} {$unit} x {$priceStr}";
+            $spaces = max(1, $maxChars - strlen($leftCol) - strlen($subtotalStr));
+            $out .= $leftCol . str_repeat(' ', $spaces) . $subtotalStr . "\n";
+        }
+
+        $out .= $divLine;
+
+        // Subtotal
+        $subtotalVal = number_format((float) $transaction->subtotal_normal, 0, ',', '.');
+        $left = "Subtotal";
+        $spaces = max(1, $maxChars - strlen($left) - strlen($subtotalVal));
+        $out .= $left . str_repeat(' ', $spaces) . $subtotalVal . "\n";
+
+        // Discount
+        if ((float) $transaction->discount_total > 0) {
+            $discVal = "-" . number_format((float) $transaction->discount_total, 0, ',', '.');
+            $left = "Diskon";
+            $spaces = max(1, $maxChars - strlen($left) - strlen($discVal));
+            $out .= $left . str_repeat(' ', $spaces) . $discVal . "\n";
+        }
+
+        // Grand Total (Bold)
+        $out .= $ESC . "E\x01"; // Bold on
+        $totalVal = "Rp " . number_format((float) $transaction->grand_total, 0, ',', '.');
+        $left = "TOTAL";
+        $spaces = max(1, $maxChars - strlen($left) - strlen($totalVal));
+        $out .= $left . str_repeat(' ', $spaces) . $totalVal . "\n";
+        $out .= $ESC . "E\x00"; // Bold off
+
+        // Status Bayar
+        $statusStr = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
+        $left = "Status";
+        $spaces = max(1, $maxChars - strlen($left) - strlen($statusStr));
+        $out .= $left . str_repeat(' ', $spaces) . $statusStr . "\n";
+
+        $out .= $divLine;
+
+        // Footer: Center align
+        $out .= $ESC . "a\x01";
+        $out .= "Terima Kasih Atas\nKepercayaan Anda!\n\n\n";
+
+        // Cut paper command
+        $out .= $GS . "V\x41\x10";
+
+        return $out;
+    }
+}

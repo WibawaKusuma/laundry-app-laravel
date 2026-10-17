@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 2 Complete, Ready for Step 3  
+**Status**: Step 3 Complete, Ready for Step 4  
 
 ---
 
@@ -29,8 +29,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 0** | Legacy Audit, Architecture Design & Specification Docs | ✅ DONE | 100% |
 | **Step 1** | Central DB, Stancl/Tenancy Setup, Tenant Migrations & Seeders | ✅ DONE | 100% |
 | **Step 2** | Frontend Scaffolding (Inertia.js + Vue 3 + TailwindCSS + Lucide) | ✅ DONE | 100% |
-| **Step 3** | Core Business Logic Services (Porting CI3 Invariants) | 🚀 NEXT UP | 0% |
-| **Step 4** | POS Actions & Anti-Bloat Thin Controllers | ⏳ PENDING | 0% |
+| **Step 3** | Core Business Logic Services (Porting CI3 Invariants) | ✅ DONE | 100% |
+| **Step 4** | POS Actions & Anti-Bloat Thin Controllers | 🚀 NEXT UP | 0% |
 | **Step 5** | Touch-First POS Interface & Backend Integration | ⏳ PENDING | 0% |
 | **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ⏳ PENDING | 0% |
 | **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ⏳ PENDING | 0% |
@@ -77,29 +77,27 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 - [x] Verified Vite build (`npm run build` completed in ~2.8s).
 - [x] Verified end-to-end HTTP request (`http://islaundry.localhost/pos` -> 200 OK with full Inertia data-page).
 
-### ⏳ Step 3: Domain Services & Business Logic (Next Up)
-- [ ] `BenefitCalculatorService.php`:
-  - Enforce: 1 Nota = Max 1 Benefit (Hierarchy: Member Reward > Promo Opening > Promo Daily > Promo Sepatu).
-  - Discount allocation to cheapest eligible items first.
-  - Footwear separation: strictly no mixing footwear & garments in one order.
-  - Customer type isolation (`umum` vs `mitra`).
-- [ ] `PointLedgerService.php`:
-  - Atomic point mutations with strict ledger record (`SUM(delta) == member_points`).
-  - Reserve points during transaction draft, release on cancellation, commit on payment.
-- [ ] `ReceiptBuilderService.php`:
-  - Generate WhatsApp Web URL text with locked snapshot data.
-  - Generate raw ESC/POS binary buffers for thermal printers (58mm / 80mm).
+### ✅ Step 3: Domain Services & Business Logic (Completed)
+- [x] `app/Services/BenefitCalculatorService.php`:
+  - Enforced 1 Nota = Max 1 Benefit (Hierarchy: Member Reward > Promo Opening > Promo Daily > Promo Sepatu).
+  - Enforced discount allocation to cheapest eligible items first (`allocateToCheapest`).
+  - Enforced footwear separation invariant (throws `DomainException` if mixing footwear and garments).
+  - Enforced customer type isolation (`umum` vs `mitra` where `mitra` gets 0 promos, 0 rewards, 0 points).
+- [x] `app/Services/PointLedgerService.php`:
+  - Enforced atomic point mutations inside DB transactions (`earnPointForOrder`, `redeemPointsForReward`).
+  - Implemented rollback on cancellation (`revertTransactionPoints`).
+  - Implemented double-entry balance audit (`auditCustomerBalance`) and reconciliation (`reconcileCustomerBalance`).
+- [x] `app/Services/ReceiptBuilderService.php`:
+  - Enforced "Nota WhatsApp adalah Kontrak" (formats text from locked billing snapshot).
+  - Implemented WhatsApp direct click-to-chat URL generator (`wa.me`) with phone normalization (628xxx).
+  - Implemented raw ESC/POS binary buffer generator for 58mm / 80mm Bluetooth thermal printers.
+- [x] Validated with 14 automated unit/feature tests: 14 PASSED, 0 FAILED.
 
-### ⏳ Step 4: POS Action Classes & Thin Controllers
+### ⏳ Step 4: POS Actions & Anti-Bloat Thin Controllers (Next Up)
 - [ ] `app/Actions/Tenant/CreateTransactionAction.php` (Validates cart, calculates billing snapshot, creates locked order).
 - [ ] `app/Actions/Tenant/ProcessPaymentAction.php` (Handles cash, QRIS, transfer, and points balance).
 - [ ] `app/Actions/Tenant/CancelTransactionAction.php` (Rollback points, marks cancelled, logs reason).
 - [ ] `app/Http/Controllers/Tenant/POSController.php` (Strictly under 25 lines per method, delegating to Actions).
-
-### ⏳ Step 5: Touch-First POS UI Components (Full Integration)
-- [ ] Wire Vue POS components to real Action endpoints via Inertia form submissions.
-- [ ] Integrate Customer modal search with auto-complete.
-- [ ] Real-time benefit calculator feedback in Cart drawer.
 
 ---
 
