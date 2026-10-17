@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 4 Complete, Ready for Step 5  
+**Status**: Step 5 Complete, Ready for Step 6  
 
 ---
 
@@ -31,8 +31,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 2** | Frontend Scaffolding (Inertia.js + Vue 3 + TailwindCSS + Lucide) | ✅ DONE | 100% |
 | **Step 3** | Core Business Logic Services (Porting CI3 Invariants) | ✅ DONE | 100% |
 | **Step 4** | POS Actions & Anti-Bloat Thin Controllers | ✅ DONE | 100% |
-| **Step 5** | Touch-First POS UI Backend Integration & Live Cart | 🚀 NEXT UP | 0% |
-| **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ⏳ PENDING | 0% |
+| **Step 5** | Touch-First POS UI Backend Integration & Live Cart | ✅ DONE | 100% |
+| **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | 🚀 NEXT UP | 0% |
 | **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ⏳ PENDING | 0% |
 | **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | ⏳ PENDING | 0% |
 | **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | ⏳ PENDING | 0% |
@@ -110,10 +110,20 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 - [x] Excluded `/pos/calculate` from CSRF verification in `bootstrap/app.php` for live cart calculations.
 - [x] Validated with 15 automated feature tests: 15 PASSED, 0 FAILED.
 
-### ⏳ Step 5: Touch-First POS UI Backend Integration & Live Cart (Next Up)
-- [ ] Connect Vue POS components (`CartDrawer.vue`, `PaymentModal.vue`) to live `/pos/calculate` API with debounce.
-- [ ] Implement Customer modal search with auto-complete in POS.
-- [ ] Handle Inertia form submission for `pos.store` with receipt modal popup & WhatsApp click-to-chat trigger.
+### ✅ Step 5: Touch-First POS UI Backend Integration & Live Cart (Completed)
+- [x] `useCart.js`: Debounced live calculation against `/pos/calculate` API and reward claim state.
+- [x] `CartDrawer.vue`: Live normal subtotal, active promo/reward badge (-Rp X.XXX), and reward claim toggle.
+- [x] `CustomerModal.vue`: Fast customer search by name/phone, guest shortcut, customer type badges (`Umum` vs `Mitra`), and quick registration form.
+- [x] `PaymentModal.vue`: Real-time billing summary, cash tender change calculation, quick amount presets, and submitting loader.
+- [x] `ReceiptModal.vue`: Post-checkout success modal with direct WhatsApp button (`wa.me`), thermal printer button, and new transaction reset.
+- [x] `POS/Index.vue`: Fully integrated with all modals, touch controls, and async order submission.
+- [x] Line limits verified: all Vue components strictly under 250 lines (max 239 lines).
+- [x] Production build verified (`npm run build` completed in 5.37s).
+
+### ⏳ Step 6: WhatsApp Billing & Web Bluetooth ESC/POS Printing (Next Up)
+- [ ] Implement browser-side Web Bluetooth thermal printer client (`escpos.js`).
+- [ ] Test ESC/POS direct raw byte stream to 58mm/80mm Bluetooth printer.
+- [ ] Connect WhatsApp Web invoice dispatch to single-tap workflow.
 
 ---
 

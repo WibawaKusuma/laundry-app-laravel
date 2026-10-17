@@ -8,14 +8,22 @@ import {
   Minus, 
   ShoppingBag, 
   Sparkles, 
-  AlertTriangle 
+  AlertTriangle,
+  Gift,
+  Loader2
 } from '@lucide/vue';
 
 const { 
   items, 
   customer, 
-  subtotal, 
+  useReward,
+  isCalculating,
+  subtotalNormal, 
+  discountTotal,
+  grandTotal,
+  benefitDescription,
   totalQty, 
+  canClaimReward,
   hasFootwearConflict, 
   removeItem, 
   updateQty, 
@@ -38,20 +46,20 @@ const formatCurrency = (val) => {
     <!-- Header: Customer Bar -->
     <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
           <User class="w-5 h-5" />
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="font-extrabold text-slate-800 text-sm sm:text-base">{{ customer.name }}</span>
+            <span class="font-extrabold text-slate-800 text-sm sm:text-base truncate">{{ customer.name }}</span>
             <span 
-              class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+              class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0"
               :class="customer.type === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
             >
               {{ customer.type }}
             </span>
           </div>
-          <div class="text-xs text-slate-500 font-medium">
+          <div class="text-xs text-slate-500 font-medium truncate">
             <span v-if="customer.phone">{{ customer.phone }} • </span>
             <span class="text-indigo-600 font-bold">{{ customer.member_points }} Poin Member</span>
           </div>
@@ -60,7 +68,7 @@ const formatCurrency = (val) => {
 
       <button 
         @click="$emit('select-customer')"
-        class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-xl transition-colors min-h-[40px] flex items-center"
+        class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-xl transition-colors min-h-[40px] flex items-center shrink-0 ml-2"
       >
         Ganti
       </button>
@@ -90,17 +98,17 @@ const formatCurrency = (val) => {
         <div class="flex-1 min-w-0">
           <div class="font-bold text-slate-800 text-sm truncate">{{ item.package.name }}</div>
           <div class="text-xs text-slate-500 font-medium">
-            {{ formatCurrency(item.price) }} / {{ item.package.unit?.symbol || 'Unit' }}
+            {{ formatCurrency(item.price) }} / {{ item.package.unit?.name || item.package.unit_name || 'Item' }}
           </div>
-          <div v-if="item.notes" class="text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded mt-1 inline-block">
+          <div v-if="item.notes" class="text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded mt-1 inline-block truncate max-w-full">
             📝 {{ item.notes }}
           </div>
         </div>
 
         <!-- Quantity Stepper -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <button 
-            @click="updateQty(idx, item.qty - (item.package.unit?.symbol === 'Kg' ? 0.5 : 1))"
+            @click="updateQty(idx, item.qty - ((item.package.unit?.name || item.package.unit_name) === 'kg' ? 0.5 : 1))"
             class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 active:scale-95 transition-all"
           >
             <Minus class="w-3.5 h-3.5" />
@@ -109,7 +117,7 @@ const formatCurrency = (val) => {
             {{ item.qty }}
           </span>
           <button 
-            @click="updateQty(idx, item.qty + (item.package.unit?.symbol === 'Kg' ? 0.5 : 1))"
+            @click="updateQty(idx, item.qty + ((item.package.unit?.name || item.package.unit_name) === 'kg' ? 0.5 : 1))"
             class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-700 flex items-center justify-center hover:bg-slate-100 active:scale-95 transition-all"
           >
             <Plus class="w-3.5 h-3.5" />
@@ -124,16 +132,52 @@ const formatCurrency = (val) => {
       </div>
     </div>
 
+    <!-- Reward Member Claim Toggle Card -->
+    <div v-if="canClaimReward" class="px-4 py-2 bg-indigo-50/70 border-t border-indigo-100">
+      <label class="flex items-center justify-between cursor-pointer">
+        <div class="flex items-center gap-2">
+          <Gift class="w-4 h-4 text-indigo-600" />
+          <div>
+            <span class="text-xs font-bold text-indigo-900 block">Klaim Reward Member</span>
+            <span class="text-[11px] text-indigo-600 font-medium">Tukar 8 Poin = Gratis 3 Kg Cuci Komplit</span>
+          </div>
+        </div>
+        <input 
+          v-model="useReward" 
+          type="checkbox" 
+          class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500 border-indigo-300 cursor-pointer"
+        />
+      </label>
+    </div>
+
     <!-- Order Footer Summary -->
-    <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-3">
+    <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
       <div class="flex items-center justify-between text-xs text-slate-500">
-        <span>Total Item / Bobot:</span>
+        <span>Total Bobot / Item:</span>
         <span class="font-bold text-slate-800">{{ totalQty }} item</span>
       </div>
 
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <span>Subtotal Normal:</span>
+        <span class="font-semibold text-slate-700">{{ formatCurrency(subtotalNormal) }}</span>
+      </div>
+
+      <!-- Active Benefit / Promo Badge -->
+      <div v-if="discountTotal > 0" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <Sparkles class="w-4 h-4 text-emerald-600 shrink-0" />
+          <span class="text-[11px] font-bold text-emerald-800 truncate">{{ benefitDescription }}</span>
+        </div>
+        <span class="text-xs font-black text-emerald-700 shrink-0 ml-2">-{{ formatCurrency(discountTotal) }}</span>
+      </div>
+
+      <!-- Grand Total -->
       <div class="flex items-center justify-between pt-2 border-t border-slate-200">
-        <span class="font-bold text-slate-700 text-sm">Estimasi Total:</span>
-        <span class="font-black text-xl text-indigo-600">{{ formatCurrency(subtotal) }}</span>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-slate-700 text-sm">Total Tagihan:</span>
+          <Loader2 v-if="isCalculating" class="w-4 h-4 text-indigo-500 animate-spin" />
+        </div>
+        <span class="font-black text-2xl text-indigo-600">{{ formatCurrency(grandTotal) }}</span>
       </div>
 
       <!-- Action Buttons -->
@@ -141,7 +185,7 @@ const formatCurrency = (val) => {
         <button 
           v-if="items.length > 0"
           @click="clearCart"
-          class="p-3 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors min-h-[48px] flex items-center justify-center"
+          class="p-3 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors min-h-[48px] flex items-center justify-center shrink-0"
           title="Kosongkan Keranjang"
         >
           <Trash2 class="w-5 h-5" />

@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue';
-import { X, Check, Banknote, QrCode, CreditCard, Clock } from '@lucide/vue';
+import { ref, computed, watch } from 'vue';
+import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles } from '@lucide/vue';
 
 const props = defineProps({
   show: Boolean,
@@ -8,21 +8,54 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  discount: {
+    type: Number,
+    default: 0,
+  },
+  grandTotal: {
+    type: Number,
+    default: 0,
+  },
+  benefitDescription: {
+    type: String,
+    default: null,
+  },
   customer: {
     type: Object,
     default: () => ({}),
+  },
+  paymentMethods: {
+    type: Array,
+    default: () => [
+      { id: 1, name: 'Cash' },
+      { id: 2, name: 'Transfer / QRIS' }
+    ],
+  },
+  isSubmitting: {
+    type: Boolean,
+    default: false,
   },
 });
 
 const emit = defineEmits(['close', 'submit']);
 
-const paymentMethod = ref('cash');
+const selectedMethodId = ref(1);
 const amountPaid = ref(0);
 const paymentStatus = ref('lunas'); // lunas, belum_lunas
 const estimatedDays = ref(2);
 
-const grandTotal = computed(() => props.subtotal); // Real calculation with promo service in Step 3/4
-const change = computed(() => Math.max(0, amountPaid.value - grandTotal.value));
+watch(() => props.show, (val) => {
+  if (val) {
+    amountPaid.value = props.grandTotal;
+    paymentStatus.value = 'lunas';
+    selectedMethodId.value = props.paymentMethods[0]?.id || 1;
+  }
+});
+
+const change = computed(() => {
+  if (paymentStatus.value !== 'lunas') return 0;
+  return Math.max(0, amountPaid.value - props.grandTotal);
+});
 
 const formatCurrency = (val) => {
   return new Intl.NumberFormat('id-ID', {
@@ -33,7 +66,7 @@ const formatCurrency = (val) => {
 };
 
 const setExactPayment = () => {
-  amountPaid.value = grandTotal.value;
+  amountPaid.value = props.grandTotal;
 };
 
 const setPresetAmount = (amt) => {
@@ -41,8 +74,13 @@ const setPresetAmount = (amt) => {
 };
 
 const handleSubmit = () => {
+  if (paymentStatus.value === 'lunas' && selectedMethodId.value === 1 && amountPaid.value < props.grandTotal) {
+    alert('Uang yang diterima kurang dari total tagihan!');
+    return;
+  }
+
   emit('submit', {
-    payment_method: paymentMethod.value,
+    payment_method_id: selectedMethodId.value,
     payment_status: paymentStatus.value,
     amount_paid: paymentStatus.value === 'belum_lunas' ? 0 : amountPaid.value,
     estimated_days: estimatedDays.value,
@@ -67,10 +105,15 @@ const handleSubmit = () => {
         </button>
       </div>
 
-      <!-- Total Billing Display -->
-      <div class="p-5 bg-indigo-600 text-white flex flex-col items-center justify-center">
-        <span class="text-xs uppercase font-bold tracking-wider text-indigo-200">Total Tagihan</span>
+      <!-- Total Billing Display with Discount Breakdown -->
+      <div class="p-5 bg-indigo-600 text-white flex flex-col items-center justify-center relative">
+        <span class="text-xs uppercase font-bold tracking-wider text-indigo-200">Total Tagihan Bersih</span>
         <span class="text-3xl sm:text-4xl font-black mt-1">{{ formatCurrency(grandTotal) }}</span>
+        
+        <div v-if="discount > 0" class="mt-2 text-xs bg-indigo-700/80 px-3 py-1 rounded-full text-indigo-100 flex items-center gap-1.5 font-medium">
+          <Sparkles class="w-3.5 h-3.5 text-amber-300" />
+          <span>{{ benefitDescription }} (-{{ formatCurrency(discount) }})</span>
+        </div>
       </div>
 
       <div class="p-5 space-y-4 overflow-y-auto flex-1">
@@ -80,16 +123,16 @@ const handleSubmit = () => {
           <div class="grid grid-cols-2 gap-2">
             <button
               @click="paymentStatus = 'lunas'; if(amountPaid === 0) setExactPayment();"
-              class="py-2.5 px-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 min-h-[44px]"
-              :class="paymentStatus === 'lunas' ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'border-slate-200 text-slate-600'"
+              class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px]"
+              :class="paymentStatus === 'lunas' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 shadow-xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
             >
               <Check class="w-4 h-4" />
               <span>Bayar Sekarang (Lunas)</span>
             </button>
             <button
               @click="paymentStatus = 'belum_lunas'"
-              class="py-2.5 px-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 min-h-[44px]"
-              :class="paymentStatus === 'belum_lunas' ? 'bg-amber-50 border-amber-500 text-amber-800' : 'border-slate-200 text-slate-600'"
+              class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[44px]"
+              :class="paymentStatus === 'belum_lunas' ? 'bg-amber-50 border-amber-500 text-amber-800 shadow-xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
             >
               <Clock class="w-4 h-4" />
               <span>Bayar Nanti (Ambil)</span>
@@ -100,26 +143,23 @@ const handleSubmit = () => {
         <!-- Metode Pembayaran (Jika Lunas) -->
         <div v-if="paymentStatus === 'lunas'">
           <label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-2">Metode Pembayaran</label>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-2 gap-2">
             <button
-              v-for="m in [
-                { id: 'cash', label: 'Tunai', icon: Banknote },
-                { id: 'qris', label: 'QRIS', icon: QrCode },
-                { id: 'transfer', label: 'Transfer', icon: CreditCard }
-              ]"
+              v-for="m in paymentMethods"
               :key="m.id"
-              @click="paymentMethod = m.id"
-              class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold flex flex-col items-center gap-1 min-h-[50px] justify-center"
-              :class="paymentMethod === m.id ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'"
+              @click="selectedMethodId = m.id"
+              class="py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 min-h-[48px]"
+              :class="selectedMethodId === m.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-200' : 'border-slate-200 text-slate-700 hover:bg-slate-50'"
             >
-              <component :is="m.icon" class="w-4 h-4" />
-              <span>{{ m.label }}</span>
+              <Banknote v-if="m.id === 1" class="w-4 h-4" />
+              <QrCode v-else class="w-4 h-4" />
+              <span>{{ m.name }}</span>
             </button>
           </div>
         </div>
 
         <!-- Uang Diterima & Kembalian (Jika Tunai & Lunas) -->
-        <div v-if="paymentStatus === 'lunas' && paymentMethod === 'cash'" class="space-y-3 pt-2">
+        <div v-if="paymentStatus === 'lunas' && selectedMethodId === 1" class="space-y-3 pt-1">
           <div>
             <label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Uang Diterima (Rp)</label>
             <input 
@@ -153,15 +193,30 @@ const handleSubmit = () => {
             <span class="text-lg font-black text-emerald-600">{{ formatCurrency(change) }}</span>
           </div>
         </div>
+
+        <!-- Estimasi Pengerjaan -->
+        <div>
+          <label class="text-xs font-bold text-slate-600 uppercase tracking-wider block mb-1">Estimasi Selesai (Hari)</label>
+          <select 
+            v-model.number="estimatedDays"
+            class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:border-indigo-500 font-medium"
+          >
+            <option :value="1">1 Hari (Besok)</option>
+            <option :value="2">2 Hari (Standar)</option>
+            <option :value="3">3 Hari</option>
+          </select>
+        </div>
       </div>
 
       <!-- Action Footer -->
       <div class="p-5 border-t border-slate-100 bg-white">
         <button 
           @click="handleSubmit"
-          class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all"
+          :disabled="isSubmitting"
+          class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-base shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all"
         >
-          <span>Simpan Pesanan & Cetak</span>
+          <Loader2 v-if="isSubmitting" class="w-5 h-5 animate-spin" />
+          <span v-else>Simpan Transaksi & Cetak Nota</span>
         </button>
       </div>
     </div>

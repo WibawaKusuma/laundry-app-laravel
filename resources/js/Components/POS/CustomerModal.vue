@@ -1,0 +1,192 @@
+<script setup>
+import { ref, computed } from 'vue';
+import { X, Search, UserPlus, UserCheck, Phone, Check } from '@lucide/vue';
+
+const props = defineProps({
+  show: Boolean,
+  customers: {
+    type: Array,
+    default: () => [],
+  },
+  selectedCustomerId: {
+    type: [Number, String, null],
+    default: null,
+  },
+});
+
+const emit = defineEmits(['close', 'select']);
+
+const searchQuery = ref('');
+const isCreatingNew = ref(false);
+
+const newCustomer = ref({
+  name: '',
+  phone: '',
+  address: '',
+  customer_type: 'umum',
+});
+
+const filteredCustomers = computed(() => {
+  const q = searchQuery.value.toLowerCase().trim();
+  if (!q) return props.customers;
+  return props.customers.filter(c => 
+    (c.name || '').toLowerCase().includes(q) || 
+    (c.phone || '').toLowerCase().includes(q)
+  );
+});
+
+const handleSelect = (cust) => {
+  emit('select', cust);
+  emit('close');
+  isCreatingNew.value = false;
+  searchQuery.value = '';
+};
+
+const handleSelectGuest = () => {
+  handleSelect({
+    id: null,
+    name: 'Pelanggan Umum',
+    phone: '',
+    customer_type: 'umum',
+    member_points: 0,
+  });
+};
+
+const handleCreateAndSelect = () => {
+  if (!newCustomer.value.name.trim()) {
+    alert('Nama pelanggan wajib diisi!');
+    return;
+  }
+  handleSelect({
+    id: null, // will be resolved/created on checkout
+    name: newCustomer.value.name.trim(),
+    phone: newCustomer.value.phone.trim(),
+    address: newCustomer.value.address.trim(),
+    customer_type: newCustomer.value.customer_type,
+    member_points: 0,
+  });
+  newCustomer.value = { name: '', phone: '', address: '', customer_type: 'umum' };
+};
+</script>
+
+<template>
+  <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh] border border-slate-100">
+      <!-- Header -->
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="font-extrabold text-slate-800 text-lg">Pilih Pelanggan</h3>
+          <p class="text-xs text-slate-500 font-medium">Cari member atau daftarkan pelanggan baru</p>
+        </div>
+        <button 
+          @click="$emit('close')" 
+          class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+        >
+          <X class="w-6 h-6" />
+        </button>
+      </div>
+
+      <!-- Quick Action: Guest vs Add Mode -->
+      <div class="p-4 border-b border-slate-100 bg-white flex items-center gap-2">
+        <button
+          @click="handleSelectGuest"
+          class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-indigo-400 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 transition-colors min-h-[44px]"
+        >
+          <UserCheck class="w-4 h-4 text-indigo-600" />
+          <span>Pelanggan Umum (Guest)</span>
+        </button>
+        <button
+          @click="isCreatingNew = !isCreatingNew"
+          class="py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[44px]"
+          :class="isCreatingNew ? 'bg-indigo-600 text-white border-indigo-600' : 'border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100'"
+        >
+          <UserPlus class="w-4 h-4" />
+          <span>{{ isCreatingNew ? 'Batal Tambah' : 'Tambah Baru' }}</span>
+        </button>
+      </div>
+
+      <!-- Quick Add New Customer Form -->
+      <div v-if="isCreatingNew" class="p-4 bg-indigo-50/50 border-b border-indigo-100 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input 
+            v-model="newCustomer.name"
+            type="text" 
+            placeholder="Nama Lengkap *"
+            class="px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-500"
+          />
+          <input 
+            v-model="newCustomer.phone"
+            type="tel" 
+            placeholder="No. WhatsApp (08xxx)"
+            class="px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-medium focus:border-indigo-500"
+          />
+        </div>
+        <div class="grid grid-cols-3 gap-2 items-center">
+          <select 
+            v-model="newCustomer.customer_type"
+            class="col-span-1 px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-medium"
+          >
+            <option value="umum">Umum</option>
+            <option value="mitra">Mitra B2B</option>
+          </select>
+          <button 
+            @click="handleCreateAndSelect"
+            class="col-span-2 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-200 flex items-center justify-center gap-1 min-h-[38px]"
+          >
+            <Check class="w-4 h-4" />
+            <span>Simpan & Pilih</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="p-4 border-b border-slate-100">
+        <div class="relative">
+          <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input 
+            v-model="searchQuery"
+            type="text" 
+            placeholder="Cari nama atau no. telepon member..." 
+            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium focus:outline-hidden focus:border-indigo-500"
+          />
+        </div>
+      </div>
+
+      <!-- Customer List -->
+      <div class="p-4 space-y-2 overflow-y-auto flex-1">
+        <div v-if="filteredCustomers.length === 0" class="py-8 text-center text-slate-400">
+          <p class="text-xs font-semibold">Tidak ada pelanggan ditemukan</p>
+        </div>
+
+        <div
+          v-for="c in filteredCustomers"
+          :key="c.id"
+          @click="handleSelect(c)"
+          class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 transition-all cursor-pointer flex items-center justify-between min-h-[56px]"
+          :class="selectedCustomerId === c.id ? 'bg-indigo-50 border-indigo-400' : 'bg-white'"
+        >
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-800 text-sm">{{ c.name }}</span>
+              <span 
+                class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                :class="(c.customer_type || c.type) === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
+              >
+                {{ c.customer_type || c.type || 'umum' }}
+              </span>
+            </div>
+            <div class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+              <Phone class="w-3 h-3 text-slate-400" />
+              <span>{{ c.phone || 'Tanpa telepon' }}</span>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <span class="text-xs font-extrabold text-indigo-600 block">{{ c.member_points || 0 }} Poin</span>
+            <span class="text-[10px] text-slate-400 font-medium">Saldo Member</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
