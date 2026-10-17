@@ -30,4 +30,29 @@ class CentralUser extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function isOwner(): bool
+    {
+        return false;
+    }
+
+    public function isAdminCabang(): bool
+    {
+        return false;
+    }
+
+    public function isKasir(): bool
+    {
+        return false;
+    }
+
+    public function isProduksi(): bool
+    {
+        return false;
+    }
+
+    public function isSuperadmin(): bool
+    {
+        return true;
+    }
 }

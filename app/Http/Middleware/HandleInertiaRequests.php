@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\CentralUser;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,9 @@ class HandleInertiaRequests extends Middleware
         $availableBranches = [];
         $user = $request->user();
 
+        $isTenantUser = $user instanceof User;
+        $isCentralUser = $user instanceof CentralUser;
+
         if (function_exists('tenant') && tenant()) {
             $tenantData = [
                 'id' => tenant('id'),
@@ -53,14 +58,14 @@ class HandleInertiaRequests extends Middleware
             try {
                 $branchesQuery = DB::table('branches')->where('is_active', true);
                 
-                if ($user && !$user->isOwner() && $user->branch_id) {
+                if ($isTenantUser && !$user->isOwner() && $user->branch_id) {
                     $branchesQuery->where('id', $user->branch_id);
                 }
                 
                 $availableBranches = $branchesQuery->orderBy('name')->get();
 
                 // Determine active branch
-                if ($user && !$user->isOwner() && $user->branch_id) {
+                if ($isTenantUser && !$user->isOwner() && $user->branch_id) {
                     $activeBranch = $availableBranches->firstWhere('id', $user->branch_id);
                 } else {
                     $sessionBranchId = session('active_branch_id');
@@ -80,26 +85,63 @@ class HandleInertiaRequests extends Middleware
             }
         }
 
-        return [
-            ...parent::share($request),
-            'auth' => [
-                'user' => $user ? [
+        // Shared Auth Data
+        if ($isTenantUser) {
+            $authPayload = [
+                'user' => [
                     'id' => $user->id,
                     'name' => $user->name,
                     'username' => $user->username,
                     'role' => $user->role,
                     'branch_id' => $user->branch_id,
                     'branch_name' => $activeBranch?->name,
-                ] : null,
-                'can' => [
-                    'manage_branches' => $user ? $user->isOwner() : true,
-                    'manage_staff' => $user ? ($user->isOwner() || $user->isAdminCabang()) : true,
-                    'access_pos' => $user ? !$user->isProduksi() : true,
-                    'access_orders' => true,
-                    'access_reports' => $user ? ($user->isOwner() || $user->isAdminCabang()) : true,
-                    'access_expenses' => $user ? ($user->isOwner() || $user->isAdminCabang()) : true,
                 ],
-            ],
+                'can' => [
+                    'manage_branches' => $user->isOwner(),
+                    'manage_staff' => $user->isOwner() || $user->isAdminCabang(),
+                    'access_pos' => !$user->isProduksi(),
+                    'access_orders' => true,
+                    'access_reports' => $user->isOwner() || $user->isAdminCabang(),
+                    'access_expenses' => $user->isOwner() || $user->isAdminCabang(),
+                ],
+            ];
+        } elseif ($isCentralUser) {
+            $authPayload = [
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'username' => $user->email,
+                    'email' => $user->email,
+                    'role' => 'superadmin',
+                    'branch_id' => null,
+                    'branch_name' => 'Central HQ',
+                ],
+                'can' => [
+                    'manage_branches' => true,
+                    'manage_staff' => true,
+                    'access_pos' => true,
+                    'access_orders' => true,
+                    'access_reports' => true,
+                    'access_expenses' => true,
+                ],
+            ];
+        } else {
+            $authPayload = [
+                'user' => null,
+                'can' => [
+                    'manage_branches' => false,
+                    'manage_staff' => false,
+                    'access_pos' => false,
+                    'access_orders' => false,
+                    'access_reports' => false,
+                    'access_expenses' => false,
+                ],
+            ];
+        }
+
+        return [
+            ...parent::share($request),
+            'auth' => $authPayload,
             'tenant' => $tenantData,
             'configs' => $tenantConfigs,
             'active_branch' => $activeBranch,
