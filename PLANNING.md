@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 8 Complete, Ready for Step 9  
+**Status**: Step 9 Complete, Ready for Step 10  
 
 ---
 
@@ -35,8 +35,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ✅ DONE | 100% |
 | **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ✅ DONE | 100% |
 | **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | ✅ DONE | 100% |
-| **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | 🚀 NEXT UP | 0% |
-| **Step 10** | Central Superadmin (SaaS Tenant & Plan Management) | ⏳ PENDING | 0% |
+| **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | ✅ DONE | 100% |
+| **Step 10** | Central Superadmin (SaaS Tenant & Plan Management) | 🚀 NEXT UP | 0% |
 | **Step 11** | Security Hardening, Automated Tests & Deployment Runbook | ⏳ PENDING | 0% |
 
 ---
@@ -152,10 +152,21 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
   - `Layouts/TenantLayout.vue` (165 lines): Branch switcher dropdown in navbar for owner, dynamic navigation based on RBAC permissions, and logout button.
 - [x] 14 automated Step 8 tests passed, total 61 automated tests passing 100% without failure.
 
-### ⏳ Step 9: Expense Ledger, Cash Shifts & Financial Reports (Next Up)
-- [ ] Operational Expense Tracking (`expenses` table) with category tagging (detergent, electricity, plastic, etc.).
-- [ ] Cashier Shifts & Cash Reconciliation (Modal Kas Awal, Total Tunai Diterima, Pengeluaran Kas, Selisih Kas).
-- [ ] Daily/Monthly Financial Reports (Omset per layanan, Laba/Rugi Operasional, Export Excel/PDF).
+### ✅ Step 9: Expense Ledger, Cash Shifts & Financial Reports (Completed)
+- [x] Operational Expense Ledger: `expenses` table integration, category tagging (detergent, packaging, utilities, payroll), summary metrics (today & monthly).
+- [x] Cashier Shifts & Cash Reconciliation: `cash_shifts` table migration, starting drawer cash (*opening cash*), live expected cash calculation (`starting_cash + cash_in - cash_out`), physical cash count reconciliation with variance tracking (surplus / shortage).
+- [x] Financial Analytics & Reporting: `ReportController` with gross revenue, cash vs non-cash payment breakdown, operational expenses, net profit/loss, and service category revenue contributions.
+- [x] Controllers: `ExpenseController.php`, `CashShiftController.php`, `ReportController.php` (all thin, <= 25 lines per method).
+- [x] Vue Components (strictly <= 250 lines):
+  - `Pages/Expenses/Index.vue` (209 lines): Expense management with month/category filters and add expense modal.
+  - `Pages/CashShifts/Index.vue` (208 lines): Live cash shift dashboard, open shift modal, close shift reconciliation modal, and past shift audit table.
+  - `Pages/Reports/Index.vue` (164 lines): Financial analytics dashboard with KPI cards, revenue breakdown by service, and print/PDF support.
+- [x] 15 automated Step 9 tests passed, total 76 automated tests passing 100% across the repository.
+
+### ⏳ Step 10: Central Superadmin (SaaS Tenant & Plan Management) (Next Up)
+- [ ] Central Superadmin Authentication (`superadmin` guard & dashboard).
+- [ ] Brand Tenant Provisioning Engine: Create new laundry brand, auto-provision PostgreSQL database (`tenant_<slug>`), run migrations & seed initial branch.
+- [ ] Domain Mapping & Subscription Management (Starter, Bisnis, Enterprise, plan upgrade/downgrade, tenant suspension toggle).
 
 ---
 

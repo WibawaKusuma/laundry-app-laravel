@@ -15,7 +15,8 @@ import {
   AlertCircle, 
   LogOut, 
   Building2, 
-  ChevronDown 
+  ChevronDown, 
+  Coins 
 } from '@lucide/vue';
 
 const page = usePage();
@@ -50,6 +51,14 @@ const navItems = computed(() => {
 
   if ((configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1) && can.value.access_expenses) {
     items.push({ name: 'Pengeluaran', href: '/expenses', icon: Wallet, current: page.url.startsWith('/expenses') });
+  }
+
+  if (can.value.access_pos !== false) {
+    items.push({ name: 'Shift Kasir', href: '/shifts', icon: Coins, current: page.url.startsWith('/shifts') });
+  }
+
+  if (can.value.access_reports) {
+    items.push({ name: 'Laporan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') });
   }
 
   return items;

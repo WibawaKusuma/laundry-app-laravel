@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\BranchController;
+use App\Http\Controllers\Tenant\CashShiftController;
+use App\Http\Controllers\Tenant\ExpenseController;
 use App\Http\Controllers\Tenant\OrderController;
 use App\Http\Controllers\Tenant\POSController;
+use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\StaffController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -43,6 +46,17 @@ Route::middleware([
         Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
     });
 
+    // Operational Expenses & Cash Shifts (Owner, Admin Cabang, Kasir)
+    Route::middleware(['role:owner,admin_cabang,kasir'])->group(function () {
+        Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+
+        Route::get('/shifts', [CashShiftController::class, 'index'])->name('shifts.index');
+        Route::post('/shifts/open', [CashShiftController::class, 'open'])->name('shifts.open');
+        Route::post('/shifts/{id}/close', [CashShiftController::class, 'close'])->name('shifts.close');
+    });
+
     // Multi-Branch Management (Owner Only)
     Route::middleware(['role:owner'])->group(function () {
         Route::get('/branches', [BranchController::class, 'index'])->name('branches.index');
@@ -57,5 +71,10 @@ Route::middleware([
         Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
         Route::put('/staff/{id}', [StaffController::class, 'update'])->name('staff.update');
         Route::post('/staff/{id}/toggle-active', [StaffController::class, 'toggleActive'])->name('staff.toggle');
+    });
+
+    // Financial Reports (Owner, Admin Cabang)
+    Route::middleware(['role:owner,admin_cabang'])->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     });
 });
