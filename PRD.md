@@ -1,135 +1,128 @@
 ﻿# PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## Proyek: Laundry App (Modern Multi-Tenant POS & Management System)
 
-Dokumen ini adalah acuan spesifikasi fungsional dan teknis untuk sistem manajemen laundry modern, siap pakai multi-cabang, berbasis **Laravel 12 + Vue 3 / Inertia.js + PostgreSQL**.
-
 ---
 
 ## 1. Visi Produk & Ringkasan Eksekutif
+Laundry App adalah platform Point-of-Sale (POS) dan manajemen operasional laundry skala multi-cabang yang dibangun dengan arsitektur modern **Laravel 12 + Vue 3 / Inertia.js + PostgreSQL**. 
 
-Aplikasi ini adalah platform kasir (POS) dan manajemen operasional laundry skala multi-cabang yang dirancang dengan filosofi:
-1. **Touch-First POS (Mobile & Tablet First)**: Dioptimalkan untuk tablet kasir dan smartphone, tanpa reload layar (*Single Page Application* via Inertia.js).
-2. **Integritas Finansial Ketat**: Tagihan dikunci dalam bentuk *Billing Snapshot* permanen ("Nota WhatsApp adalah Kontrak").
-3. **Multi-Tenant Database-per-Tenant**: Satu source code melayani banyak cabang dengan database terisolasi di PostgreSQL, didukung migrasi massal otomatis (*Zero Manual DB*).
-4. **Pemberitahuan Otomatis**: Integrasi WhatsApp instan berbasis antrean latar belakang (*background queue*).
-
----
-
-## 2. Pengguna & Hak Akses (User Roles)
-
-| Role | Deskripsi | Akses Utama |
-|---|---|---|
-| **Kasir** | Operator toko garis depan (menggunakan tablet/HP). | Input order cepat, timbang cucian, cetak struk thermal, kirim WhatsApp, catat pelunasan, serah terima cucian, catat pengeluaran toko. |
-| **Admin Cabang** | Manajer operasional cabang. | Kelola master paket, master pelanggan, audit riwayat transaksi, monitoring kas kecil, laporan omset & piutang cabang. |
-| **Super Admin / Owner** | Pemilik bisnis / manajemen pusat. | Dashboard lintas cabang, kelola cabang baru, monitoring performa cabang, konfigurasi promo global & threshold reward. |
-| **Pelanggan (Customer)** | Penerima layanan laundry. | Menerima rincian nota & update status cucian via pesan WhatsApp, tracking poin reward loyalty. |
+Aplikasi ini mengedepankan:
+1. **Mobile & Tablet-First POS**: Antarmuka kasir super responsif, tanpa reload layar (*Single Page Application*), ramah sentuhan tangan.
+2. **Modular & Bebas File Membengkak**: Mengadopsi arsitektur *Action-Domain-Responder* / *Service Layer* agar kode rapi, terurai, dan mudah dikembangkan jangka panjang.
+3. **Integritas Finansial Ketat**: Mengunci angka tagihan dalam *Billing Snapshot* permanen ("Nota WhatsApp adalah Kontrak").
+4. **Isolasi Database Cabang Ketat**: 1 source code dengan database terpisah per cabang (*Multi-Tenant Database-per-Tenant*) menggunakan `stancl/tenancy` v3.
+5. **Role-Based Access Control (RBAC) Jelas**: Hak akses terpisah tegas antara Super Admin, Admin Cabang, Kasir, dan Pelanggan.
 
 ---
 
-## 3. Arsitektur Teknis
+## 2. Matriks Hak Akses & Peran Pengguna (Role-Based Access Control / RBAC)
 
-* **Backend**: Laravel 12 (PHP 8.2+)
-* **Multi-Tenancy Engine**: `stancl/tenancy` v3
-* **Frontend**: Vue 3 (Composition API) + Inertia.js
-* **Styling**: TailwindCSS + Shadcn-Vue + Lucide Icons (PWA Enabled)
-* **Database**: PostgreSQL 16+
-  * *Central Database*: `laundry_central` (Tabel `tenants`, `domains`, dll.)
-  * *Tenant Database*: `islaundry_<branch>` (Tabel operasional cabang)
-* **Antrean / Queue**: Laravel Queue Worker (Database driver di lokal, Redis di VPS)
-* **Periferal Kasir**: Web Bluetooth API / ESC-POS printer thermal (58mm/80mm), WhatsApp Webhook API
+Aplikasi memiliki 4 level entitas peran dengan batasan yang ketat:
+
+| Fitur / Modul | Super Admin (Pusat) | Admin Cabang | Kasir | Pelanggan (Publik) |
+|---|:---:|:---:|:---:|:---:|
+| **Akses Database** | Central DB | Tenant DB (Cabang Sendiri) | Tenant DB (Cabang Sendiri) | Read-only Token Tokenized |
+| **Kelola Tenant / Tambah Cabang** | ✅ Penuh | ❌ Dilarang | ❌ Dilarang | ❌ Dilarang |
+| **Monitoring Omset Lintas Cabang** | ✅ Penuh | ❌ Dilarang | ❌ Dilarang | ❌ Dilarang |
+| **Kelola Akun Kasir Cabang** | ✅ | ✅ Penuh | ❌ Dilarang | ❌ Dilarang |
+| **Master Paket & Harga Cabang** | ✅ | ✅ Penuh | 👁️ Hanya Lihat | ❌ Dilarang |
+| **Setting Promo & Reward Cabang** | ✅ | ✅ Penuh | 👁️ Hanya Lihat | ❌ Dilarang |
+| **Kasir / POS (Buat Nota & Timbang)**| ❌ (Bukan Kasir) | ✅ | ✅ Penuh | ❌ Dilarang |
+| **Pembayaran & Cetak Struk** | ❌ | ✅ | ✅ Penuh | ❌ Dilarang |
+| **Pembatalan Transaksi** | ✅ | ✅ (Dengan Alasan) | ⚠️ Terbatas (Status Baru) | ❌ Dilarang |
+| **Catat Pengeluaran Kas Toko** | ❌ | ✅ Penuh | ✅ Penuh | ❌ Dilarang |
+| **Laporan Finansial & Export Excel**| ✅ Konsolidasi | ✅ Cabang Sendiri | ❌ Dilarang | ❌ Dilarang |
+| **Tracking Status Nota Online** | ✅ | ✅ | ✅ | ✅ (Via Link WA / QR Code) |
 
 ---
 
-## 4. Aturan Bisnis Inti (Core Business Rules)
+## 3. Spesifikasi UI/UX: Mobile, Tablet, & Desktop Responsive
 
-Aturan-aturan berikut diadopsi dari sistem yang sudah teruji dan wajib dipatuhi:
+Antarmuka dirancang dari awal dengan prinsip **Mobile/Tablet First**:
 
-### 4.1. Snapshot Tagihan & Immutability ("Nota WA adalah Kontrak")
-* Saat nota disimpan, angka tagihan (`subtotal_normal`, `diskon_total`, `total_akhir`) disimpan sebagai snapshot permanen di database.
-* Membuka halaman detail transaksi, cetak struk, atau membuka laporan **TIDAK PERNAH menghitung ulang snapshot**.
-* Snapshot hanya boleh diperbarui jika ada penambahan/pengurangan item sebelum nota dibayar.
+### 3.1. Breakpoint & Perilaku Layar
+* **Mobile (< 768px — Smartphone Kasir / Kurir)**:
+  - Header ramping dengan nama cabang & status shift kasir.
+  - Katalog paket tampil dalam 1-2 kolom dengan chip kategori geser horizontal (*horizontal scrollable pills*).
+  - Keranjang belanja melayang di bagian bawah (*Sticky Bottom Bar*) yang jika diketuk akan membuka **Bottom Sheet Drawer** (menampilkan rincian cucian & snapshot tagihan).
+* **Tablet (768px – 1024px — Layar Utama Kasir di Meja Operasional)**:
+  - **Landscape Mode**: Layar terbagi 2 porsi fleksibel (55% Katalog Layanan & Timbangan, 45% Keranjang Transaksi & Tombol Bayar Instan).
+  - Terdapat panel **Quick Numpad** untuk input berat kiloan dan tombol cepat nominal uang pas (`10k`, `20k`, `50k`, `100k`, `Uang Pas`).
+* **Desktop (> 1024px — Admin & Pemilik Toko)**:
+  - Tampilan dashboard analitik lengkap dengan Chart grafik omset, tabel data dengan filter periode, dan side-navigation collapsible.
 
-### 4.2. Hirarki Benefit (1 Nota = Maksimal 1 Benefit)
-Benefit diskon tidak pernah digabungkan. Prioritas urutan evaluasi:
+### 3.2. Standar Desain Sentuhan (Touch Target Standards)
+* Target sentuh tombol minimal **$48 \times 48\text{ px}$** dengan jarak (*margin/gap*) minimal 8px agar kasir tidak salah tekan saat sibuk.
+* Input timbangan menyediakan tombol pintas penambahan berat: `+0.5 kg`, `+1.0 kg`, `+5.0 kg`.
+* Dukungan **Dark Mode** & **Light Mode** otomatis atau toggle manual.
+* Dukungan PWA (*Progressive Web App*): Dapat di-install di layar utama Android/iPad tanpa *address bar* browser.
+
+---
+
+## 4. Arsitektur Anti-Bloatware (Pencegahan File Membengkak)
+
+Untuk menghindari file raksasa seperti pada sistem lama (misal controller >1.000 baris), sistem memecah tugas berdasarkan prinsip **Single Responsibility**:
+
+```
+[ Request Masuk ]
+       │
+       ▼
+1. FormRequest (Hanya memvalidasi input, contoh: StoreTransactionRequest)
+       │
+       ▼
+2. Controller (Sangat tipis, maksimal 15-20 baris! Hanya menerima input & memanggil Action)
+       │
+       ▼
+3. Action Class (Mengatur alur bisnis, contoh: CreateTransactionAction)
+       │
+       ├───> BenefitCalculatorService (Hitung diskon promo & reward)
+       ├───> PointLedgerService (Reserve / release poin atomik)
+       ├───> BillingSnapshotService (Kunci nominal tagihan)
+       │
+       ▼
+4. Response / Inertia (Mengembalikan props ke komponen Vue yang modular)
+```
+
+### Standar Modularitas Komponen Frontend:
+* Halaman POS dipecah menjadi komponen kecil di `resources/js/Components/POS/`:
+  - `CategoryFilter.vue`
+  - `PackageCard.vue`
+  - `WeightKeypad.vue`
+  - `CartItemList.vue`
+  - `BenefitBadge.vue`
+  - `PaymentModal.vue`
+* Tidak ada komponen Vue yang melebihi **250 baris kode**.
+
+---
+
+## 5. Aturan Bisnis Inti (Ported dari Sistem Teruji)
+
+### 5.1. Snapshot Tagihan & Immutability ("Nota WA adalah Kontrak")
+* Angka tagihan (`subtotal_normal`, `diskon_total`, `total_akhir`) disimpan sebagai snapshot permanen di database saat nota disimpan.
+* Halaman detail, cetak struk, dan laporan hanya **membaca snapshot tersimpan**, tidak pernah menghitung ulang.
+* Perubahan snapshot hanya diizinkan saat penambahan/pengurangan item pada status `Baru` dan `Belum Dibayar`.
+
+### 5.2. Hirarki Benefit (1 Nota = Maksimal 1 Benefit)
 $$\text{Reward Member} \longrightarrow \text{Promo Opening} \longrightarrow \text{Promo Daily} \longrightarrow \text{Promo Sepatu}$$
+* **Reward Member**: Poin $\ge$ batas (default 8) saat nota dibuat + layanan Cuci Komplit Reguler/Satu Hari (kg). Poin di-reserve di awal.
+* **Promo Opening**: Cucian kg $>$ kuota gratis; tanpa kelipatan; tidak boleh aktif bersamaan dengan Promo Daily.
+* **Promo Daily**: Berat $\ge$ minimal (default 7 kg); berlaku kelipatan.
+* **Promo Sepatu**: Khusus nota alas kaki (minimal pasang, berlaku kelipatan).
+* **Alokasi Diskon**: Selalu memotong harga dari item yang paling murah terlebih dahulu.
 
-1. **Reward Member**:
-   * Poin pelanggan $\ge$ batas (default 8) saat nota dibuat.
-   * Ada item `Cuci Komplit` (Reguler / Satu Hari, satuan Kg, bukan Express).
-   * Potongan: Gratis jatah kg (default 3 kg) dari item termurah.
-   * Poin langsung di-reserve secara atomik saat nota dibuat.
-2. **Promo Opening**:
-   * Berlaku jika aktif; kuota cucian kg harus lebih besar dari jatah gratis; tanpa kelipatan.
-   * Dilarang aktif bersamaan dengan Promo Daily.
-3. **Promo Daily**:
-   * Minimal berat tercapai (default 7 kg); berlaku kelipatan $\lfloor \frac{\text{total kg}}{\text{min kg}} \rfloor \times \text{gratis kg}$.
-4. **Promo Sepatu**:
-   * Khusus nota alas kaki (minimal pasang, berlaku kelipatan).
-5. **Alokasi Potongan**: Selalu memotong harga dari item yang termurah terlebih dahulu.
+### 5.3. Pemisahan Nota Sepatu vs Cucian Pakaian
+* Keranjang POS memblokir pencampuran item alas kaki dengan cucian pakaian. Wajib dibuat dalam nota terpisah.
 
-### 4.3. Pemisahan Nota Sepatu vs Cucian Pakaian
-* Item sepatu/sandal **dilarang keras dicampur** dalam 1 keranjang dengan cucian pakaian.
-* Keranjang POS memvalidasi dan memblokir input jika terdeteksi percampuran kategori ini.
+### 5.4. Klasifikasi Mitra (Villa / B2B)
+* Pelanggan bertipe `Mitra` tidak mendapatkan diskon promo, reward member, maupun poin loyalty.
 
-### 4.4. Klasifikasi Pelanggan: Umum vs Mitra (Villa / B2B)
-* Pelanggan dengan tipe **Mitra**:
-  * Bebas dari semua diskon promo dan reward.
-  * Tidak mendapatkan penambahan poin (+1 poin).
-  * Pesan WhatsApp bersih tanpa klausul poin member.
-
-### 4.5. Sistem Poin Member & Audit Ledger
-* Dapat **+1 poin per transaksi** yang berstatus **Selesai/Diambil dan Lunas**, jika memuat layanan `Cuci Komplit` atau `Cuci Lipat`.
-* Tidak dapat poin: nota setrika saja, nota sepatu, dan nota yang memakai reward.
-* Seluruh mutasi poin wajib tercatat ke `poin_member_log` (`saldo_awal`, `earn`, `reserve`, `release`, `koreksi`). Aturan mutlak: `SUM(delta) == m_pelanggan.poin_member`.
+### 5.5. Double-Entry Audit Poin (`poin_member_log`)
+* Setiap perubahan poin dicatat: `saldo_awal`, `earn` (+1 saat lunas & selesai), `reserve` (-batas saat buat nota), `release` (+batas saat batal), `koreksi`.
+* Aturan validasi: `SUM(delta) == m_pelanggan.poin_member`.
 
 ---
 
-## 5. Rincian Modul & Fitur
+## 6. Integrasi Periferal & Latar Belakang (Async Jobs)
 
-### 5.1. POS Kasir (Touch-First POS)
-* Katalog layanan berbasis grid ikon/kartu yang ramah sentuhan (touch area minimal 48px).
-* Quick Weight keypad (`+0.5`, `+1.0`, `+5.0` kg) & numpad virtual.
-* Keranjang instan reaktif (Inertia.js) dengan auto-evaluasi promo/reward.
-* Perhitungan otomatis deadline selesai berdasarkan `max(durasi_jam)` item aktif.
-* Cetak struk langsung via Bluetooth printer (tanpa dialog print browser).
-* Tombol kirim pesan konfirmasi WhatsApp terintegrasi.
-
-### 5.2. Manajemen Pelanggan
-* Form cepat tambah/edit pelanggan (Nama, No HP normalisasi `62...`, Alamat, Tipe Umum/Mitra).
-* Pencegahan duplikasi nomor HP dan nama.
-* Badge chip poin: Warna hijau bersinar jika poin $\ge$ batas reward.
-* Riwayat transaksi dan audit log mutasi poin per pelanggan.
-
-### 5.3. Master Layanan & Paket Laundry
-* Kategori: Outlet, Antar Jemput, Satuan Khusus.
-* Tipe: Cuci Komplit, Cuci Lipat, Setrika.
-* Satuan: kg, pcs, pasang, meter, dll.
-* Pengaturan harga dan durasi estimasi pengerjaan dalam jam.
-
-### 5.4. Keuangan & Kas Toko
-* Pencatatan pengeluaran harian operasional (deterjen, plastik, operasional kasir).
-* Rekap Saldo Kas Operasional Toko: $\text{Total Kas Masuk} - \text{Total Pengeluaran}$.
-
-### 5.5. Laporan & Rekapitulasi
-* Laporan Omset (waktu order masuk).
-* Laporan Kas Masuk (waktu uang diterima kasir).
-* Laporan Piutang (order belum lunas).
-* Laporan Pengambilan (cucian yang sudah diserahkan).
-* Ekspor laporan ke PDF dan Excel.
-
-### 5.6. Pengaturan Promo & Reward
-* Antarmuka Admin untuk mengaktifkan/menonaktifkan promo, mengubah threshold kg/pasang, dan kuota gratis tanpa menyentuh kode program.
-
-### 5.7. Super Admin & Manajemen Multi-Cabang
-* Onboarding cabang baru sekali klik (`php artisan tenant:create`).
-* Routing otomatis subdomain cabang.
-* Dashboard monitoring performa cabang.
-
----
-
-## 6. Persyaratan Non-Fungsional
-
-1. **Responsivitas**: Respon aksi kasir (tambah item, ubah berat) di bawah 100ms di tablet lokal.
-2. **Asinkron**: Eksekusi pengiriman pesan WhatsApp dan PDF tidak boleh menahan UI kasir.
-3. **Keandalan Database**: Migrasi tabel pada PostgreSQL menggunakan Transactional DDL sehingga tidak ada risiko database korup di tengah jalan.
-4. **PWA Offline Splash**: Kasir tetap dapat membuka halaman POS meskipun koneksi internet sempat terputus sesaat.
+* **Printer Struk**: Dukungan cetak langsung via **Web Bluetooth API** (ESC/POS 58mm/80mm) tanpa dialog print browser.
+* **Notifikasi WhatsApp**: Dijalankan secara asinkron di **Laravel Queue Job** (`SendWhatsappNotificationJob`). Kasir tidak menunggu proses pengiriman pesan.
