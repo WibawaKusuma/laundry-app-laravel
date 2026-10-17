@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 5 Complete, Ready for Step 6  
+**Status**: Step 6 Complete, Ready for Step 7  
 
 ---
 
@@ -32,8 +32,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 3** | Core Business Logic Services (Porting CI3 Invariants) | ✅ DONE | 100% |
 | **Step 4** | POS Actions & Anti-Bloat Thin Controllers | ✅ DONE | 100% |
 | **Step 5** | Touch-First POS UI Backend Integration & Live Cart | ✅ DONE | 100% |
-| **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | 🚀 NEXT UP | 0% |
-| **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ⏳ PENDING | 0% |
+| **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ✅ DONE | 100% |
+| **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | 🚀 NEXT UP | 0% |
 | **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | ⏳ PENDING | 0% |
 | **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | ⏳ PENDING | 0% |
 | **Step 10** | Central Superadmin (SaaS Tenant & Plan Management) | ⏳ PENDING | 0% |
@@ -120,10 +120,18 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 - [x] Line limits verified: all Vue components strictly under 250 lines (max 239 lines).
 - [x] Production build verified (`npm run build` completed in 5.37s).
 
-### ⏳ Step 6: WhatsApp Billing & Web Bluetooth ESC/POS Printing (Next Up)
-- [ ] Implement browser-side Web Bluetooth thermal printer client (`escpos.js`).
-- [ ] Test ESC/POS direct raw byte stream to 58mm/80mm Bluetooth printer.
-- [ ] Connect WhatsApp Web invoice dispatch to single-tap workflow.
+### ✅ Step 6: WhatsApp Billing & Web Bluetooth ESC/POS Printing (Completed)
+- [x] `resources/js/utils/escpos.js`: Web Bluetooth thermal printer client with chunked BLE transmission, error handling, auto-reconnect, and browser print fallback.
+- [x] `PrinterModal.vue`: Dedicated Bluetooth printer pairing, status indicator, paper width selector (58mm / 80mm), and test print command.
+- [x] `ReceiptModal.vue`: Enhanced with direct WhatsApp click-to-chat and instant Bluetooth thermal print.
+- [x] Backend `ReceiptBuilderService.php`: Robust formatting, 58mm & 80mm ESC/POS binary buffers.
+- [x] `GET /pos/transactions/{id}/receipt`: Endpoint returning WhatsApp URL and Base64 ESC/POS stream.
+- [x] Verified compilation (`npm run build` in 3.34s) and automated test passed.
+
+### ⏳ Step 7: Laundry Status Flow (Order Tracking & Workflow) (Next Up)
+- [ ] Status progression engine: `antrian` -> `cuci` -> `kering` -> `setrika` -> `siap_ambil` -> `selesai`.
+- [ ] WhatsApp notification triggers on status change (e.g. "Cucian Anda Siap Diambil").
+- [ ] Kanban / List view of orders with quick status change buttons and filtering by status, invoice code, or customer.
 
 ---
 

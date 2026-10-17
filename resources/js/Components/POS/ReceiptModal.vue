@@ -1,5 +1,16 @@
 <script setup>
-import { CheckCircle2, MessageCircle, Printer, X, ArrowRight } from '@lucide/vue';
+import { ref } from 'vue';
+import { 
+  CheckCircle2, 
+  MessageCircle, 
+  Printer, 
+  X, 
+  ArrowRight, 
+  Bluetooth, 
+  Loader2,
+  Phone
+} from '@lucide/vue';
+import { useBluetoothPrinter } from '@/utils/escpos';
 
 const props = defineProps({
   show: Boolean,
@@ -10,6 +21,10 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+
+const { isConnected, isPrinting, printerName, printBase64 } = useBluetoothPrinter();
+const customPhone = ref('');
+const showPhonePrompt = ref(false);
 
 const formatCurrency = (val) => {
   return new Intl.NumberFormat('id-ID', {
@@ -22,14 +37,30 @@ const formatCurrency = (val) => {
 const openWhatsApp = () => {
   if (props.orderData?.whatsapp_url) {
     window.open(props.orderData.whatsapp_url, '_blank');
-  } else {
-    alert('Nomor WhatsApp pelanggan tidak tersedia.');
+    return;
   }
+
+  // If no customer phone was registered
+  showPhonePrompt.value = true;
 };
 
-const printReceipt = () => {
-  // Triggers browser print or Web Bluetooth ESC/POS printer
-  window.print();
+const sendCustomWhatsApp = () => {
+  const phone = customPhone.value.replace(/[^0-9]/g, '');
+  if (!phone) {
+    alert('Masukkan nomor WhatsApp yang valid!');
+    return;
+  }
+  const cleanPhone = phone.startsWith('0') ? '62' + phone.slice(1) : (phone.startsWith('8') ? '62' + phone : phone);
+  const text = encodeURIComponent(
+    `=== NOTA TRANSAKSI ===\nNo. Nota: ${props.orderData?.transaction?.invoice_code}\nTotal: ${formatCurrency(props.orderData?.transaction?.grand_total)}\nStatus: ${props.orderData?.transaction?.payment_status?.toUpperCase()}\nTerima kasih!`
+  );
+  window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
+  showPhonePrompt.value = false;
+};
+
+const handleThermalPrint = async () => {
+  const base64 = props.orderData?.escpos_58;
+  await printBase64(base64);
 };
 </script>
 
@@ -40,7 +71,7 @@ const printReceipt = () => {
       <div class="p-6 bg-emerald-600 text-white text-center relative">
         <button 
           @click="$emit('close')"
-          class="absolute right-4 top-4 p-1.5 rounded-full text-emerald-200 hover:text-white hover:bg-emerald-700/50"
+          class="absolute right-4 top-4 p-1.5 rounded-full text-emerald-200 hover:text-white hover:bg-emerald-700/50 min-h-[44px] min-w-[44px] flex items-center justify-center"
         >
           <X class="w-5 h-5" />
         </button>
@@ -85,6 +116,25 @@ const printReceipt = () => {
           </div>
         </div>
 
+        <!-- Phone input fallback for guest customer -->
+        <div v-if="showPhonePrompt" class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
+          <label class="text-[11px] font-bold text-emerald-900 block">Kirim Nota ke Nomor WhatsApp Pelanggan:</label>
+          <div class="flex items-center gap-2">
+            <input 
+              v-model="customPhone" 
+              type="tel" 
+              placeholder="08xxxxxxxxxx" 
+              class="flex-1 px-3 py-2 bg-white rounded-xl border border-emerald-300 text-xs font-semibold focus:outline-hidden"
+            />
+            <button 
+              @click="sendCustomWhatsApp"
+              class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs shadow-xs"
+            >
+              Kirim
+            </button>
+          </div>
+        </div>
+
         <!-- Action Buttons -->
         <div class="space-y-2 pt-2">
           <!-- WhatsApp Button -->
@@ -98,11 +148,16 @@ const printReceipt = () => {
 
           <!-- Thermal Print Button -->
           <button
-            @click="printReceipt"
-            class="w-full h-12 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-98"
+            @click="handleThermalPrint"
+            :disabled="isPrinting"
+            class="w-full h-12 rounded-2xl bg-slate-800 hover:bg-slate-900 disabled:bg-slate-400 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-98"
           >
-            <Printer class="w-5 h-5" />
-            <span>Cetak Struk Nota</span>
+            <Loader2 v-if="isPrinting" class="w-5 h-5 animate-spin" />
+            <template v-else>
+              <Printer class="w-5 h-5" />
+              <span>{{ isConnected ? `Cetak ke ${printerName}` : 'Cetak Struk Thermal' }}</span>
+              <Bluetooth v-if="isConnected" class="w-4 h-4 text-sky-400" />
+            </template>
           </button>
 
           <!-- Done / Next Order Button -->

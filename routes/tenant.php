@@ -20,6 +20,7 @@ Route::middleware([
     Route::get('/pos', [POSController::class, 'index'])->name('pos.index');
     Route::post('/pos/calculate', [POSController::class, 'calculate'])->name('pos.calculate');
     Route::post('/pos/transactions', [POSController::class, 'store'])->name('pos.store');
+    Route::get('/pos/transactions/{id}/receipt', [POSController::class, 'printReceipt'])->name('pos.receipt');
     Route::post('/pos/transactions/{id}/pay', [POSController::class, 'pay'])->name('pos.pay');
     Route::post('/pos/transactions/{id}/cancel', [POSController::class, 'cancel'])->name('pos.cancel');
 });

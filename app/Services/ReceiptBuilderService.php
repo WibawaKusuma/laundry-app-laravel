@@ -13,7 +13,6 @@ class ReceiptBuilderService
             return null;
         }
 
-        // Hapus karakter non-digit
         $clean = preg_replace('/[^0-9]/', '', $phone);
         if (str_starts_with($clean, '0')) {
             $clean = '62' . substr($clean, 1);
@@ -35,10 +34,10 @@ class ReceiptBuilderService
         $phone = $configs['company_phone'] ?? '';
 
         $lines = [];
-        $lines[] = "🧺 *{$companyName}* 🧺";
+        $lines[] = "*=== {$companyName} ===*";
         if ($tagline) $lines[] = "_{$tagline}_";
-        if ($address) $lines[] = "📍 {$address}";
-        if ($phone) $lines[] = "📞 {$phone}";
+        if ($address) $lines[] = "Alamat: {$address}";
+        if ($phone) $lines[] = "Telp: {$phone}";
         $lines[] = "----------------------------------------";
         $lines[] = "No. Nota: *{$transaction->invoice_code}*";
         $lines[] = "Pelanggan: *" . ($transaction->customer_name ?? 'Pelanggan Umum') . "*";
@@ -50,14 +49,16 @@ class ReceiptBuilderService
         $lines[] = "*RINCIAN PESANAN:*";
 
         foreach ($details as $d) {
-            $qty = rtrim(rtrim(number_format((float) $d->qty, 2, '.', ''), '0'), '.');
-            $unit = $d->unit_name ?? 'Item';
-            $price = number_format((float) $d->price, 0, ',', '.');
-            $subtotal = number_format((float) $d->subtotal, 0, ',', '.');
+            $qty = rtrim(rtrim(number_format((float) ($d->qty ?? $d['qty'] ?? 0), 2, '.', ''), '0'), '.');
+            $unit = $d->unit_name ?? $d['unit_name'] ?? 'Item';
+            $pkgName = $d->package_name ?? $d['package_name'] ?? 'Layanan';
+            $price = number_format((float) ($d->price ?? $d['price'] ?? 0), 0, ',', '.');
+            $subtotal = number_format((float) ($d->subtotal ?? $d['subtotal'] ?? 0), 0, ',', '.');
             
-            $itemLine = "• {$qty} {$unit} {$d->package_name} @ Rp {$price} = Rp {$subtotal}";
-            if (!empty($d->customer_notes)) {
-                $itemLine .= " _(Catatan: {$d->customer_notes})_";
+            $itemLine = "• {$qty} {$unit} {$pkgName} @ Rp {$price} = Rp {$subtotal}";
+            $notes = $d->customer_notes ?? $d['customer_notes'] ?? null;
+            if (!empty($notes)) {
+                $itemLine .= " _(Catatan: {$notes})_";
             }
             $lines[] = $itemLine;
         }
@@ -75,10 +76,10 @@ class ReceiptBuilderService
 
         $statusBayar = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
         $metode = strtoupper((string) ($transaction->payment_method_name ?? 'TUNAI'));
-        $statusLine = $statusBayar === 'LUNAS' ? "Status: *LUNAS ({$metode})* ✅" : "Status: *BELUM LUNAS* ⏳";
+        $statusLine = $statusBayar === 'LUNAS' ? "Status: *LUNAS ({$metode})* [V]" : "Status: *BELUM LUNAS* [!]";
         $lines[] = $statusLine;
         $lines[] = "----------------------------------------";
-        $lines[] = "Terima kasih telah mempercayakan laundry Anda kepada kami! 🙏";
+        $lines[] = "Terima kasih telah mempercayakan laundry Anda kepada kami!";
 
         return implode("\n", $lines);
     }
@@ -143,12 +144,13 @@ class ReceiptBuilderService
 
         // Items
         foreach ($details as $d) {
-            $qty = rtrim(rtrim(number_format((float) $d->qty, 2, '.', ''), '0'), '.');
-            $unit = $d->unit_name ?? '';
-            $out .= $d->package_name . "\n";
+            $qty = rtrim(rtrim(number_format((float) ($d->qty ?? $d['qty'] ?? 0), 2, '.', ''), '0'), '.');
+            $unit = $d->unit_name ?? $d['unit_name'] ?? '';
+            $pkgName = $d->package_name ?? $d['package_name'] ?? 'Layanan';
+            $out .= $pkgName . "\n";
             
-            $priceStr = number_format((float) $d->price, 0, ',', '.');
-            $subtotalStr = number_format((float) $d->subtotal, 0, ',', '.');
+            $priceStr = number_format((float) ($d->price ?? $d['price'] ?? 0), 0, ',', '.');
+            $subtotalStr = number_format((float) ($d->subtotal ?? $d['subtotal'] ?? 0), 0, ',', '.');
             $leftCol = "  {$qty} {$unit} x {$priceStr}";
             $spaces = max(1, $maxChars - strlen($leftCol) - strlen($subtotalStr));
             $out .= $leftCol . str_repeat(' ', $spaces) . $subtotalStr . "\n";

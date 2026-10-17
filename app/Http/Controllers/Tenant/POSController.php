@@ -76,11 +76,15 @@ class POSController extends Controller
 
         $configs = DB::table('configs')->pluck('value', 'key')->toArray();
         $waUrl = $receiptBuilder->buildWhatsAppUrl($result['transaction'], $result['details'], $configs);
+        $escpos58 = base64_encode($receiptBuilder->buildEscPosBinary($result['transaction'], $result['details'], $configs, 58));
+        $escpos80 = base64_encode($receiptBuilder->buildEscPosBinary($result['transaction'], $result['details'], $configs, 80));
 
         if ($request->wantsJson()) {
             return response()->json([
                 ...$result,
                 'whatsapp_url' => $waUrl,
+                'escpos_58' => $escpos58,
+                'escpos_80' => $escpos80,
             ]);
         }
 
@@ -88,6 +92,39 @@ class POSController extends Controller
             'success' => "Transaksi {$result['transaction']->invoice_code} berhasil dibuat!",
             'last_transaction' => $result['transaction'],
             'whatsapp_url' => $waUrl,
+        ]);
+    }
+
+    public function printReceipt(int $id, ReceiptBuilderService $receiptBuilder): JsonResponse
+    {
+        $trx = DB::table('transactions')->where('id', $id)->first();
+        if (!$trx) {
+            return response()->json(['message' => 'Transaksi tidak ditemukan'], 404);
+        }
+
+        $details = DB::table('transaction_details')
+            ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
+            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
+            ->where('transaction_details.transaction_id', $id)
+            ->where('transaction_details.is_cancelled', false)
+            ->select('transaction_details.*', 'packages.name as package_name', 'units.name as unit_name')
+            ->get()
+            ->toArray();
+
+        $customer = $trx->customer_id ? DB::table('customers')->where('id', $trx->customer_id)->first() : null;
+        if ($customer) {
+            $trx->customer_name = $customer->name;
+            $trx->customer_phone = $customer->phone;
+        }
+
+        $configs = DB::table('configs')->pluck('value', 'key')->toArray();
+        return response()->json([
+            'transaction' => $trx,
+            'details' => $details,
+            'customer' => $customer,
+            'whatsapp_url' => $receiptBuilder->buildWhatsAppUrl($trx, $details, $configs),
+            'escpos_58' => base64_encode($receiptBuilder->buildEscPosBinary($trx, $details, $configs, 58)),
+            'escpos_80' => base64_encode($receiptBuilder->buildEscPosBinary($trx, $details, $configs, 80)),
         ]);
     }
 
