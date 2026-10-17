@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
+use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
 
 /*
 |--------------------------------------------------------------------------
@@ -14,8 +16,6 @@ use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 | Here you can register the tenant routes for your application.
 | These routes are loaded by the TenantRouteServiceProvider.
 |
-| Feel free to customize them however you want. Good luck!
-|
 */
 
 Route::middleware([
@@ -24,6 +24,28 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
 ])->group(function () {
     Route::get('/', function () {
-        return 'This is your multi-tenant application. The id of the current tenant is ' . tenant('id');
+        return redirect()->route('pos.index');
     });
+
+    Route::get('/pos', function () {
+        $categories = DB::table('categories')->get();
+        $packages = DB::table('packages')
+            ->leftJoin('categories', 'packages.category_id', '=', 'categories.id')
+            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
+            ->where('packages.is_active', true)
+            ->select(
+                'packages.*',
+                'categories.name as category_name',
+                'units.name as unit_name'
+            )
+            ->orderBy('packages.id')
+            ->get();
+        $customers = DB::table('customers')->limit(20)->get();
+
+        return Inertia::render('POS/Index', [
+            'categories' => $categories,
+            'packages' => $packages,
+            'customers' => $customers,
+        ]);
+    })->name('pos.index');
 });
