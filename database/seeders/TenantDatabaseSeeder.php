@@ -57,8 +57,19 @@ class TenantDatabaseSeeder extends Seeder
             ]);
         }
 
-        // 3. User Karyawan Default (Admin Cabang & Kasir)
+        // 3. User Karyawan Default (Owner, Admin Cabang, Kasir, Produksi)
         DB::table('users')->insert([
+            [
+                'branch_id' => null,
+                'name' => 'Owner IS Laundry',
+                'username' => 'owner',
+                'password' => Hash::make('owner123'),
+                'role' => 'owner',
+                'pin' => '9999',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
             [
                 'branch_id' => $branchId,
                 'name' => 'Admin Darmasaba',

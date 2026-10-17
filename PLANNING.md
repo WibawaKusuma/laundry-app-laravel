@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 7 Complete, Ready for Step 8  
+**Status**: Step 8 Complete, Ready for Step 9  
 
 ---
 
@@ -34,8 +34,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 5** | Touch-First POS UI Backend Integration & Live Cart | ✅ DONE | 100% |
 | **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ✅ DONE | 100% |
 | **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ✅ DONE | 100% |
-| **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | 🚀 NEXT UP | 0% |
-| **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | ⏳ PENDING | 0% |
+| **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | ✅ DONE | 100% |
+| **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | 🚀 NEXT UP | 0% |
 | **Step 10** | Central Superadmin (SaaS Tenant & Plan Management) | ⏳ PENDING | 0% |
 | **Step 11** | Security Hardening, Automated Tests & Deployment Runbook | ⏳ PENDING | 0% |
 
@@ -140,10 +140,22 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
   - `Pages/Orders/Index.vue` (225 lines): Order management hub with stage counter tabs, search, and Kanban / List switcher.
 - [x] 18 automated backend tests passed cleanly; production asset compilation verified (`npm run build` in 2.67s).
 
-### ⏳ Step 8: Multi-Branch Scoping & Role-Based Access Control (RBAC) (Next Up)
-- [ ] Multi-branch scoping middleware & branch switcher for multi-store brands.
-- [ ] Role-Based Access Control (RBAC): Owner (All branches), Manager (Branch management), Kasir (POS & Order status only), Produksi (Laundry workflow only).
-- [ ] Subscription plan guard: limit active branches based on plan (Starter = 1, Bisnis = 3, Enterprise = Unlimited).
+### ✅ Step 8: Multi-Branch Scoping & Role-Based Access Control (RBAC) (Completed)
+- [x] Multi-Branch Scoping: `HandleInertiaRequests` automatically determines active branch based on user locking (`kasir`/`admin_cabang`) and session switching (`owner`).
+- [x] Subscription Plan Guard: `BranchController::store` strictly enforces plan limits (Starter = 1 cabang, Bisnis = 3 cabang, Enterprise = unlimited) with clear upgrade messaging.
+- [x] RBAC Engine (`CheckTenantRole.php`): Role guards for `owner`, `admin_cabang`, `kasir`, and `produksi` with granular access control.
+- [x] Controllers: `AuthController.php`, `BranchController.php`, `StaffController.php` (all thin, <= 25 lines per method).
+- [x] Vue Components (strictly <= 250 lines):
+  - `Pages/Auth/Login.vue` (206 lines): Modern login with standard credentials & quick 1-tap Cashier PIN keypad.
+  - `Pages/Branches/Index.vue` (214 lines): Branch quota meter, branch cards, active switch, and add/edit modal.
+  - `Pages/Staff/Index.vue` (209 lines): Staff table, role badges, branch assignment, and user management.
+  - `Layouts/TenantLayout.vue` (165 lines): Branch switcher dropdown in navbar for owner, dynamic navigation based on RBAC permissions, and logout button.
+- [x] 14 automated Step 8 tests passed, total 61 automated tests passing 100% without failure.
+
+### ⏳ Step 9: Expense Ledger, Cash Shifts & Financial Reports (Next Up)
+- [ ] Operational Expense Tracking (`expenses` table) with category tagging (detergent, electricity, plastic, etc.).
+- [ ] Cashier Shifts & Cash Reconciliation (Modal Kas Awal, Total Tunai Diterima, Pengeluaran Kas, Selisih Kas).
+- [ ] Daily/Monthly Financial Reports (Omset per layanan, Laba/Rugi Operasional, Export Excel/PDF).
 
 ---
 

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { usePage, Link } from '@inertiajs/vue3';
+import { usePage, Link, router } from '@inertiajs/vue3';
 import { 
   Store, 
   ShoppingBag, 
@@ -12,7 +12,10 @@ import {
   Menu, 
   X, 
   CheckCircle2, 
-  AlertCircle 
+  AlertCircle, 
+  LogOut, 
+  Building2, 
+  ChevronDown 
 } from '@lucide/vue';
 
 const page = usePage();
@@ -20,28 +23,48 @@ const mobileMenuOpen = ref(false);
 
 const tenant = computed(() => page.props.tenant || { brand_name: 'Smart Laundry', package_plan: 'starter' });
 const branch = computed(() => page.props.active_branch || { name: 'Cabang Utama' });
-const user = computed(() => page.props.auth?.user || { name: 'Kasir', role: 'admin' });
+const availableBranches = computed(() => page.props.available_branches || []);
+const user = computed(() => page.props.auth?.user || { name: 'Kasir', role: 'kasir' });
+const can = computed(() => page.props.auth?.can || {});
 const configs = computed(() => page.props.configs || {});
 const flash = computed(() => page.props.flash || {});
 
-const navItems = computed(() => {
-  const items = [
-    { name: 'Kasir POS', href: '/pos', icon: ShoppingBag, current: page.url.startsWith('/pos') },
-    { name: 'Pelacakan Order', href: '/orders', icon: Layers, current: page.url.startsWith('/orders') },
-    { name: 'Data Pelanggan', href: '/customers', icon: Users, current: page.url.startsWith('/customers') },
-  ];
+const isOwner = computed(() => user.value.role === 'owner');
 
-  if (configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1) {
-    items.push({ name: 'Pengeluaran Kas', href: '/expenses', icon: Wallet, current: page.url.startsWith('/expenses') });
+const navItems = computed(() => {
+  const items = [];
+
+  if (can.value.access_pos !== false) {
+    items.push({ name: 'Kasir POS', href: '/pos', icon: ShoppingBag, current: page.url.startsWith('/pos') });
   }
 
-  items.push(
-    { name: 'Laporan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') },
-    { name: 'Pengaturan', href: '/settings', icon: Settings, current: page.url.startsWith('/settings') }
-  );
+  items.push({ name: 'Pelacakan Order', href: '/orders', icon: Layers, current: page.url.startsWith('/orders') });
+
+  if (can.value.manage_branches) {
+    items.push({ name: 'Cabang', href: '/branches', icon: Building2, current: page.url.startsWith('/branches') });
+  }
+
+  if (can.value.manage_staff) {
+    items.push({ name: 'Karyawan', href: '/staff', icon: Users, current: page.url.startsWith('/staff') });
+  }
+
+  if ((configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1) && can.value.access_expenses) {
+    items.push({ name: 'Pengeluaran', href: '/expenses', icon: Wallet, current: page.url.startsWith('/expenses') });
+  }
 
   return items;
 });
+
+const handleSwitchBranch = (e) => {
+  const bId = e.target.value;
+  if (bId) {
+    router.post('/branches/switch', { branch_id: bId });
+  }
+};
+
+const handleLogout = () => {
+  router.post('/logout');
+};
 </script>
 
 <template>
@@ -66,14 +89,25 @@ const navItems = computed(() => {
               </div>
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-slate-900 tracking-tight text-lg">{{ tenant.brand_name }}</span>
+                  <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">{{ tenant.brand_name }}</span>
                   <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                     {{ tenant.package_plan }}
                   </span>
                 </div>
+                <!-- Branch Selector / Indicator -->
                 <div class="flex items-center gap-1 text-xs text-slate-500 font-medium">
-                  <Store class="w-3.5 h-3.5 text-slate-400" />
-                  <span>{{ branch.name }}</span>
+                  <Store class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <select 
+                    v-if="isOwner && availableBranches.length > 1"
+                    :value="branch.id"
+                    @change="handleSwitchBranch"
+                    class="bg-transparent border-none p-0 text-xs font-bold text-indigo-600 cursor-pointer focus:ring-0"
+                  >
+                    <option v-for="b in availableBranches" :key="b.id" :value="b.id">
+                      {{ b.name }}
+                    </option>
+                  </select>
+                  <span v-else class="truncate max-w-[140px]">{{ branch.name }}</span>
                 </div>
               </div>
             </div>
@@ -85,7 +119,7 @@ const navItems = computed(() => {
               v-for="item in navItems" 
               :key="item.name" 
               :href="item.href"
-              class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all min-h-[44px]"
+              class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px]"
               :class="item.current ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'"
             >
               <component :is="item.icon" class="w-4 h-4" />
@@ -93,15 +127,22 @@ const navItems = computed(() => {
             </Link>
           </nav>
 
-          <!-- Right: User Badge -->
-          <div class="flex items-center gap-3">
+          <!-- Right: User Badge & Logout -->
+          <div class="flex items-center gap-2 sm:gap-3">
             <div class="text-right hidden sm:block">
               <div class="text-xs font-bold text-slate-800">{{ user.name }}</div>
-              <div class="text-[11px] text-slate-500 capitalize">{{ user.role }}</div>
+              <div class="text-[10px] uppercase font-bold text-indigo-600 tracking-wide">{{ user.role }}</div>
             </div>
-            <div class="w-9 h-9 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-sm border border-slate-200">
               {{ user.name?.charAt(0) || 'U' }}
             </div>
+            <button 
+              @click="handleLogout"
+              class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+              title="Keluar (Logout)"
+            >
+              <LogOut class="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
@@ -113,10 +154,10 @@ const navItems = computed(() => {
           :key="item.name" 
           :href="item.href"
           @click="mobileMenuOpen = false"
-          class="flex items-center gap-3 px-3 py-3 rounded-xl text-base font-semibold transition-all min-h-[48px]"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all min-h-[44px]"
           :class="item.current ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-100'"
         >
-          <component :is="item.icon" class="w-5 h-5" />
+          <component :is="item.icon" class="w-4 h-4" />
           <span>{{ item.name }}</span>
         </Link>
       </div>
@@ -124,12 +165,12 @@ const navItems = computed(() => {
 
     <!-- Flash Messages -->
     <div v-if="flash.success || flash.error" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
-      <div v-if="flash.success" class="flex items-center gap-2 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium shadow-xs">
-        <CheckCircle2 class="w-5 h-5 text-emerald-600 shrink-0" />
+      <div v-if="flash.success" class="flex items-center gap-2 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold shadow-2xs">
+        <CheckCircle2 class="w-4 h-4 text-emerald-600 shrink-0" />
         <span>{{ flash.success }}</span>
       </div>
-      <div v-if="flash.error" class="flex items-center gap-2 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium shadow-xs">
-        <AlertCircle class="w-5 h-5 text-rose-600 shrink-0" />
+      <div v-if="flash.error" class="flex items-center gap-2 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold shadow-2xs">
+        <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
         <span>{{ flash.error }}</span>
       </div>
     </div>
