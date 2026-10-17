@@ -99,6 +99,60 @@ class ReceiptBuilderService
     }
 
     /**
+     * Membangun teks notifikasi WhatsApp saat cucian SIAP DIAMBIL.
+     */
+    public function buildOrderReadyWhatsAppText(object $transaction, array $configs): string
+    {
+        $companyName = strtoupper($configs['company_name'] ?? 'SMART LAUNDRY');
+        $tagline = $configs['company_tagline'] ?? 'Bersih, Cepat, Rapi';
+        $address = $configs['company_address'] ?? '';
+        $phone = $configs['company_phone'] ?? '';
+
+        $lines = [];
+        $lines[] = "*=== NOTIFIKASI LAUNDRY SIAP DIAMBIL ===*";
+        $lines[] = "*{$companyName}*";
+        if ($tagline) $lines[] = "_{$tagline}_";
+        $lines[] = "----------------------------------------";
+        $lines[] = "Halo Kak *" . ($transaction->customer_name ?? 'Pelanggan') . "*,";
+        $lines[] = "Cucian Anda dengan No. Nota *{$transaction->invoice_code}* sudah *SELESAI* dan siap diambil! ✨";
+        $lines[] = "";
+        
+        $grandTotal = number_format((float) $transaction->grand_total, 0, ',', '.');
+        $lines[] = "Total Tagihan: *Rp {$grandTotal}*";
+        
+        $statusBayar = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
+        if ($statusBayar === 'LUNAS') {
+            $lines[] = "Status Pembayaran: *LUNAS* [V]";
+        } else {
+            $lines[] = "Status Pembayaran: *BELUM LUNAS* [!]";
+            $lines[] = "_(Mohon siapkan pembayaran saat pengambilan)_";
+        }
+
+        $lines[] = "----------------------------------------";
+        $lines[] = "📍 *Lokasi Pengambilan:*";
+        if ($address) $lines[] = $address;
+        if ($phone) $lines[] = "Telp/WA: {$phone}";
+        $lines[] = "----------------------------------------";
+        $lines[] = "Silakan tunjukkan pesan / nota ini saat pengambilan cucian. Terima kasih!";
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Membangun direct link wa.me untuk notifikasi cucian siap diambil.
+     */
+    public function buildOrderReadyWhatsAppUrl(object $transaction, array $configs): ?string
+    {
+        $phone = $this->formatWhatsAppPhone($transaction->customer_phone ?? null);
+        if (!$phone) {
+            return null;
+        }
+
+        $text = $this->buildOrderReadyWhatsAppText($transaction, $configs);
+        return "https://wa.me/{$phone}?text=" . rawurlencode($text);
+    }
+
+    /**
      * Menghasilkan binary raw buffer ESC/POS untuk thermal printer (58mm / 80mm).
      */
     public function buildEscPosBinary(object $transaction, array $details, array $configs, int $paperWidth = 58): string

@@ -2,7 +2,7 @@
 **Project**: SaaS Multi-Tenant Smart Laundry POS (Modernized from Legacy CI3)  
 **Location**: `C:\Project\laundry-app`  
 **Last Updated**: 2026-10-17  
-**Status**: Step 6 Complete, Ready for Step 7  
+**Status**: Step 7 Complete, Ready for Step 8  
 
 ---
 
@@ -33,8 +33,8 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 | **Step 4** | POS Actions & Anti-Bloat Thin Controllers | ✅ DONE | 100% |
 | **Step 5** | Touch-First POS UI Backend Integration & Live Cart | ✅ DONE | 100% |
 | **Step 6** | WhatsApp Billing & Web Bluetooth ESC/POS Printing | ✅ DONE | 100% |
-| **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | 🚀 NEXT UP | 0% |
-| **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | ⏳ PENDING | 0% |
+| **Step 7** | Laundry Status Flow (Order Tracking & Workflow) | ✅ DONE | 100% |
+| **Step 8** | Multi-Branch Scoping & Role-Based Access Control (RBAC) | 🚀 NEXT UP | 0% |
 | **Step 9** | Expense Ledger, Cash Shifts & Financial Reports | ⏳ PENDING | 0% |
 | **Step 10** | Central Superadmin (SaaS Tenant & Plan Management) | ⏳ PENDING | 0% |
 | **Step 11** | Security Hardening, Automated Tests & Deployment Runbook | ⏳ PENDING | 0% |
@@ -128,10 +128,22 @@ Transforming a legacy single-tenant CodeIgniter 3 laundry POS into a modern, mul
 - [x] `GET /pos/transactions/{id}/receipt`: Endpoint returning WhatsApp URL and Base64 ESC/POS stream.
 - [x] Verified compilation (`npm run build` in 3.34s) and automated test passed.
 
-### ⏳ Step 7: Laundry Status Flow (Order Tracking & Workflow) (Next Up)
-- [ ] Status progression engine: `antrian` -> `cuci` -> `kering` -> `setrika` -> `siap_ambil` -> `selesai`.
-- [ ] WhatsApp notification triggers on status change (e.g. "Cucian Anda Siap Diambil").
-- [ ] Kanban / List view of orders with quick status change buttons and filtering by status, invoice code, or customer.
+### ✅ Step 7: Laundry Status Flow (Order Tracking & Workflow) (Completed)
+- [x] `UpdateOrderStatusAction.php`: Enforces state transitions (`antrian` -> `cuci` -> `kering` -> `setrika` -> `siap_ambil` -> `selesai`), blocks unpaid pickup (`selesai`), manages timestamps (`completion_date`, `pickup_date`), and awards member point on completion.
+- [x] `OrderController.php`: Thin controller (<= 25 lines per method) with `index`, `show`, `updateStatus`.
+- [x] `ReceiptBuilderService.php`: Added `buildOrderReadyWhatsAppText` and `buildOrderReadyWhatsAppUrl` for instant customer notification when laundry is ready.
+- [x] Vue Components strictly <= 250 lines:
+  - `OrderStatusBadge.vue` (101 lines): Status badges with Lucide icons.
+  - `OrderCard.vue` (164 lines): Kanban card with deadline badges, item summary, and 1-tap progression.
+  - `OrderTableView.vue` (66 lines): High-density tabular view with status pills and actions.
+  - `OrderDetailModal.vue` (224 lines): Full order inspector, workflow stepper, timeline, bill summary, and WhatsApp ready links.
+  - `Pages/Orders/Index.vue` (225 lines): Order management hub with stage counter tabs, search, and Kanban / List switcher.
+- [x] 18 automated backend tests passed cleanly; production asset compilation verified (`npm run build` in 2.67s).
+
+### ⏳ Step 8: Multi-Branch Scoping & Role-Based Access Control (RBAC) (Next Up)
+- [ ] Multi-branch scoping middleware & branch switcher for multi-store brands.
+- [ ] Role-Based Access Control (RBAC): Owner (All branches), Manager (Branch management), Kasir (POS & Order status only), Produksi (Laundry workflow only).
+- [ ] Subscription plan guard: limit active branches based on plan (Starter = 1, Bisnis = 3, Enterprise = Unlimited).
 
 ---
 
