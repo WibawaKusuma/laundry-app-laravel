@@ -9,7 +9,7 @@ defineProps({
 
 <template>
   <div 
-    class="rounded-2xl bg-white border border-slate-200/90 flex items-center justify-center shrink-0 shadow-xs relative overflow-hidden select-none p-1"
+    class="flex items-center justify-center shrink-0 select-none"
     :class="className"
   >
     <img 

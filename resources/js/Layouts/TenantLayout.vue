@@ -95,17 +95,17 @@ const handleLogout = () => {
                 {{ tenant.brand_name }}
               </div>
               <!-- Branch Selector -->
-              <div class="flex items-center gap-1 text-[11px] text-slate-500 font-medium truncate mt-0.5">
-                <Store class="w-3 h-3 text-slate-400 shrink-0" />
+              <div class="flex items-center gap-1.5 text-xs text-slate-800 font-normal truncate mt-0.5">
+                <Store class="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 <select 
                   v-if="isOwner && availableBranches.length > 1"
                   :value="branch.id"
                   @change="handleSwitchBranch"
-                  class="bg-transparent border-none p-0 text-[11px] font-bold text-indigo-600 cursor-pointer focus:ring-0 truncate"
+                  class="bg-transparent border-none p-0 text-xs font-normal text-slate-800 cursor-pointer focus:ring-0 truncate"
                 >
                   <option v-for="b in availableBranches" :key="b.id" :value="b.id">{{ b.name }}</option>
                 </select>
-                <span v-else class="truncate">{{ branch.name }}</span>
+                <span v-else class="truncate font-normal text-slate-800">{{ branch.name }}</span>
               </div>
             </div>
           </div>
