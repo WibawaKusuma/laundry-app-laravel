@@ -129,7 +129,7 @@ const handleLogout = () => {
           <div v-if="sIdx > 0 && isCollapsed" class="my-2 border-t border-slate-100 mx-2"></div>
           <div 
             v-if="!isCollapsed" 
-            class="px-3 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400"
+            class="px-3 pt-1 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-slate-400"
           >
             {{ section.title }}
           </div>
@@ -140,7 +140,7 @@ const handleLogout = () => {
               :key="item.name" 
               :href="item.href"
               @click="mobileOpen = false"
-              class="relative rounded-xl font-bold text-xs transition-all flex items-center"
+              class="relative rounded-xl font-normal text-xs transition-all flex items-center"
               :class="[
                 isCollapsed ? 'w-11 h-11 mx-auto justify-center' : 'px-3 py-2.5 gap-3 min-h-[44px]',
                 item.current ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'

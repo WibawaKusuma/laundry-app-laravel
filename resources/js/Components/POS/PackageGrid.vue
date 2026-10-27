@@ -82,7 +82,7 @@ const getCategoryBadgeClass = (categoryName) => {
           <!-- Duration / Speed Badge -->
           <span 
             v-if="getSpeedBadge(pkg)"
-            class="text-[10px] sm:text-[11px] font-extrabold px-1.5 py-0.5 rounded-md border shrink-0"
+            class="text-[10px] sm:text-[11px] font-normal px-1.5 py-0.5 rounded-md border shrink-0"
             :class="getSpeedBadge(pkg)?.classes"
           >
             {{ getSpeedBadge(pkg)?.label }}
