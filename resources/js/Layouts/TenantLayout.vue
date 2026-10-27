@@ -7,6 +7,8 @@ import {
   Coins, ChevronLeft, ChevronRight, Tag, Sliders 
 } from '@lucide/vue';
 import ToastNotification from '@/Components/Common/ToastNotification.vue';
+import TenantLogo from '@/Components/Icons/TenantLogo.vue';
+import UserMenuPopover from '@/Components/Common/UserMenuPopover.vue';
 
 const page = usePage();
 const mobileOpen = ref(false);
@@ -87,15 +89,10 @@ const handleLogout = () => {
       >
         <template v-if="!isCollapsed">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg shrink-0 shadow-md shadow-indigo-100">
-              {{ tenant.brand_name?.charAt(0) || 'L' }}
-            </div>
-            <div class="min-w-0 truncate">
-              <div class="flex items-center gap-1.5">
-                <span class="font-black text-slate-900 tracking-tight text-sm truncate">{{ tenant.brand_name }}</span>
-                <span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
-                  {{ tenant.package_plan }}
-                </span>
+            <TenantLogo class-name="w-10 h-10" />
+            <div class="min-w-0 flex-1 truncate">
+              <div class="font-black text-slate-900 tracking-tight text-sm truncate">
+                {{ tenant.brand_name }}
               </div>
               <!-- Branch Selector -->
               <div class="flex items-center gap-1 text-[11px] text-slate-500 font-medium truncate mt-0.5">
@@ -129,9 +126,7 @@ const handleLogout = () => {
 
         <!-- Collapsed Header (Symmetric Vertical Stack) -->
         <template v-else>
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-lg shadow-md shadow-indigo-100">
-            {{ tenant.brand_name?.charAt(0) || 'L' }}
-          </div>
+          <TenantLogo class-name="w-10 h-10" />
           <button 
             @click="isCollapsed = false" 
             class="w-8 h-6 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors cursor-pointer"
@@ -173,42 +168,16 @@ const handleLogout = () => {
         </div>
       </nav>
 
-      <!-- User Profile & Logout Footer -->
-      <div class="border-t border-slate-100 bg-slate-50/50 transition-all duration-300">
-        <!-- Expanded Footer -->
-        <div v-if="!isCollapsed" class="p-3.5 flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center shrink-0 text-xs">
-            {{ user.name?.charAt(0) || 'U' }}
-          </div>
-          <div class="min-w-0 flex-1 truncate">
-            <div class="text-xs font-bold text-slate-900 truncate">{{ user.name }}</div>
-            <div class="text-[10px] uppercase font-bold text-indigo-600 tracking-wider truncate">{{ user.role }}</div>
-          </div>
-          <button 
-            @click="handleLogout"
-            class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
-            title="Keluar"
-          >
-            <LogOut class="w-4 h-4" />
-          </button>
-        </div>
-
-        <!-- Collapsed Footer (Symmetric Vertical Stack) -->
-        <div v-else class="py-3 px-2 flex flex-col items-center gap-2">
-          <div 
-            class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shadow-2xs"
-            :title="`${user.name} (${user.role})`"
-          >
-            {{ user.name?.charAt(0) || 'U' }}
-          </div>
-          <button 
-            @click="handleLogout"
-            class="w-10 h-10 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
-            title="Keluar dari Sistem"
-          >
-            <LogOut class="w-4 h-4" />
-          </button>
-        </div>
+      <!-- User Profile & Logout Footer with Interactive Plan Popover -->
+      <div class="p-2 border-t border-slate-100 bg-slate-50/50">
+        <UserMenuPopover 
+          :user="user" 
+          :tenant="tenant" 
+          :branch="branch" 
+          :is-collapsed="isCollapsed" 
+          :is-owner="isOwner" 
+          @logout="handleLogout" 
+        />
       </div>
     </aside>
 
