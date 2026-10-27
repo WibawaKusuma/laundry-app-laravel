@@ -87,20 +87,20 @@ onUnmounted(() => {
         :class="[
           isCollapsed 
             ? 'fixed left-20 bottom-4 w-76 ml-2' 
-            : 'absolute bottom-full left-1.5 right-1.5 mb-2'
+            : 'absolute bottom-full left-0 right-0 mb-2'
         ]"
       >
-        <!-- Header User Identity (No circular avatar eating width, full-width title) -->
+        <!-- Header User Identity (Clean non-bold name) -->
         <div class="flex items-start justify-between pb-3 border-b border-slate-100">
           <div class="min-w-0 pr-2">
-            <div class="text-sm font-black text-slate-900 tracking-tight break-words">
+            <div class="text-sm font-normal text-slate-800 tracking-tight break-words">
               {{ user.name }}
             </div>
-            <div class="text-[11px] text-slate-500 font-medium truncate mt-0.5">
+            <div class="text-[11px] text-slate-500 font-normal truncate mt-0.5">
               {{ user.email || `${user.username || user.role}@islaundry.id` }}
             </div>
           </div>
-          <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">
+          <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
             {{ user.role }}
           </span>
         </div>
@@ -118,12 +118,12 @@ onUnmounted(() => {
               :key="b.id"
               type="button"
               @click="handleSwitchBranch(b.id)"
-              class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-normal transition-all cursor-pointer"
               :class="b.id === branch.id 
-                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs' 
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs font-medium' 
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'"
             >
-              <div class="flex items-center gap-2 truncate">
+              <div class="flex items-center gap-2 min-w-0">
                 <Store class="w-4 h-4 shrink-0" :class="b.id === branch.id ? 'text-indigo-600' : 'text-slate-400'" />
                 <span class="truncate">{{ b.name }}</span>
               </div>
@@ -134,7 +134,7 @@ onUnmounted(() => {
           <!-- Static Branch Card for Cashier or Single Branch -->
           <div v-else class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
             <Store class="w-4 h-4 text-slate-400 shrink-0" />
-            <span class="text-xs font-bold text-slate-800 truncate">{{ branch.name }}</span>
+            <span class="text-xs font-normal text-slate-800 truncate">{{ branch.name }}</span>
           </div>
         </div>
 
@@ -143,11 +143,11 @@ onUnmounted(() => {
           <button
             type="button"
             @click="openPasswordModal"
-            class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-indigo-600 transition-colors cursor-pointer group"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-normal text-slate-700 hover:bg-slate-100 hover:text-indigo-600 transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-2.5">
               <KeyRound class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-              <span>Ubah Password Akun</span>
+              <span>Ubah Password</span>
             </div>
             <ChevronRight class="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
           </button>
@@ -176,10 +176,10 @@ onUnmounted(() => {
       class="w-full p-2.5 rounded-2xl hover:bg-slate-100/90 active:scale-98 transition-all flex items-center justify-between text-left cursor-pointer group border border-transparent hover:border-slate-200/60"
     >
       <div class="min-w-0 flex-1 pr-1">
-        <div class="text-xs font-black text-slate-900 truncate tracking-tight group-hover:text-indigo-600 transition-colors">
+        <div class="text-xs font-normal text-slate-800 truncate tracking-tight">
           {{ user.name }}
         </div>
-        <div class="text-[11px] text-slate-500 font-medium truncate mt-0.5 flex items-center gap-1.5">
+        <div class="text-[11px] text-slate-500 font-normal truncate mt-0.5 flex items-center gap-1.5">
           <span class="font-bold text-indigo-600 uppercase text-[10px] tracking-wider">{{ user.role }}</span>
           <span class="text-slate-300">•</span>
           <span class="truncate text-slate-700">{{ branch.name }}</span>
