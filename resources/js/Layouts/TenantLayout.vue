@@ -52,10 +52,6 @@ const navSections = computed(() => {
   return sections;
 });
 
-const handleSwitchBranch = (e) => {
-  if (e.target.value) router.post('/branches/switch', { branch_id: e.target.value });
-};
-
 const handleLogout = () => {
   router.post('/logout');
 };
@@ -91,21 +87,11 @@ const handleLogout = () => {
           <div class="flex items-center gap-3 min-w-0">
             <TenantLogo class-name="w-10 h-10" />
             <div class="min-w-0 flex-1 truncate">
-              <div class="font-black text-slate-900 tracking-tight text-sm truncate">
+              <div class="font-black text-slate-900 tracking-tight text-base truncate leading-tight">
                 {{ tenant.brand_name }}
               </div>
-              <!-- Branch Selector -->
-              <div class="flex items-center gap-1.5 text-xs text-slate-800 font-normal truncate mt-0.5">
-                <Store class="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                <select 
-                  v-if="isOwner && availableBranches.length > 1"
-                  :value="branch.id"
-                  @change="handleSwitchBranch"
-                  class="bg-transparent border-none p-0 text-xs font-normal text-slate-800 cursor-pointer focus:ring-0 truncate"
-                >
-                  <option v-for="b in availableBranches" :key="b.id" :value="b.id">{{ b.name }}</option>
-                </select>
-                <span v-else class="truncate font-normal text-slate-800">{{ branch.name }}</span>
+              <div class="text-[11px] text-slate-400 font-medium truncate mt-0.5">
+                Laundry Management
               </div>
             </div>
           </div>
@@ -113,7 +99,7 @@ const handleLogout = () => {
           <!-- Toggle Collapse Button (Desktop) -->
           <button 
             @click="isCollapsed = true" 
-            class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-1"
             title="Ciutkan Sidebar"
           >
             <ChevronLeft class="w-4 h-4" />
@@ -174,6 +160,7 @@ const handleLogout = () => {
           :user="user" 
           :tenant="tenant" 
           :branch="branch" 
+          :available-branches="availableBranches"
           :is-collapsed="isCollapsed" 
           :is-owner="isOwner" 
           @logout="handleLogout" 

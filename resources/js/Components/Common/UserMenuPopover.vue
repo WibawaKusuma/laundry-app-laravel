@@ -1,8 +1,9 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { router } from '@inertiajs/vue3';
 import { 
   ChevronsUpDown, LogOut, KeyRound, 
-  Store, ChevronRight, User, ShieldCheck
+  Store, ChevronRight, User, Check
 } from '@lucide/vue';
 import ChangePasswordModal from '@/Components/Common/ChangePasswordModal.vue';
 
@@ -18,6 +19,10 @@ const props = defineProps({
   branch: {
     type: Object,
     required: true,
+  },
+  availableBranches: {
+    type: Array,
+    default: () => [],
   },
   isCollapsed: {
     type: Boolean,
@@ -48,6 +53,15 @@ const openPasswordModal = () => {
   showPasswordModal.value = true;
 };
 
+const handleSwitchBranch = (branchId) => {
+  if (branchId !== props.branch.id) {
+    router.post('/branches/switch', { branch_id: branchId }, {
+      preserveScroll: true,
+      onSuccess: () => closePopover(),
+    });
+  }
+};
+
 const handleClickOutside = (event) => {
   if (popoverRef.value && !popoverRef.value.contains(event.target)) {
     closePopover();
@@ -72,43 +86,64 @@ onUnmounted(() => {
         class="bg-white rounded-3xl p-4 shadow-[0_20px_50px_rgba(15,23,42,0.18)] border border-slate-200/90 text-slate-800 z-[999] animate-in fade-in zoom-in-95 duration-150"
         :class="[
           isCollapsed 
-            ? 'fixed left-20 bottom-4 w-72 ml-2' 
-            : 'absolute bottom-full left-2 right-2 mb-2'
+            ? 'fixed left-20 bottom-4 w-76 ml-2' 
+            : 'absolute bottom-full left-1.5 right-1.5 mb-2'
         ]"
       >
-        <!-- Header User Identity -->
-        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-          <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-black text-sm shrink-0 border border-indigo-100/80">
-            {{ user.name?.charAt(0) || 'U' }}
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-black text-slate-900 truncate">{{ user.name }}</span>
-              <span class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">
-                {{ user.role }}
-              </span>
+        <!-- Header User Identity (No circular avatar eating width, full-width title) -->
+        <div class="flex items-start justify-between pb-3 border-b border-slate-100">
+          <div class="min-w-0 pr-2">
+            <div class="text-sm font-black text-slate-900 tracking-tight break-words">
+              {{ user.name }}
             </div>
             <div class="text-[11px] text-slate-500 font-medium truncate mt-0.5">
-              {{ user.email || `${user.username || user.role}@${tenant.brand_name?.toLowerCase().replace(/\s+/g, '')}.id` }}
+              {{ user.email || `${user.username || user.role}@islaundry.id` }}
             </div>
           </div>
+          <span class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 shrink-0">
+            {{ user.role }}
+          </span>
         </div>
 
-        <!-- Branch / Outlet Badge -->
-        <div class="my-2.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-[11px]">
-          <div class="flex items-center gap-1.5 text-slate-500 font-medium">
-            <Store class="w-3.5 h-3.5 text-slate-400" />
-            <span>Cabang Aktif:</span>
+        <!-- Branch Section: Switcher for Owner, Info for Cashier -->
+        <div class="my-3">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+            {{ isOwner && availableBranches.length > 1 ? 'Pilih Cabang Aktif' : 'Cabang Bertugas' }}
           </div>
-          <span class="font-bold text-slate-800 truncate ml-1">{{ branch.name }}</span>
+
+          <!-- Multi-branch Switcher for Owner -->
+          <div v-if="isOwner && availableBranches.length > 1" class="space-y-1">
+            <button
+              v-for="b in availableBranches"
+              :key="b.id"
+              type="button"
+              @click="handleSwitchBranch(b.id)"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              :class="b.id === branch.id 
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs' 
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'"
+            >
+              <div class="flex items-center gap-2 truncate">
+                <Store class="w-4 h-4 shrink-0" :class="b.id === branch.id ? 'text-indigo-600' : 'text-slate-400'" />
+                <span class="truncate">{{ b.name }}</span>
+              </div>
+              <Check v-if="b.id === branch.id" class="w-4 h-4 text-indigo-600 shrink-0 ml-1.5" />
+            </button>
+          </div>
+
+          <!-- Static Branch Card for Cashier or Single Branch -->
+          <div v-else class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
+            <Store class="w-4 h-4 text-slate-400 shrink-0" />
+            <span class="text-xs font-bold text-slate-800 truncate">{{ branch.name }}</span>
+          </div>
         </div>
 
         <!-- Personal Account Action: Ubah Password -->
-        <div class="py-1">
+        <div class="pt-1 pb-2 border-t border-slate-100">
           <button
             type="button"
             @click="openPasswordModal"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-indigo-600 transition-colors cursor-pointer group"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-indigo-600 transition-colors cursor-pointer group"
           >
             <div class="flex items-center gap-2.5">
               <KeyRound class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 transition-colors" />
@@ -147,7 +182,7 @@ onUnmounted(() => {
         <div class="text-[11px] text-slate-500 font-medium truncate mt-0.5 flex items-center gap-1.5">
           <span class="font-bold text-indigo-600 uppercase text-[10px] tracking-wider">{{ user.role }}</span>
           <span class="text-slate-300">•</span>
-          <span class="truncate">{{ branch.name }}</span>
+          <span class="truncate text-slate-700">{{ branch.name }}</span>
         </div>
       </div>
       <div 
@@ -164,7 +199,7 @@ onUnmounted(() => {
         type="button"
         @click.stop="toggleOpen"
         class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 flex items-center justify-center transition-all cursor-pointer border border-slate-200/80 active:scale-95 shadow-2xs group"
-        :title="`${user.name} (${user.role}) • ${branch.name}`"
+        :title="`${user.name} (${user.role}) • ${branch.name} (Klik untuk opsi akun)`"
       >
         <User class="w-5 h-5 group-hover:scale-105 transition-transform" />
       </button>
