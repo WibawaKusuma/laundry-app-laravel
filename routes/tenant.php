@@ -32,6 +32,7 @@ Route::middleware([
         ->name('login.pin')
         ->middleware('throttle:pin-throttle');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
 
     // POS Routes (Protected by module:pos)
     Route::middleware(['module:pos'])->group(function () {

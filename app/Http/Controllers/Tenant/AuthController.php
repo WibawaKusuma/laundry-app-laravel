@@ -97,4 +97,25 @@ class AuthController extends Controller
 
         return redirect('/login');
     }
+
+    /**
+     * Ubah password pengguna yang sedang login.
+     */
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ], [
+            'current_password.current_password' => 'Password saat ini tidak sesuai!',
+            'password.confirmed' => 'Konfirmasi password baru tidak cocok!',
+            'password.min' => 'Password baru minimal 6 karakter!',
+        ]);
+
+        $request->user()->update([
+            'password' => bcrypt($validated['password']),
+        ]);
+
+        return back()->with('success', 'Password akun Anda berhasil diperbarui!');
+    }
 }
