@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { X, Delete, Plus } from '@lucide/vue';
 
 const props = defineProps({
@@ -8,17 +8,34 @@ const props = defineProps({
     type: Object,
     default: null,
   },
+  initialQty: {
+    type: [Number, String],
+    default: 0,
+  },
+  initialNotes: {
+    type: String,
+    default: '',
+  },
+  isEditing: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['close', 'confirm']);
 
-const qtyString = ref('1');
+const qtyString = ref('0');
 const notes = ref('');
+
+const isValidQty = computed(() => {
+  const val = parseFloat(qtyString.value);
+  return !isNaN(val) && val > 0;
+});
 
 watch(() => props.show, (val) => {
   if (val) {
-    qtyString.value = props.pkg?.unit?.symbol === 'Kg' ? '1' : '1';
-    notes.value = '';
+    qtyString.value = props.isEditing ? String(props.initialQty ?? '0') : '0';
+    notes.value = props.isEditing ? (props.initialNotes || '') : '';
   }
 });
 
@@ -49,8 +66,8 @@ const addPreset = (val) => {
 };
 
 const handleConfirm = () => {
+  if (!isValidQty.value) return;
   const finalQty = parseFloat(qtyString.value);
-  if (isNaN(finalQty) || finalQty <= 0) return;
   emit('confirm', {
     package: props.pkg,
     qty: finalQty,
@@ -66,8 +83,8 @@ const handleConfirm = () => {
       <!-- Modal Header -->
       <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
-            {{ pkg?.category?.name || 'Layanan' }}
+          <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md" :class="isEditing ? 'text-amber-800 bg-amber-100 border border-amber-200' : 'text-indigo-600 bg-indigo-50'">
+            {{ isEditing ? 'Ubah Pesanan' : (pkg?.category?.name || pkg?.category_name || 'Layanan') }}
           </span>
           <h3 class="font-extrabold text-slate-800 text-lg sm:text-xl mt-1">
             {{ pkg?.name }}
@@ -83,10 +100,9 @@ const handleConfirm = () => {
 
       <!-- Quantity Display -->
       <div class="p-4 sm:p-5 flex flex-col items-center justify-center bg-white border-b border-slate-100">
-        <div class="text-xs font-semibold text-slate-400 mb-1">JUMLAH / BOBOT ({{ pkg?.unit?.symbol || 'Unit' }})</div>
-        <div class="flex items-baseline gap-2">
+        <div class="text-xs font-semibold text-slate-400 mb-1">JUMLAH / BOBOT</div>
+        <div class="flex items-baseline justify-center">
           <span class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight">{{ qtyString }}</span>
-          <span class="text-lg font-bold text-slate-400">{{ pkg?.unit?.symbol || 'Unit' }}</span>
         </div>
 
         <!-- Quick Presets -->
@@ -146,10 +162,12 @@ const handleConfirm = () => {
       <!-- Action Confirmation Button -->
       <div class="p-4 border-t border-slate-100 bg-white">
         <button 
+          type="button"
           @click="handleConfirm"
-          class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all"
+          :disabled="!isValidQty"
+          class="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-base shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
         >
-          <span>Tambahkan ke Keranjang</span>
+          <span>{{ isEditing ? 'Simpan Perubahan' : 'Tambahkan ke Keranjang' }}</span>
         </button>
       </div>
     </div>

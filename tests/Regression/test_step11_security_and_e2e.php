@@ -220,6 +220,18 @@ $closedShift = DB::table('cash_shifts')->find($shiftId);
 assertTest($closedShift->status === 'closed', "E2E: Shift closed successfully");
 assertTest($closedShift->cash_difference == 0, "E2E: Cash drawer reconciled with zero variance");
 
+// Clean up E2E test data to maintain database purity
+DB::table('order_status_logs')->where('transaction_id', $trx->id)->delete();
+DB::table('point_ledger')->where('transaction_id', $trx->id)->delete();
+DB::table('transaction_details')->where('transaction_id', $trx->id)->delete();
+DB::table('transactions')->where('id', $trx->id)->delete();
+DB::table('customers')->where('id', $cust->id)->update(['member_points' => $pointsBefore]);
+DB::table('expenses')->where('id', $expId)->delete();
+DB::table('cash_shifts')->where('id', $shiftId)->delete();
+DB::statement("SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT COALESCE(MAX(id), 1) FROM transactions));");
+DB::statement("SELECT setval(pg_get_serial_sequence('transaction_details', 'id'), (SELECT COALESCE(MAX(id), 1) FROM transaction_details));");
+DB::statement("SELECT setval(pg_get_serial_sequence('point_ledger', 'id'), (SELECT COALESCE(MAX(id), 1) FROM point_ledger));");
+
 tenancy()->end();
 
 echo "\n===========================================\n";

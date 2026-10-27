@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Tenant;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class ExpenseRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'expense_date' => 'required|date',
+            'category' => 'required|string|max:100',
+            'description' => 'required|string|max:255',
+            'amount' => 'required|numeric|min:1',
+            'notes' => 'nullable|string|max:500',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'expense_date.required' => 'Tanggal pengeluaran wajib diisi.',
+            'category.required' => 'Kategori pengeluaran wajib dipilih.',
+            'description.required' => 'Deskripsi keperluan wajib diisi.',
+            'amount.required' => 'Nominal pengeluaran wajib diisi.',
+            'amount.min' => 'Nominal pengeluaran minimal Rp 1.',
+        ];
+    }
+}

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\BranchRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -27,14 +29,17 @@ class BranchController extends Controller
 
         $maxBranches = (int) (tenant('max_branches') ?: 1);
         $activeCount = DB::table('branches')->where('is_active', true)->count();
-        $plan = tenant('plan') ?: 'starter';
+        $totalStaff = (int) DB::table('users')->count();
+        $activeBranchId = (int) (session('active_branch_id') ?: $request->user()?->branch_id ?: DB::table('branches')->first()?->id);
 
         return Inertia::render('Branches/Index', [
             'branches' => $branches,
+            'active_branch_id' => $activeBranchId,
             'plan_info' => [
-                'plan' => $plan,
+                'plan' => tenant('plan') ?: 'starter',
                 'max_branches' => $maxBranches,
                 'active_count' => $activeCount,
+                'total_staff' => $totalStaff,
                 'can_add' => $activeCount < $maxBranches,
             ],
         ]);
@@ -47,22 +52,13 @@ class BranchController extends Controller
     {
         $maxBranches = (int) (tenant('max_branches') ?: 1);
         $activeCount = DB::table('branches')->where('is_active', true)->count();
-        $plan = ucfirst((string) (tenant('plan') ?: 'starter'));
-
         if ($activeCount >= $maxBranches) {
-            return back()->with('error', "Batas cabang tercapai! Paket {$plan} hanya mengizinkan maksimal {$maxBranches} cabang aktif. Silakan upgrade paket ke Bisnis / Enterprise.");
+            $plan = ucfirst((string) (tenant('plan') ?: 'starter'));
+            return back()->with('error', "Batas cabang tercapai! Paket {$plan} hanya mengizinkan {$maxBranches} cabang.");
         }
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string|max:255',
-        ]);
-
-        $slug = Str::slug($validated['name']);
-        if (DB::table('branches')->where('slug', $slug)->exists()) {
-            $slug .= '-' . Str::random(4);
-        }
+        $validated = $request instanceof BranchRequest ? $request->validated() : $request->validate((new BranchRequest())->rules());
+        $slug = $this->generateSlug($validated['name']);
 
         DB::table('branches')->insert([
             'name' => trim($validated['name']),
@@ -82,12 +78,7 @@ class BranchController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'phone' => 'nullable|string|max:20',
-            'address' => 'nullable|string|max:255',
-            'is_active' => 'boolean',
-        ]);
+        $validated = $request instanceof BranchRequest ? $request->validated() : $request->validate((new BranchRequest())->rules());
 
         DB::table('branches')->where('id', $id)->update([
             'name' => trim($validated['name']),
@@ -105,12 +96,8 @@ class BranchController extends Controller
      */
     public function switch(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'branch_id' => 'required|integer|exists:branches,id',
-        ]);
-
-        $user = $request->user();
-        if ($user && !$user->isOwner()) {
+        $validated = $request->validate(['branch_id' => 'required|integer|exists:branches,id']);
+        if ($request->user() && !$request->user()->isOwner()) {
             return back()->with('error', 'Hanya Owner yang dapat mengganti cabang aktif secara bebas.');
         }
 
@@ -118,5 +105,14 @@ class BranchController extends Controller
         $branch = DB::table('branches')->where('id', $validated['branch_id'])->first();
 
         return back()->with('success', "Beralih ke outlet '{$branch->name}'.");
+    }
+
+    /**
+     * Generate unique slug for branch.
+     */
+    private function generateSlug(string $name): string
+    {
+        $slug = Str::slug($name);
+        return DB::table('branches')->where('slug', $slug)->exists() ? $slug . '-' . Str::random(4) : $slug;
     }
 }

@@ -162,6 +162,17 @@ assertTest("POST /orders/{id}/status returns HTTP 200", $resUpdate->getStatusCod
 $updateData = json_decode($resUpdate->getContent(), true);
 assertTest("Status updated via HTTP to 'cuci'", ($updateData['status'] ?? '') === 'cuci', $passed, $failed);
 
+// Clean up all test data to prevent database pollution
+DB::table('order_status_logs')->whereIn('transaction_id', [$trxId, $trx2Id])->delete();
+DB::table('point_ledger')->where('customer_id', $customer->id)->delete();
+DB::table('transaction_details')->whereIn('transaction_id', [$trxId, $trx2Id])->delete();
+DB::table('transactions')->whereIn('id', [$trxId, $trx2Id])->delete();
+DB::table('customers')->where('id', $customer->id)->delete();
+DB::statement("SELECT setval(pg_get_serial_sequence('customers', 'id'), (SELECT COALESCE(MAX(id), 1) FROM customers));");
+DB::statement("SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT COALESCE(MAX(id), 1) FROM transactions));");
+DB::statement("SELECT setval(pg_get_serial_sequence('transaction_details', 'id'), (SELECT COALESCE(MAX(id), 1) FROM transaction_details));");
+DB::statement("SELECT setval(pg_get_serial_sequence('point_ledger', 'id'), (SELECT COALESCE(MAX(id), 1) FROM point_ledger));");
+
 echo "\n----------------------------------------\n";
 echo "STEP 7 BACKEND TEST RESULTS: {$passed} PASSED, {$failed} FAILED\n";
 

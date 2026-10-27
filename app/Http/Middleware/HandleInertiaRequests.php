@@ -87,6 +87,7 @@ class HandleInertiaRequests extends Middleware
 
         // Shared Auth Data
         if ($isTenantUser) {
+            $userPerms = $user->getPermissionCodes();
             $authPayload = [
                 'user' => [
                     'id' => $user->id,
@@ -95,14 +96,19 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role,
                     'branch_id' => $user->branch_id,
                     'branch_name' => $activeBranch?->name,
+                    'permissions' => $userPerms,
                 ],
                 'can' => [
-                    'manage_branches' => $user->isOwner(),
-                    'manage_staff' => $user->isOwner() || $user->isAdminCabang(),
-                    'access_pos' => !$user->isProduksi(),
-                    'access_orders' => true,
-                    'access_reports' => $user->isOwner() || $user->isAdminCabang(),
-                    'access_expenses' => $user->isOwner() || $user->isAdminCabang(),
+                    'manage_branches' => $user->isOwner() || in_array('branches', $userPerms, true),
+                    'manage_staff' => $user->isOwner() || in_array('staff', $userPerms, true),
+                    'access_pos' => $user->isOwner() || in_array('pos', $userPerms, true),
+                    'access_orders' => $user->isOwner() || in_array('orders', $userPerms, true),
+                    'access_reports' => $user->isOwner() || in_array('reports', $userPerms, true),
+                    'access_expenses' => $user->isOwner() || in_array('expenses', $userPerms, true),
+                    'access_shifts' => $user->isOwner() || in_array('shifts', $userPerms, true),
+                    'access_customers' => $user->isOwner() || in_array('customers', $userPerms, true),
+                    'access_packages' => $user->isOwner() || in_array('packages', $userPerms, true),
+                    'access_settings' => $user->isOwner() || in_array('settings', $userPerms, true),
                 ],
             ];
         } elseif ($isCentralUser) {

@@ -32,17 +32,19 @@ class ProvisionTenantAction
 
         $tenant->run(function () use ($data) {
             DB::table('configs')->where('key', 'company_name')->update(['value' => trim($data['brand_name'])]);
-            DB::table('users')->insert([
-                'branch_id' => null,
-                'name' => trim($data['owner_name']),
-                'username' => strtolower(trim($data['owner_username'])),
-                'password' => Hash::make($data['owner_password']),
-                'role' => 'owner',
-                'pin' => '9999',
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            DB::table('users')->updateOrInsert(
+                ['username' => strtolower(trim($data['owner_username']))],
+                [
+                    'branch_id' => null,
+                    'name' => trim($data['owner_name']),
+                    'password' => Hash::make($data['owner_password']),
+                    'role' => 'owner',
+                    'pin' => '9999',
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
         });
 
         return $tenant;

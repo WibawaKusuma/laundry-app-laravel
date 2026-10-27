@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckTenantRole::class,
+            'module' => \App\Http\Middleware\CheckModuleAccess::class,
         ]);
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('superadmin*')) {

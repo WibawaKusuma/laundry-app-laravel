@@ -67,4 +67,25 @@ class User extends Authenticatable
         }
         return (int) $this->branch_id === $branchId;
     }
+
+    public function getPermissionCodes(): array
+    {
+        if ($this->isOwner()) {
+            return \Illuminate\Support\Facades\DB::table('modules')->pluck('code')->toArray();
+        }
+
+        return \Illuminate\Support\Facades\DB::table('user_permissions')
+            ->where('user_id', $this->id)
+            ->pluck('module_code')
+            ->toArray();
+    }
+
+    public function hasModuleAccess(string $moduleCode): bool
+    {
+        if ($this->isOwner()) {
+            return true;
+        }
+
+        return in_array($moduleCode, $this->getPermissionCodes(), true);
+    }
 }

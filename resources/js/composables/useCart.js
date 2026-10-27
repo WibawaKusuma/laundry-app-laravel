@@ -172,16 +172,25 @@ export function useCart() {
     }
   };
 
-  const updateQty = (index, qty) => {
+  const restoreItem = (index, item) => {
+    if (!item) return;
+    const targetIdx = Math.min(Math.max(0, index), items.value.length);
+    items.value.splice(targetIdx, 0, item);
+  };
+
+  const updateItem = (index, { qty, notes: itemNotes }) => {
     if (index >= 0 && index < items.value.length) {
       const val = Number(qty);
       if (val <= 0) {
         items.value.splice(index, 1);
       } else {
         items.value[index].qty = val;
+        if (itemNotes !== undefined) items.value[index].notes = itemNotes;
       }
     }
   };
+
+  const updateQty = (index, qty) => updateItem(index, { qty });
 
   const setCustomer = (custData) => {
     customer.value = {
@@ -227,7 +236,9 @@ export function useCart() {
     hasGarment,
     hasFootwearConflict,
     addItem,
+    updateItem,
     removeItem,
+    restoreItem,
     updateQty,
     setCustomer,
     resetCustomer,

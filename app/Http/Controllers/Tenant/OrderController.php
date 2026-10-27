@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Tenant;
 
 use App\Actions\Tenant\UpdateOrderStatusAction;
@@ -22,69 +24,17 @@ class OrderController extends Controller
         $search = trim((string) $request->query('search', ''));
         $paymentStatus = $request->query('payment_status');
 
-        $query = DB::table('transactions')
-            ->leftJoin('customers', 'transactions.customer_id', '=', 'customers.id')
-            ->leftJoin('branches', 'transactions.branch_id', '=', 'branches.id')
-            ->select(
-                'transactions.*',
-                'customers.name as customer_name',
-                'customers.phone as customer_phone',
-                'customers.customer_type',
-                'branches.name as branch_name'
-            );
+        $orders = $this->buildOrderQuery($status, $search, $paymentStatus)
+            ->orderByDesc('transactions.entry_date')
+            ->paginate(20)
+            ->withQueryString();
 
-        if ($status !== 'semua' && in_array($status, UpdateOrderStatusAction::ALLOWED_STATUSES, true)) {
-            $query->where('transactions.status', $status);
-        }
-
-        if ($paymentStatus && in_array($paymentStatus, ['lunas', 'belum_lunas'], true)) {
-            $query->where('transactions.payment_status', $paymentStatus);
-        }
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('transactions.invoice_code', 'ILIKE', "%{$search}%")
-                  ->orWhere('customers.name', 'ILIKE', "%{$search}%")
-                  ->orWhere('customers.phone', 'LIKE', "%{$search}%");
-            });
-        }
-
-        $orders = $query->orderBy('transactions.entry_date', 'desc')->paginate(20)->withQueryString();
-
-        // Attach item summaries
-        $orderIds = collect($orders->items())->pluck('id')->toArray();
-        $details = DB::table('transaction_details')
-            ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
-            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
-            ->whereIn('transaction_details.transaction_id', $orderIds)
-            ->where('transaction_details.is_cancelled', false)
-            ->select('transaction_details.*', 'packages.name as package_name', 'units.name as unit_name')
-            ->get()
-            ->groupBy('transaction_id');
-
-        $orders->through(function ($o) use ($details) {
-            $o->items = $details->get($o->id, collect())->values();
-            return $o;
-        });
-
-        // Stage Statistics
-        $counts = [
-            'semua' => DB::table('transactions')->count(),
-            'antrian' => DB::table('transactions')->where('status', 'antrian')->count(),
-            'proses' => DB::table('transactions')->whereIn('status', ['cuci', 'kering', 'setrika'])->count(),
-            'siap_ambil' => DB::table('transactions')->where('status', 'siap_ambil')->count(),
-            'selesai' => DB::table('transactions')->where('status', 'selesai')->count(),
-            'batal' => DB::table('transactions')->where('status', 'batal')->count(),
-        ];
+        $this->attachDetails($orders);
 
         return Inertia::render('Orders/Index', [
             'orders' => $orders,
-            'counts' => $counts,
-            'filters' => [
-                'status' => $status,
-                'search' => $search,
-                'payment_status' => $paymentStatus,
-            ],
+            'counts' => $this->getStageCounts(),
+            'filters' => ['status' => $status, 'search' => $search, 'payment_status' => $paymentStatus],
         ]);
     }
 
@@ -104,22 +54,14 @@ class OrderController extends Controller
             return response()->json(['message' => 'Transaksi tidak ditemukan'], 404);
         }
 
-        $details = DB::table('transaction_details')
-            ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
-            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
-            ->where('transaction_details.transaction_id', $id)
-            ->select('transaction_details.*', 'packages.name as package_name', 'units.name as unit_name')
-            ->get();
-
+        $details = $this->getTransactionDetails($id);
         $configs = DB::table('configs')->pluck('value', 'key')->toArray();
-        $receiptWaUrl = $receiptBuilder->buildWhatsAppUrl($trx, $details->toArray(), $configs);
-        $readyWaUrl = $receiptBuilder->buildOrderReadyWhatsAppUrl($trx, $configs);
 
         return response()->json([
             'transaction' => $trx,
             'details' => $details,
-            'receipt_wa_url' => $receiptWaUrl,
-            'ready_wa_url' => $readyWaUrl,
+            'receipt_wa_url' => $receiptBuilder->buildWhatsAppUrl($trx, $details->toArray(), $configs),
+            'ready_wa_url' => $receiptBuilder->buildOrderReadyWhatsAppUrl($trx, $configs),
         ]);
     }
 
@@ -128,30 +70,92 @@ class OrderController extends Controller
      */
     public function updateStatus(Request $request, int $id, UpdateOrderStatusAction $action)
     {
-        $validated = $request->validate([
-            'status' => 'required|string',
-        ]);
+        $validated = $request->validate(['status' => 'required|string']);
 
         try {
-            $result = $action->execute(
-                $id,
-                $validated['status'],
-                auth()->id() ?? 1
-            );
+            $result = $action->execute($id, $validated['status'], auth()->id() ?? 1);
+            if ($request->wantsJson()) return response()->json($result);
 
-            if ($request->wantsJson()) {
-                return response()->json($result);
-            }
-
-            return redirect()->back()->with([
-                'success' => $result['message'],
-                'ready_wa_url' => $result['ready_wa_url'],
-            ]);
+            return redirect()->back()->with(['success' => $result['message'], 'ready_wa_url' => $result['ready_wa_url']]);
         } catch (DomainException $e) {
-            if ($request->wantsJson()) {
-                return response()->json(['message' => $e->getMessage()], 422);
-            }
+            if ($request->wantsJson()) return response()->json(['message' => $e->getMessage()], 422);
             return redirect()->back()->with('error', $e->getMessage());
         }
+    }
+
+    /**
+     * Bangun query daftar order transaksi.
+     */
+    private function buildOrderQuery(string $status, string $search, ?string $paymentStatus)
+    {
+        $query = DB::table('transactions')
+            ->leftJoin('customers', 'transactions.customer_id', '=', 'customers.id')
+            ->leftJoin('branches', 'transactions.branch_id', '=', 'branches.id')
+            ->select('transactions.*', 'customers.name as customer_name', 'customers.phone as customer_phone', 'customers.customer_type', 'branches.name as branch_name');
+
+        if ($status !== 'semua' && in_array($status, UpdateOrderStatusAction::ALLOWED_STATUSES, true)) {
+            $query->where('transactions.status', $status);
+        }
+        if ($paymentStatus && in_array($paymentStatus, ['lunas', 'belum_lunas'], true)) {
+            $query->where('transactions.payment_status', $paymentStatus);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('transactions.invoice_code', 'ILIKE', "%{$search}%")
+                  ->orWhere('customers.name', 'ILIKE', "%{$search}%")
+                  ->orWhere('customers.phone', 'LIKE', "%{$search}%");
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Lampirkan ringkasan item ke koleksi order paginated.
+     */
+    private function attachDetails($orders): void
+    {
+        $orderIds = collect($orders->items())->pluck('id')->toArray();
+        $details = DB::table('transaction_details')
+            ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
+            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
+            ->whereIn('transaction_details.transaction_id', $orderIds)
+            ->where('transaction_details.is_cancelled', false)
+            ->select('transaction_details.*', 'packages.name as package_name', 'units.name as unit_name')
+            ->get()
+            ->groupBy('transaction_id');
+
+        $orders->through(function ($o) use ($details) {
+            $o->items = $details->get($o->id, collect())->values();
+            return $o;
+        });
+    }
+
+    /**
+     * Ambil detail item satu transaksi.
+     */
+    private function getTransactionDetails(int $trxId)
+    {
+        return DB::table('transaction_details')
+            ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
+            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
+            ->where('transaction_details.transaction_id', $trxId)
+            ->select('transaction_details.*', 'packages.name as package_name', 'units.name as unit_name')
+            ->get();
+    }
+
+    /**
+     * Hitung ringkasan jumlah transaksi per tahapan.
+     */
+    private function getStageCounts(): array
+    {
+        return [
+            'semua' => DB::table('transactions')->count(),
+            'antrian' => DB::table('transactions')->where('status', 'antrian')->count(),
+            'proses' => DB::table('transactions')->whereIn('status', ['cuci', 'kering', 'setrika'])->count(),
+            'siap_ambil' => DB::table('transactions')->where('status', 'siap_ambil')->count(),
+            'selesai' => DB::table('transactions')->where('status', 'selesai')->count(),
+            'batal' => DB::table('transactions')->where('status', 'batal')->count(),
+        ];
     }
 }

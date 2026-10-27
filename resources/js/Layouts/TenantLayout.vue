@@ -2,14 +2,15 @@
 import { ref, computed } from 'vue';
 import { usePage, Link, router } from '@inertiajs/vue3';
 import { 
-  Store, ShoppingBag, Layers, Users, Wallet, FileText, 
+  Store, ShoppingBag, Layers, Users, UserCheck, Wallet, FileText, 
   Menu, X, CheckCircle2, AlertCircle, LogOut, Building2, 
-  Coins, ChevronLeft, ChevronRight 
+  Coins, ChevronLeft, ChevronRight, Tag, Sliders 
 } from '@lucide/vue';
+import ToastNotification from '@/Components/Common/ToastNotification.vue';
 
 const page = usePage();
 const mobileOpen = ref(false);
-const isCollapsed = ref(false);
+const isCollapsed = ref(page.url.startsWith('/pos'));
 
 const tenant = computed(() => page.props.tenant || { brand_name: 'Smart Laundry', package_plan: 'starter' });
 const branch = computed(() => page.props.active_branch || { name: 'Cabang Utama' });
@@ -22,25 +23,21 @@ const isOwner = computed(() => user.value.role === 'owner');
 
 const navItems = computed(() => {
   const items = [];
-  if (can.value.access_pos !== false) {
-    items.push({ name: 'Kasir POS', href: '/pos', icon: ShoppingBag, current: page.url.startsWith('/pos') });
-  }
-  items.push({ name: 'Pelacakan Order', href: '/orders', icon: Layers, current: page.url.startsWith('/orders') });
-  if (can.value.manage_branches) {
-    items.push({ name: 'Kelola Cabang', href: '/branches', icon: Building2, current: page.url.startsWith('/branches') });
-  }
-  if (can.value.manage_staff) {
-    items.push({ name: 'Karyawan / Staf', href: '/staff', icon: Users, current: page.url.startsWith('/staff') });
-  }
-  if ((configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1) && can.value.access_expenses) {
+  const perms = user.value.permissions || [];
+  const has = (code) => isOwner.value || perms.includes(code);
+
+  if (has('pos')) items.push({ name: 'Kasir POS', href: '/pos', icon: ShoppingBag, current: page.url.startsWith('/pos') });
+  if (has('orders')) items.push({ name: 'Pelacakan Order', href: '/orders', icon: Layers, current: page.url.startsWith('/orders') });
+  if (has('packages')) items.push({ name: 'Paket Layanan', href: '/packages', icon: Tag, current: page.url.startsWith('/packages') });
+  if (has('customers')) items.push({ name: 'Data Pelanggan', href: '/customers', icon: UserCheck, current: page.url.startsWith('/customers') });
+  if (has('settings')) items.push({ name: 'Pengaturan Layanan', href: '/settings/services', icon: Sliders, current: page.url.startsWith('/settings/services') });
+  if (has('branches')) items.push({ name: 'Kelola Cabang', href: '/branches', icon: Building2, current: page.url.startsWith('/branches') });
+  if (has('staff')) items.push({ name: 'Karyawan / Staf', href: '/staff', icon: Users, current: page.url.startsWith('/staff') });
+  if (has('expenses') && (configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1)) {
     items.push({ name: 'Pengeluaran', href: '/expenses', icon: Wallet, current: page.url.startsWith('/expenses') });
   }
-  if (can.value.access_pos !== false) {
-    items.push({ name: 'Shift Kasir', href: '/shifts', icon: Coins, current: page.url.startsWith('/shifts') });
-  }
-  if (can.value.access_reports) {
-    items.push({ name: 'Laporan Keuangan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') });
-  }
+  if (has('shifts')) items.push({ name: 'Shift Kasir', href: '/shifts', icon: Coins, current: page.url.startsWith('/shifts') });
+  if (has('reports')) items.push({ name: 'Laporan Keuangan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') });
   return items;
 });
 
@@ -54,7 +51,10 @@ const handleLogout = () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-100 flex font-sans text-slate-800">
+  <div 
+    class="min-h-screen bg-slate-100 flex font-sans text-slate-800"
+    :class="{ 'lg:h-screen lg:overflow-hidden': page.url.startsWith('/pos') }"
+  >
     <!-- Mobile Backdrop -->
     <div 
       v-if="mobileOpen" 
@@ -156,10 +156,13 @@ const handleLogout = () => {
     <!-- Main Content Wrapper -->
     <div 
       class="flex-1 flex flex-col min-w-0 transition-all duration-300"
-      :class="isCollapsed ? 'lg:pl-20' : 'lg:pl-64'"
+      :class="[
+        isCollapsed ? 'lg:pl-20' : 'lg:pl-64',
+        page.url.startsWith('/pos') ? 'lg:h-screen lg:overflow-hidden' : ''
+      ]"
     >
       <!-- Mobile Top Bar Header -->
-      <header class="lg:hidden h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30">
+      <header class="lg:hidden h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0">
         <div class="flex items-center gap-3">
           <button @click="mobileOpen = true" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">
             <Menu class="w-6 h-6" />
@@ -169,20 +172,14 @@ const handleLogout = () => {
         <div class="text-xs font-bold text-slate-500">{{ branch.name }}</div>
       </header>
 
-      <!-- Flash Notifications -->
-      <div v-if="flash.success || flash.error" class="px-4 sm:px-6 lg:px-8 pt-4 w-full">
-        <div v-if="flash.success" class="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-          <CheckCircle2 class="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{{ flash.success }}</span>
-        </div>
-        <div v-if="flash.error" class="flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
-          <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
-          <span>{{ flash.error }}</span>
-        </div>
-      </div>
+      <!-- Floating Toast Notifications -->
+      <ToastNotification />
 
       <!-- Main Content Slot -->
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 flex flex-col">
+      <main 
+        class="flex-1 flex flex-col transition-all duration-200 min-h-0"
+        :class="page.url.startsWith('/pos') ? 'p-2 sm:p-3 lg:p-3.5 xl:p-4 lg:h-full lg:overflow-hidden' : 'p-4 sm:p-6 lg:p-8'"
+      >
         <slot />
       </main>
     </div>

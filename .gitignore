@@ -22,3 +22,13 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Sensitive Client Dumps & SQL files
+database-sistem-awal/
+*.sql
+
+# Scratch / One-off inspection scripts in tests
+/tests/*.php
+!/tests/TestCase.php
+!/tests/run_all.php
+

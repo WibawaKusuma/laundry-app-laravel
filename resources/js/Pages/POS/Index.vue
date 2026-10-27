@@ -27,12 +27,23 @@ const { isConnected, printerName } = useBluetoothPrinter();
 
 const { 
   items, customer, useReward, subtotalNormal, discountTotal, grandTotal, 
-  benefitDescription, totalQty, addItem, setCustomer, clearCart 
+  benefitDescription, totalQty, addItem, updateItem, setCustomer, clearCart 
 } = useCart();
 
 const selectedCategoryId = ref(null);
+const selectedSpeed = ref('all');
 const searchQuery = ref('');
 const activePackageForInput = ref(null);
+const editingItemIndex = ref(null);
+const initialInputQty = ref(0);
+const initialInputNotes = ref('');
+
+const speedFilters = [
+  { label: 'Semua Durasi', value: 'all' },
+  { label: 'Express', value: 'express' },
+  { label: '1 Hari', value: 'oneday' },
+  { label: 'Reguler', value: 'regular' },
+];
 
 const showKeypadModal = ref(false);
 const showPaymentModal = ref(false);
@@ -48,17 +59,46 @@ const filteredPackages = computed(() => {
   return props.packages.filter(p => {
     const matchCat = selectedCategoryId.value === null || p.category_id === selectedCategoryId.value;
     const matchSearch = !searchQuery.value || p.name.toLowerCase().includes(searchQuery.value.toLowerCase());
-    return matchCat && matchSearch;
+    
+    let matchSpeed = true;
+    if (selectedSpeed.value !== 'all') {
+      const dur = Number(p.duration_hours || 0);
+      const name = (p.name || '').toLowerCase();
+      if (selectedSpeed.value === 'express') matchSpeed = (dur > 0 && dur <= 6) || name.includes('express');
+      else if (selectedSpeed.value === 'oneday') matchSpeed = dur === 24 || name.includes('satu hari');
+      else if (selectedSpeed.value === 'regular') matchSpeed = dur > 24 || (!name.includes('express') && !name.includes('satu hari') && dur !== 24);
+    }
+    return matchCat && matchSearch && matchSpeed;
   });
 });
 
 const onSelectPackage = (pkg) => {
+  editingItemIndex.value = null;
   activePackageForInput.value = pkg;
+  initialInputQty.value = 0;
+  initialInputNotes.value = '';
+  showKeypadModal.value = true;
+};
+
+const onEditItem = (index) => {
+  const item = items.value[index];
+  if (!item) return;
+  editingItemIndex.value = index;
+  activePackageForInput.value = item.package;
+  initialInputQty.value = item.qty;
+  initialInputNotes.value = item.notes || '';
   showKeypadModal.value = true;
 };
 
 const onConfirmKeypad = ({ package: pkg, qty, notes }) => {
-  try { addItem(pkg, qty, notes); } catch (err) { alert(err.message); }
+  try {
+    if (editingItemIndex.value !== null) {
+      updateItem(editingItemIndex.value, { qty, notes });
+      editingItemIndex.value = null;
+    } else {
+      addItem(pkg, qty, notes);
+    }
+  } catch (err) { alert(err.message); }
 };
 
 const onSubmitPayment = async (paymentData) => {
@@ -101,11 +141,11 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
   <TenantLayout>
     <Head title="Kasir POS" />
 
-    <div class="flex-1 flex flex-col lg:flex-row gap-6 relative">
+    <div class="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-4 lg:h-full lg:overflow-hidden relative min-h-0">
       <!-- Left Column: Catalog & Service Cards -->
-      <div class="flex-1 flex flex-col space-y-4">
-        <!-- Top Toolbar: Search, Printer status & Categories -->
-        <div class="space-y-3">
+      <div class="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden space-y-2.5">
+        <!-- Top Fixed Toolbar: Search, Printer status, Categories & Quick Speed Filter -->
+        <div class="shrink-0 space-y-2 bg-slate-100/60 pb-1">
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
               <Search class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -113,14 +153,14 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
                 v-model="searchQuery" 
                 type="text" 
                 placeholder="Cari layanan laundry..." 
-                class="w-full pl-11 pr-4 py-3 bg-white rounded-2xl border border-slate-200 text-sm font-medium focus:border-indigo-500 shadow-xs"
+                class="w-full pl-11 pr-4 py-2.5 sm:py-3 bg-white rounded-2xl border border-slate-200 text-sm font-medium focus:border-indigo-500 shadow-xs"
               />
             </div>
 
             <!-- Printer Pairing Button -->
             <button
               @click="showPrinterModal = true"
-              class="h-12 px-3 sm:px-4 rounded-2xl border bg-white hover:bg-slate-50 flex items-center gap-2 transition-colors shrink-0 shadow-xs"
+              class="h-11 sm:h-12 px-3 sm:px-4 rounded-2xl border bg-white hover:bg-slate-50 flex items-center gap-2 transition-colors shrink-0 shadow-xs cursor-pointer"
               :class="isConnected ? 'border-emerald-300 text-emerald-800' : 'border-slate-200 text-slate-600'"
               title="Pengaturan Printer Thermal"
             >
@@ -130,22 +170,39 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
             </button>
           </div>
 
+          <!-- Category Tabs -->
           <CategoryTabs :categories="categories" :selected-category-id="selectedCategoryId" @select="(id) => selectedCategoryId = id" />
+
+          <!-- Quick Speed Filters -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none no-scrollbar touch-pan-x">
+            <button
+              v-for="filter in speedFilters"
+              :key="filter.value"
+              type="button"
+              @click="selectedSpeed = filter.value"
+              class="h-8 px-2 w-[112px] sm:w-[120px] rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all flex items-center justify-center text-center gap-1 border shrink-0 cursor-pointer select-none"
+              :class="selectedSpeed === filter.value 
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' 
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+            >
+              <span class="truncate">{{ filter.label }}</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Package Grid Display -->
-        <div class="flex-1 overflow-y-auto">
-          <div v-if="filteredPackages.length === 0" class="py-12 text-center text-slate-400">
+        <!-- Package Grid Display (independently scrollable) -->
+        <div class="flex-1 overflow-y-auto pr-1 min-h-0 touch-pan-y">
+          <div v-if="filteredPackages.length === 0" class="py-12 text-center text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">
             <p class="font-bold text-slate-600">Tidak ada layanan ditemukan</p>
-            <p class="text-xs mt-1">Coba kata kunci pencarian yang berbeda.</p>
+            <p class="text-xs mt-1">Coba kata kunci pencarian atau filter durasi yang berbeda.</p>
           </div>
           <PackageGrid v-else :packages="filteredPackages" @select-package="onSelectPackage" />
         </div>
       </div>
 
       <!-- Right Column: Cart Drawer (Desktop / Tablet) -->
-      <div class="hidden lg:block w-96 shrink-0 h-[calc(100vh-8rem)] sticky top-20">
-        <CartDrawer @select-customer="showCustomerModal = true" @checkout="showPaymentModal = true" />
+      <div class="hidden lg:flex flex-col w-[310px] xl:w-[350px] 2xl:w-[380px] shrink-0 lg:h-full min-h-0">
+        <CartDrawer @select-customer="showCustomerModal = true" @checkout="showPaymentModal = true" @edit-item="onEditItem" />
       </div>
 
       <!-- Mobile Floating Bottom Bar for Cart -->
@@ -170,26 +227,15 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
             <button @click="showMobileCart = false" class="w-12 h-1.5 rounded-full bg-slate-300"></button>
           </div>
           <div class="flex-1 overflow-hidden">
-            <CartDrawer @select-customer="() => { showMobileCart = false; showCustomerModal = true; }" @checkout="() => { showMobileCart = false; showPaymentModal = true; }" />
+            <CartDrawer @select-customer="() => { showMobileCart = false; showCustomerModal = true; }" @checkout="() => { showMobileCart = false; showPaymentModal = true; }" @edit-item="(idx) => { showMobileCart = false; onEditItem(idx); }" />
           </div>
         </div>
       </div>
 
       <!-- Modals -->
-      <WeightKeypad :show="showKeypadModal" :pkg="activePackageForInput" @close="showKeypadModal = false" @confirm="onConfirmKeypad" />
+      <WeightKeypad :show="showKeypadModal" :pkg="activePackageForInput" :initial-qty="initialInputQty" :initial-notes="initialInputNotes" :is-editing="editingItemIndex !== null" @close="showKeypadModal = false" @confirm="onConfirmKeypad" />
       <CustomerModal :show="showCustomerModal" :customers="customers" :selected-customer-id="customer.id" @close="showCustomerModal = false" @select="(c) => setCustomer(c)" />
-      <PaymentModal 
-        :show="showPaymentModal" 
-        :subtotal="subtotalNormal" 
-        :discount="discountTotal" 
-        :grand-total="grandTotal" 
-        :benefit-description="benefitDescription" 
-        :customer="customer" 
-        :payment-methods="payment_methods" 
-        :is-submitting="isSubmittingOrder" 
-        @close="showPaymentModal = false" 
-        @submit="onSubmitPayment" 
-      />
+      <PaymentModal :show="showPaymentModal" :subtotal="subtotalNormal" :discount="discountTotal" :grand-total="grandTotal" :benefit-description="benefitDescription" :customer="customer" :payment-methods="payment_methods" :is-submitting="isSubmittingOrder" @close="showPaymentModal = false" @submit="onSubmitPayment" />
       <ReceiptModal :show="showReceiptModal" :order-data="lastOrderData" @close="showReceiptModal = false" />
       <PrinterModal :show="showPrinterModal" @close="showPrinterModal = false" />
     </div>

@@ -1,232 +1,173 @@
 <script setup>
-import { ref } from 'vue';
-import { useForm, router } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
-import { 
-  Store, 
-  Plus, 
-  Phone, 
-  MapPin, 
-  Users, 
-  CheckCircle2, 
-  X, 
-  ArrowRightLeft, 
-  Sparkles, 
-  AlertTriangle 
-} from '@lucide/vue';
+import BranchKPICards from '@/Components/Branches/BranchKPICards.vue';
+import BranchTable from '@/Components/Branches/BranchTable.vue';
+import BranchModal from '@/Components/Branches/BranchModal.vue';
+import PlanUpgradeModal from '@/Components/Branches/PlanUpgradeModal.vue';
+import { Store, Plus, Search, Sparkles, ArrowRight } from '@lucide/vue';
 
 const props = defineProps({
-  branches: Array,
-  plan_info: Object,
+  branches: {
+    type: Array,
+    default: () => [],
+  },
+  plan_info: {
+    type: Object,
+    default: () => ({}),
+  },
+  active_branch_id: {
+    type: [Number, String],
+    default: null,
+  },
 });
 
+const searchQuery = ref('');
 const showModal = ref(false);
+const showUpgradeModal = ref(false);
 const editingBranch = ref(null);
 
-const form = useForm({
-  name: '',
-  phone: '',
-  address: '',
+const filteredBranches = computed(() => {
+  if (!searchQuery.value) return props.branches;
+  const q = searchQuery.value.toLowerCase();
+  return props.branches.filter((b) => 
+    b.name?.toLowerCase().includes(q) ||
+    b.slug?.toLowerCase().includes(q) ||
+    b.address?.toLowerCase().includes(q) ||
+    b.phone?.toLowerCase().includes(q)
+  );
 });
 
 const openCreateModal = () => {
   editingBranch.value = null;
-  form.reset();
   showModal.value = true;
 };
 
 const openEditModal = (b) => {
   editingBranch.value = b;
-  form.name = b.name;
-  form.phone = b.phone || '';
-  form.address = b.address || '';
   showModal.value = true;
 };
 
-const submitForm = () => {
-  if (editingBranch.value) {
-    form.put(`/branches/${editingBranch.value.id}`, {
-      onSuccess: () => { showModal.value = false; form.reset(); },
-    });
-  } else {
-    form.post('/branches', {
-      onSuccess: () => { showModal.value = false; form.reset(); },
-    });
-  }
-};
-
 const handleSwitchBranch = (branchId) => {
-  router.post('/branches/switch', { branch_id: branchId });
+  router.post('/branches/switch', { branch_id: branchId }, { preserveScroll: true });
 };
 </script>
 
 <template>
   <TenantLayout>
-    <div class="space-y-6">
-      <!-- Header -->
+    <Head title="Manajemen Multi-Cabang" />
+
+    <div class="space-y-6 max-w-7xl mx-auto">
+      <!-- Header & Action Button -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">Manajemen Multi-Cabang</h1>
-          <p class="text-sm text-slate-500 mt-1">Kelola outlet cabang, penugasan staf, dan kuota paket SaaS Anda</p>
+          <h1 class="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+            <Store class="w-5 h-5 text-indigo-600" />
+            <span>Manajemen Cabang</span>
+          </h1>
+          <p class="text-xs text-slate-500 mt-1">Kelola direktori outlet cabang, penugasan staf, dan kuota paket SaaS Anda</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button 
+            @click="showUpgradeModal = true"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition-all min-h-[46px] cursor-pointer"
+          >
+            <Sparkles class="w-4 h-4 text-indigo-600" />
+            <span>Upgrade Kuota</span>
+          </button>
+          
+          <button 
+            v-if="plan_info.can_add"
+            @click="openCreateModal"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-200 transition-all min-h-[46px] cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Tambah Cabang Baru</span>
+          </button>
+          <button 
+            v-else
+            @click="showUpgradeModal = true"
+            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-slate-200 transition-all min-h-[46px] cursor-pointer"
+          >
+            <Plus class="w-4 h-4 text-amber-400" />
+            <span>Tambah Cabang Baru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards (Identical Compact Rhythm to Customers & Staff) -->
+      <BranchKPICards 
+        :branches-count="branches.length" 
+        :plan-info="plan_info" 
+      />
+
+      <!-- Quota Notice / SaaS Plan Widget -->
+      <div 
+        v-if="!plan_info.can_add" 
+        class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+      >
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <Sparkles class="w-4 h-4 text-amber-300" />
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-900 flex items-center gap-2">
+              <span>Batas Kuota Cabang Tercapai (Paket {{ plan_info.plan?.toUpperCase() }})</span>
+              <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                Maks. {{ plan_info.max_branches }} Cabang
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Anda telah menggunakan {{ plan_info.active_count }} dari {{ plan_info.max_branches }} kuota cabang. Upgrade ke Paket Bisnis untuk membuka hingga 5 cabang.
+            </p>
+          </div>
         </div>
         <button 
-          v-if="plan_info.can_add"
-          @click="openCreateModal"
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all active:scale-95 min-h-[48px] cursor-pointer"
+          @click="showUpgradeModal = true" 
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all active:scale-95 shrink-0 cursor-pointer"
         >
-          <Plus class="w-4 h-4" />
-          <span>+ Tambah Cabang</span>
+          <span>Tingkatkan Kuota Outlet</span>
+          <ArrowRight class="w-3.5 h-3.5" />
         </button>
       </div>
 
-      <!-- Plan Quota Banner -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-            <Sparkles class="w-6 h-6" />
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs uppercase font-extrabold text-slate-400">Paket Langganan</span>
-              <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase">
-                {{ plan_info.plan }}
-              </span>
-            </div>
-            <div class="text-base font-extrabold text-slate-900 mt-0.5">
-              {{ plan_info.active_count }} dari {{ plan_info.max_branches }} Cabang Digunakan
-            </div>
-          </div>
-        </div>
-
-        <div v-if="!plan_info.can_add" class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-          <AlertTriangle class="w-4 h-4 text-amber-600 shrink-0" />
-          <span>Batas cabang tercapai. Hubungi admin untuk upgrade ke paket lebih tinggi.</span>
+      <!-- Realtime Search Bar -->
+      <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
+        <div class="relative w-full">
+          <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+          <input 
+            v-model="searchQuery"
+            type="text" 
+            placeholder="Cari nama cabang outlet, alamat, atau no. telepon/WA..."
+            class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 min-h-[40px]"
+          />
         </div>
       </div>
 
-      <!-- Branches Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <div 
-          v-for="b in branches" 
-          :key="b.id"
-          class="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
-        >
-          <div class="space-y-3">
-            <div class="flex items-start justify-between">
-              <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
-                  <Store class="w-5 h-5 text-indigo-600" />
-                </div>
-                <div>
-                  <h3 class="font-extrabold text-slate-900 text-base">{{ b.name }}</h3>
-                  <span class="text-[11px] font-mono text-slate-400">/{{ b.slug }}</span>
-                </div>
-              </div>
-              <span 
-                class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase"
-                :class="b.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'"
-              >
-                {{ b.is_active ? 'Aktif' : 'Nonaktif' }}
-              </span>
-            </div>
-
-            <div class="space-y-1.5 text-xs text-slate-600 pt-2 border-t border-slate-100">
-              <div class="flex items-center gap-2">
-                <Phone class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>{{ b.phone || '-' }}</span>
-              </div>
-              <div class="flex items-start gap-2">
-                <MapPin class="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                <span class="line-clamp-2">{{ b.address || '-' }}</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <Users class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>{{ b.staff_count || 0 }} Karyawan Terdaftar</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-            <button 
-              @click="handleSwitchBranch(b.id)" 
-              class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px] cursor-pointer"
-            >
-              <ArrowRightLeft class="w-3.5 h-3.5" />
-              <span>Buka Cabang Ini</span>
-            </button>
-            <button 
-              @click="openEditModal(b)" 
-              class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-bold transition-all min-h-[40px]"
-            >
-              Edit
-            </button>
-          </div>
-        </div>
-      </div>
+      <!-- Branch Data Table Component -->
+      <BranchTable 
+        :branches="filteredBranches"
+        :active-branch-id="active_branch_id"
+        @switch="handleSwitchBranch"
+        @edit="openEditModal"
+      />
     </div>
 
     <!-- Modal Form Tambah / Edit Cabang -->
-    <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-          <h3 class="font-extrabold text-slate-900 text-base">
-            {{ editingBranch ? 'Edit Cabang' : 'Tambah Cabang Baru' }}
-          </h3>
-          <button @click="showModal = false" class="p-2 text-slate-400 hover:text-slate-600">
-            <X class="w-5 h-5" />
-          </button>
-        </div>
+    <BranchModal 
+      :show="showModal" 
+      :branch="editingBranch" 
+      @close="showModal = false" 
+    />
 
-        <form @submit.prevent="submitForm" class="p-5 space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Cabang / Outlet</label>
-            <input 
-              v-model="form.name" 
-              type="text" 
-              required 
-              placeholder="Contoh: Cabang Dalung Permai"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 min-h-[44px]"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">No. Telp / WhatsApp Cabang</label>
-            <input 
-              v-model="form.phone" 
-              type="text" 
-              placeholder="0812-xxxx-xxxx"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 min-h-[44px]"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Alamat Lengkap</label>
-            <textarea 
-              v-model="form.address" 
-              rows="3" 
-              placeholder="Jalan, kelurahan, kecamatan..."
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-
-          <div class="pt-2 flex justify-end gap-2">
-            <button 
-              type="button" 
-              @click="showModal = false"
-              class="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-bold min-h-[44px]"
-            >
-              Batal
-            </button>
-            <button 
-              type="submit" 
-              :disabled="form.processing"
-              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold min-h-[44px] shadow-sm shadow-indigo-200 cursor-pointer"
-            >
-              {{ form.processing ? 'Menyimpan...' : 'Simpan Cabang' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <!-- Modal Upgrade Kuota SaaS -->
+    <PlanUpgradeModal 
+      :show="showUpgradeModal"
+      :current-plan="plan_info.plan"
+      :current-usage="plan_info.active_count"
+      :max-branches="plan_info.max_branches"
+      @close="showUpgradeModal = false"
+    />
   </TenantLayout>
 </template>

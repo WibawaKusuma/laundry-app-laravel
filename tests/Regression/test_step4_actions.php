@@ -78,7 +78,7 @@ $unpaidPayload = [
     'branch_id' => 1,
     'customer_id' => $custId,
     'items' => [
-        ['package_id' => 4, 'qty' => 3, 'notes' => 'Cuci lipat'], // Rp 5.000 * 3 = Rp 15.000
+        ['package_id' => 9, 'qty' => 3, 'notes' => 'Cuci lipat'], // Rp 5.000 * 3 = Rp 15.000
     ],
     'payment_method_id' => 1,
     'payment_status' => 'belum_lunas',

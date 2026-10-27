@@ -105,12 +105,15 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
       <!-- Header -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">Pelacakan & Antrian Order</h1>
-          <p class="text-sm text-slate-500 mt-1">Kelola alur pengerjaan cucian dari antrian hingga diambil pelanggan</p>
+          <div class="flex items-center gap-2">
+            <ShoppingBag class="w-5 h-5 text-indigo-600" />
+            <h1 class="text-xl font-bold text-slate-800">Pelacakan & Antrian Order</h1>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">Kelola alur pengerjaan cucian dari antrian hingga diambil pelanggan</p>
         </div>
         <Link 
           href="/pos" 
-          class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all active:scale-95 min-h-[48px]"
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all active:scale-95 min-h-[46px]"
         >
           <ShoppingBag class="w-4 h-4" />
           <span>+ Order Baru (POS)</span>

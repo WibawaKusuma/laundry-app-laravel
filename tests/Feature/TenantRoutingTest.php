@@ -10,7 +10,6 @@ class TenantRoutingTest extends TestCase
     {
         $response = $this->get('http://islaundry.localhost/');
 
-        $response->assertStatus(200);
-        $this->assertStringContainsString('islaundry', $response->getContent());
+        $response->assertRedirect(route('pos.index'));
     }
 }
