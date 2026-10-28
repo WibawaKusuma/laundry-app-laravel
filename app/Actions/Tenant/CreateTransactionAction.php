@@ -31,6 +31,7 @@ class CreateTransactionAction
             $customer = DB::table('customers')->where('phone', $phone)->first();
             if (!$customer && !empty($data['customer_name'])) {
                 $newId = DB::table('customers')->insertGetId([
+                    'branch_id' => $branchId,
                     'name' => trim($data['customer_name']),
                     'phone' => $phone,
                     'customer_type' => 'umum',
@@ -57,6 +58,7 @@ class CreateTransactionAction
             ->keyBy('id');
 
         $enrichedItems = [];
+        $totalPieces = 0;
         foreach ($itemsInput as $input) {
             $pkgId = $input['package_id'];
             if (!$packages->has($pkgId)) {
@@ -68,6 +70,9 @@ class CreateTransactionAction
                 throw new DomainException("Kuantiti untuk {$pkg->name} harus lebih dari 0!");
             }
 
+            $pcs = (int) ($input['piece_count'] ?? 0);
+            $totalPieces += $pcs;
+
             $enrichedItems[] = [
                 'package_id' => $pkg->id,
                 'name' => $pkg->name,
@@ -75,6 +80,7 @@ class CreateTransactionAction
                 'unit_name' => $pkg->unit_name,
                 'price' => (float) $pkg->price,
                 'qty' => $qty,
+                'piece_count' => $pcs,
                 'customer_notes' => $input['notes'] ?? null,
             ];
         }
@@ -87,19 +93,42 @@ class CreateTransactionAction
         );
 
         // 4. Payment Preparation
-        $paymentStatus = ($data['payment_status'] ?? 'lunas') === 'lunas' ? 'lunas' : 'belum_lunas';
-        $paymentMethodId = !empty($data['payment_method_id']) ? (int) $data['payment_method_id'] : 1;
-        $amountPaid = (float) ($data['amount_paid'] ?? 0);
+        $rawPaymentStatus = strtolower($data['payment_status'] ?? 'lunas');
         $grandTotal = (float) $benefitResult['grand_total'];
+        $amountTendered = (float) ($data['amount_paid'] ?? 0);
+        $paymentMethodId = !empty($data['payment_method_id']) ? (int) $data['payment_method_id'] : 1;
 
+        $paymentStatus = 'belum_lunas';
+        $paidAmount = 0.0;
         $change = 0.0;
-        if ($paymentStatus === 'lunas') {
-            if ($paymentMethodId === 1 && $amountPaid < $grandTotal) {
+        $remainingBalance = $grandTotal;
+
+        if ($rawPaymentStatus === 'lunas') {
+            if ($paymentMethodId === 1 && $amountTendered < $grandTotal) {
                 throw new DomainException('Uang tunai yang diterima kurang dari total tagihan!');
             }
-            $change = max(0, $amountPaid - $grandTotal);
+            $paymentStatus = 'lunas';
+            $paidAmount = $grandTotal;
+            $change = max(0, $amountTendered - $grandTotal);
+            $remainingBalance = 0.0;
+        } elseif ($rawPaymentStatus === 'dp') {
+            if ($amountTendered <= 0) {
+                throw new DomainException('Nominal uang muka (DP) harus lebih besar dari Rp 0!');
+            }
+            if ($amountTendered >= $grandTotal) {
+                $paymentStatus = 'lunas';
+                $paidAmount = $grandTotal;
+                $change = max(0, $amountTendered - $grandTotal);
+                $remainingBalance = 0.0;
+            } else {
+                $paymentStatus = 'dp';
+                $paidAmount = $amountTendered;
+                $change = 0.0;
+                $remainingBalance = max(0, $grandTotal - $paidAmount);
+            }
         }
 
+        $perfumeName = !empty($data['perfume_name']) ? trim($data['perfume_name']) : null;
         $estDays = (int) ($data['estimated_days'] ?? 2);
         $entryDate = now();
         $deadline = (clone $entryDate)->addDays($estDays);
@@ -117,10 +146,18 @@ class CreateTransactionAction
             $benefitResult,
             $enrichedItems,
             $change,
-            $amountPaid
+            $paidAmount,
+            $remainingBalance,
+            $amountTendered,
+            $totalPieces,
+            $perfumeName,
+            $data
         ) {
-            // Generate Invoice Code with daily sequence
-            $todayPrefix = 'INV-' . date('Ymd');
+            // Branch-based invoice numbering
+            $branch = DB::table('branches')->where('id', $branchId)->first();
+            $bCode = $branch ? strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $branch->slug), 0, 3)) : 'DMS';
+            $todayPrefix = "INV-{$bCode}-" . date('Ymd');
+
             $latestTrx = DB::table('transactions')
                 ->where('invoice_code', 'LIKE', "{$todayPrefix}-%")
                 ->orderBy('id', 'desc')
@@ -144,11 +181,17 @@ class CreateTransactionAction
                 'payment_date' => $paymentStatus === 'lunas' ? $entryDate : null,
                 'payment_status' => $paymentStatus,
                 'status' => 'antrian',
-                'payment_method_id' => $paymentStatus === 'lunas' ? $paymentMethodId : null,
+                'rack_location' => null,
+                'total_pieces' => $totalPieces,
+                'perfume_name' => $perfumeName,
+                'payment_method_id' => $paidAmount > 0 ? $paymentMethodId : null,
                 'cashier_id' => $cashierId,
                 'subtotal_normal' => $benefitResult['subtotal_normal'],
                 'discount_total' => $benefitResult['discount_total'],
                 'grand_total' => $benefitResult['grand_total'],
+                'paid_amount' => $paidAmount,
+                'change_amount' => $change,
+                'remaining_balance' => $remainingBalance,
                 'benefit_type' => $benefitResult['benefit_type'],
                 'benefit_description' => $benefitResult['benefit_description'],
                 'locked_promo_type' => $benefitResult['promo_type'],
@@ -163,14 +206,19 @@ class CreateTransactionAction
                 'updated_at' => $entryDate,
             ]);
 
-            // Insert Transaction Details
+            // Insert Transaction Details with individual piece counts
             foreach ($enrichedItems as $item) {
                 DB::table('transaction_details')->insert([
                     'transaction_id' => $trxId,
                     'package_id' => $item['package_id'],
                     'qty' => $item['qty'],
+                    'qty_actual' => $item['qty'],
+                    'qty_free' => 0,
+                    'qty_charged' => $item['qty'],
                     'price' => $item['price'],
+                    'discount_amount' => 0,
                     'subtotal' => $item['qty'] * $item['price'],
+                    'piece_count' => $item['piece_count'],
                     'customer_notes' => $item['customer_notes'],
                     'is_cancelled' => false,
                     'created_at' => $entryDate,
@@ -188,6 +236,43 @@ class CreateTransactionAction
                 );
             }
 
+            // Record Initial Payment Log if payment made at POS (Lunas or DP)
+            if ($paidAmount > 0) {
+                $activeShift = DB::table('cash_shifts')
+                    ->where('user_id', $cashierId)
+                    ->where('branch_id', $branchId)
+                    ->where('status', 'open')
+                    ->first();
+
+                DB::table('transaction_payments')->insert([
+                    'transaction_id' => $trxId,
+                    'branch_id' => $branchId,
+                    'cash_shift_id' => $activeShift?->id,
+                    'cashier_id' => $cashierId ?? 1,
+                    'payment_type' => $paymentStatus === 'lunas' ? 'lunas_awal' : 'dp',
+                    'amount' => $paidAmount,
+                    'tendered' => $amountTendered,
+                    'change_due' => $change,
+                    'payment_method_id' => $paymentMethodId,
+                    'reference_number' => $data['reference_number'] ?? null,
+                    'notes' => $data['payment_notes'] ?? null,
+                    'paid_at' => $entryDate,
+                    'created_at' => $entryDate,
+                    'updated_at' => $entryDate,
+                ]);
+            }
+
+            // Record Initial Order Status Log
+            DB::table('order_status_logs')->insert([
+                'transaction_id' => $trxId,
+                'from_status' => null,
+                'to_status' => 'antrian',
+                'rack_location' => null,
+                'notes' => 'Nota baru dibuat di kasir',
+                'user_id' => $cashierId,
+                'created_at' => $entryDate,
+            ]);
+
             $createdTrx = DB::table('transactions')->where('id', $trxId)->first();
             $details = DB::table('transaction_details')
                 ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
@@ -201,7 +286,7 @@ class CreateTransactionAction
                 'transaction' => $createdTrx,
                 'details' => $details,
                 'customer' => $customer,
-                'amount_paid' => $amountPaid,
+                'amount_paid' => $amountTendered,
                 'change' => $change,
             ];
         });

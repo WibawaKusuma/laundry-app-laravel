@@ -45,6 +45,22 @@ class ReceiptBuilderService
         if (!empty($transaction->deadline)) {
             $lines[] = "Est. Selesai: " . date('d/m/Y H:i', strtotime((string) $transaction->deadline));
         }
+
+        // Additional Tracking Info
+        $trackInfo = [];
+        if (!empty($transaction->perfume_name)) {
+            $trackInfo[] = "Parfum: *{$transaction->perfume_name}*";
+        }
+        if (!empty($transaction->total_pieces) && (int) $transaction->total_pieces > 0) {
+            $trackInfo[] = "Total: *{$transaction->total_pieces} Pcs*";
+        }
+        if (!empty($transaction->rack_location)) {
+            $trackInfo[] = "Rak: *{$transaction->rack_location}*";
+        }
+        if (!empty($trackInfo)) {
+            $lines[] = implode(" | ", $trackInfo);
+        }
+
         $lines[] = "----------------------------------------";
         $lines[] = "*RINCIAN PESANAN:*";
 
@@ -54,8 +70,10 @@ class ReceiptBuilderService
             $pkgName = $d->package_name ?? $d['package_name'] ?? 'Layanan';
             $price = number_format((float) ($d->price ?? $d['price'] ?? 0), 0, ',', '.');
             $subtotal = number_format((float) ($d->subtotal ?? $d['subtotal'] ?? 0), 0, ',', '.');
+            $pcs = (int) ($d->piece_count ?? $d['piece_count'] ?? 0);
+            $pcsStr = $pcs > 0 ? " ({$pcs} pcs)" : "";
             
-            $itemLine = "• {$qty} {$unit} {$pkgName} @ Rp {$price} = Rp {$subtotal}";
+            $itemLine = "• {$qty} {$unit}{$pcsStr} {$pkgName} @ Rp {$price} = Rp {$subtotal}";
             $notes = $d->customer_notes ?? $d['customer_notes'] ?? null;
             if (!empty($notes)) {
                 $itemLine .= " _(Catatan: {$notes})_";
@@ -76,8 +94,19 @@ class ReceiptBuilderService
 
         $statusBayar = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
         $metode = strtoupper((string) ($transaction->payment_method_name ?? 'TUNAI'));
-        $statusLine = $statusBayar === 'LUNAS' ? "Status: *LUNAS ({$metode})* [V]" : "Status: *BELUM LUNAS* [!]";
-        $lines[] = $statusLine;
+        $remBal = (float) ($transaction->remaining_balance ?? 0);
+
+        if ($statusBayar === 'LUNAS') {
+            $lines[] = "Status: *LUNAS ({$metode})* [V]";
+        } elseif ($statusBayar === 'DP' || ($remBal > 0 && $remBal < (float) $transaction->grand_total)) {
+            $dpPaid = number_format((float) $transaction->grand_total - $remBal, 0, ',', '.');
+            $remFormatted = number_format($remBal, 0, ',', '.');
+            $lines[] = "Status: *DP DIBAYAR: Rp {$dpPaid}*";
+            $lines[] = "*SISA TAGIHAN: Rp {$remFormatted}* [!]";
+        } else {
+            $lines[] = "Status: *BELUM LUNAS* [!]";
+        }
+
         $lines[] = "----------------------------------------";
         $lines[] = "Terima kasih telah mempercayakan laundry Anda kepada kami!";
 
@@ -115,14 +144,24 @@ class ReceiptBuilderService
         $lines[] = "----------------------------------------";
         $lines[] = "Halo Kak *" . ($transaction->customer_name ?? 'Pelanggan') . "*,";
         $lines[] = "Cucian Anda dengan No. Nota *{$transaction->invoice_code}* sudah *SELESAI* dan siap diambil! ✨";
+        if (!empty($transaction->rack_location)) {
+            $lines[] = "Lokasi Rak: *{$transaction->rack_location}*";
+        }
         $lines[] = "";
         
         $grandTotal = number_format((float) $transaction->grand_total, 0, ',', '.');
         $lines[] = "Total Tagihan: *Rp {$grandTotal}*";
         
         $statusBayar = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
+        $remBal = (float) ($transaction->remaining_balance ?? 0);
+
         if ($statusBayar === 'LUNAS') {
             $lines[] = "Status Pembayaran: *LUNAS* [V]";
+        } elseif ($statusBayar === 'DP' || ($remBal > 0 && $remBal < (float) $transaction->grand_total)) {
+            $remFormatted = number_format($remBal, 0, ',', '.');
+            $lines[] = "Status: *DP SUDAH DIBAYAR*";
+            $lines[] = "*Sisa yang Harus Dibayar: Rp {$remFormatted}*";
+            $lines[] = "_(Mohon siapkan pelunasan saat pengambilan)_";
         } else {
             $lines[] = "Status Pembayaran: *BELUM LUNAS* [!]";
             $lines[] = "_(Mohon siapkan pembayaran saat pengambilan)_";
@@ -194,6 +233,15 @@ class ReceiptBuilderService
         if (!empty($transaction->deadline)) {
             $out .= "Selesai : " . date('d/m/Y H:i', strtotime((string) $transaction->deadline)) . "\n";
         }
+        if (!empty($transaction->perfume_name)) {
+            $out .= "Parfum  : " . $transaction->perfume_name . "\n";
+        }
+        if (!empty($transaction->total_pieces) && (int) $transaction->total_pieces > 0) {
+            $out .= "Jumlah  : " . $transaction->total_pieces . " Pcs\n";
+        }
+        if (!empty($transaction->rack_location)) {
+            $out .= "Rak     : " . $transaction->rack_location . "\n";
+        }
         $out .= $divLine;
 
         // Items
@@ -201,7 +249,9 @@ class ReceiptBuilderService
             $qty = rtrim(rtrim(number_format((float) ($d->qty ?? $d['qty'] ?? 0), 2, '.', ''), '0'), '.');
             $unit = $d->unit_name ?? $d['unit_name'] ?? '';
             $pkgName = $d->package_name ?? $d['package_name'] ?? 'Layanan';
-            $out .= $pkgName . "\n";
+            $pcs = (int) ($d->piece_count ?? $d['piece_count'] ?? 0);
+            $pcsText = $pcs > 0 ? " ({$pcs}pcs)" : "";
+            $out .= $pkgName . $pcsText . "\n";
             
             $priceStr = number_format((float) ($d->price ?? $d['price'] ?? 0), 0, ',', '.');
             $subtotalStr = number_format((float) ($d->subtotal ?? $d['subtotal'] ?? 0), 0, ',', '.');
@@ -234,11 +284,32 @@ class ReceiptBuilderService
         $out .= $left . str_repeat(' ', $spaces) . $totalVal . "\n";
         $out .= $ESC . "E\x00"; // Bold off
 
-        // Status Bayar
+        // Status Bayar & DP
         $statusStr = strtoupper((string) ($transaction->payment_status ?? 'BELUM LUNAS'));
-        $left = "Status";
-        $spaces = max(1, $maxChars - strlen($left) - strlen($statusStr));
-        $out .= $left . str_repeat(' ', $spaces) . $statusStr . "\n";
+        $remBal = (float) ($transaction->remaining_balance ?? 0);
+
+        if ($statusStr === 'LUNAS') {
+            $left = "Status";
+            $spaces = max(1, $maxChars - strlen($left) - strlen("LUNAS"));
+            $out .= $left . str_repeat(' ', $spaces) . "LUNAS\n";
+        } elseif ($statusStr === 'DP' || ($remBal > 0 && $remBal < (float) $transaction->grand_total)) {
+            $dpPaidVal = number_format((float) $transaction->grand_total - $remBal, 0, ',', '.');
+            $remVal = number_format($remBal, 0, ',', '.');
+            
+            $left = "Bayar DP";
+            $spaces = max(1, $maxChars - strlen($left) - strlen($dpPaidVal));
+            $out .= $left . str_repeat(' ', $spaces) . $dpPaidVal . "\n";
+
+            $out .= $ESC . "E\x01";
+            $left = "SISA TAGIHAN";
+            $spaces = max(1, $maxChars - strlen($left) - strlen($remVal));
+            $out .= $left . str_repeat(' ', $spaces) . $remVal . "\n";
+            $out .= $ESC . "E\x00";
+        } else {
+            $left = "Status";
+            $spaces = max(1, $maxChars - strlen($left) - strlen("BELUM LUNAS"));
+            $out .= $left . str_repeat(' ', $spaces) . "BELUM LUNAS\n";
+        }
 
         $out .= $divLine;
 

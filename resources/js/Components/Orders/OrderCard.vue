@@ -117,6 +117,19 @@ const handleNextAction = () => {
         <OrderStatusBadge :status="order.status" size="sm" />
       </div>
 
+      <!-- Perfume, Pieces & Rack Location badges -->
+      <div v-if="order.perfume_name || order.total_pieces > 0 || order.rack_location" class="flex items-center gap-1.5 flex-wrap text-[10px]">
+        <span v-if="order.perfume_name" class="px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 border border-purple-100 font-medium">
+          🌸 {{ order.perfume_name }}
+        </span>
+        <span v-if="order.total_pieces > 0" class="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-100 font-medium">
+          👕 {{ order.total_pieces }} Pcs
+        </span>
+        <span v-if="order.rack_location" class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold">
+          📍 {{ order.rack_location }}
+        </span>
+      </div>
+
       <!-- Items Summary -->
       <div class="bg-slate-50 rounded-xl p-2.5 text-xs text-slate-600 space-y-1">
         <div v-for="(item, idx) in (order.items || []).slice(0, 2)" :key="idx" class="flex justify-between items-center">
@@ -140,6 +153,12 @@ const handleNextAction = () => {
             class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full"
           >
             <Check class="w-2.5 h-2.5" /> Lunas
+          </span>
+          <span 
+            v-else-if="Number(order.remaining_balance) < Number(order.grand_total) && Number(order.remaining_balance) > 0" 
+            class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full"
+          >
+            DP (Sisa Rp {{ Number(order.remaining_balance).toLocaleString('id-ID') }})
           </span>
           <span 
             v-else 

@@ -39,12 +39,13 @@ const handleStatusTab = (st) => {
   applyFilters();
 };
 
-const handleUpdateStatus = (order, newStatus) => {
-  router.post(`/orders/${order.id}/status`, { status: newStatus }, {
+const handleUpdateStatus = (order, newStatus, extraData = {}) => {
+  router.post(`/orders/${order.id}/status`, { status: newStatus, ...extraData }, {
     preserveScroll: true,
     onSuccess: (page) => {
       if (selectedOrder.value && selectedOrder.value.id === order.id) {
         selectedOrder.value.status = newStatus;
+        if (extraData.rack_location) selectedOrder.value.rack_location = extraData.rack_location;
         modalReadyWaUrl.value = page.props.flash?.ready_wa_url || null;
       }
     },
@@ -58,12 +59,11 @@ const openOrderDetail = async (order) => {
     const res = await fetch(`/orders/${order.id}`, { headers: { 'Accept': 'application/json' } });
     if (res.ok) {
       const data = await res.json();
+      selectedOrder.value = { ...order, ...data.order, items: data.items || order.items || [], payments: data.payments || [], status_logs: data.status_logs || [] };
       modalReadyWaUrl.value = data.ready_wa_url;
       modalReceiptWaUrl.value = data.receipt_wa_url;
     }
-  } catch (e) {
-    console.error('Failed to load order links', e);
-  }
+  } catch (e) { console.error('Failed to load order links', e); }
 };
 
 const openPayModalForOrder = (order) => {

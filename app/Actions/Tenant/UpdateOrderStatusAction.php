@@ -29,14 +29,16 @@ class UpdateOrderStatusAction
     public function execute(
         int $transactionId,
         string $newStatus,
-        ?int $userId = null
+        ?int $userId = null,
+        ?string $rackLocation = null,
+        ?string $notes = null
     ): array {
         $newStatus = strtolower(trim($newStatus));
         if (!in_array($newStatus, self::ALLOWED_STATUSES, true)) {
             throw new DomainException("Status laundry '{$newStatus}' tidak valid!");
         }
 
-        return DB::transaction(function () use ($transactionId, $newStatus, $userId) {
+        return DB::transaction(function () use ($transactionId, $newStatus, $userId, $rackLocation, $notes) {
             $trx = DB::table('transactions')
                 ->where('id', $transactionId)
                 ->lockForUpdate()
@@ -60,10 +62,15 @@ class UpdateOrderStatusAction
                 'updated_at' => $now,
             ];
 
+            if ($rackLocation !== null) {
+                $dataUpdate['rack_location'] = trim($rackLocation) ?: null;
+            }
+
             // 1. Status Selesai (Diambil oleh Pelanggan)
             if ($newStatus === 'selesai') {
                 if ($trx->payment_status !== 'lunas') {
-                    throw new DomainException("Laundry belum lunas! Mohon selesaikan pembayaran tagihan Rp " . number_format((float) $trx->grand_total, 0, ',', '.') . " terlebih dahulu sebelum menyerahkan cucian.");
+                    $unpaid = (float) ($trx->remaining_balance > 0 ? $trx->remaining_balance : $trx->grand_total);
+                    throw new DomainException("Laundry belum lunas! Mohon selesaikan sisa tagihan Rp " . number_format($unpaid, 0, ',', '.') . " terlebih dahulu sebelum menyerahkan pakaian ke pelanggan.");
                 }
 
                 $dataUpdate['pickup_date'] = $now;
@@ -105,7 +112,7 @@ class UpdateOrderStatusAction
                     }
                 }
             } elseif ($newStatus === 'siap_ambil') {
-                // 2. Status Siap Ambil (Selesai dipacking, menunggu diambil)
+                // 2. Status Siap Ambil (Selesai dipacking, disimpan di rak)
                 if (empty($trx->completion_date)) {
                     $dataUpdate['completion_date'] = $now;
                 }
@@ -117,6 +124,17 @@ class UpdateOrderStatusAction
             }
 
             DB::table('transactions')->where('id', $transactionId)->update($dataUpdate);
+
+            // Record status change in order_status_logs
+            DB::table('order_status_logs')->insert([
+                'transaction_id' => $transactionId,
+                'from_status' => $trx->status,
+                'to_status' => $newStatus,
+                'rack_location' => $dataUpdate['rack_location'] ?? $trx->rack_location,
+                'notes' => $notes ?: ("Status diperbarui dari " . strtoupper($trx->status) . " menjadi " . strtoupper($newStatus)),
+                'user_id' => $userId,
+                'created_at' => $now,
+            ]);
 
             // Fetch refreshed transaction with relations
             $updatedTrx = DB::table('transactions')

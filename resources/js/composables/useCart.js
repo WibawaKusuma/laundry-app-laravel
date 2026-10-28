@@ -61,6 +61,7 @@ const runLiveCalculation = async () => {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
       },
       body: JSON.stringify({
         items: payloadItems,
@@ -116,7 +117,7 @@ export function useCart() {
   });
 
   const grandTotal = computed(() => {
-    return liveCalculation.value.grand_total ?? subtotalNormal.value;
+    return (liveCalculation.value.grand_total > 0) ? liveCalculation.value.grand_total : subtotalNormal.value;
   });
 
   const benefitDescription = computed(() => {
@@ -127,9 +128,8 @@ export function useCart() {
     return liveCalculation.value.benefit_type;
   });
 
-  const totalQty = computed(() => {
-    return items.value.reduce((acc, item) => acc + Number(item.qty), 0);
-  });
+  const totalQty = computed(() => items.value.reduce((acc, item) => acc + Number(item.qty), 0));
+  const totalPieces = computed(() => items.value.reduce((acc, item) => acc + (parseInt(item.piece_count, 10) || 0), 0));
 
   const canClaimReward = computed(() => {
     const isMitra = (customer.value.type || 'umum') === 'mitra';
@@ -142,7 +142,7 @@ export function useCart() {
     return !isMitra && hasEnoughPoints && hasKiloan;
   });
 
-  const addItem = (pkg, qty = 1, itemNotes = '') => {
+  const addItem = (pkg, qty = 1, itemNotes = '', pieceCount = 0) => {
     const isNewFootwear = isFootwearItem(pkg);
 
     if (isNewFootwear && hasGarment.value) {
@@ -155,10 +155,12 @@ export function useCart() {
     const existingIndex = items.value.findIndex(i => i.package.id === pkg.id);
     if (existingIndex > -1) {
       items.value[existingIndex].qty = Number(items.value[existingIndex].qty) + Number(qty);
+      items.value[existingIndex].piece_count = (parseInt(items.value[existingIndex].piece_count, 10) || 0) + (parseInt(pieceCount, 10) || 0);
     } else {
       items.value.push({
         package: pkg,
         qty: Number(qty),
+        piece_count: parseInt(pieceCount, 10) || 0,
         price: Number(pkg.price),
         notes: itemNotes,
         is_footwear: isNewFootwear,
@@ -167,9 +169,7 @@ export function useCart() {
   };
 
   const removeItem = (index) => {
-    if (index >= 0 && index < items.value.length) {
-      items.value.splice(index, 1);
-    }
+    if (index >= 0 && index < items.value.length) items.value.splice(index, 1);
   };
 
   const restoreItem = (index, item) => {
@@ -178,13 +178,14 @@ export function useCart() {
     items.value.splice(targetIdx, 0, item);
   };
 
-  const updateItem = (index, { qty, notes: itemNotes }) => {
+  const updateItem = (index, { qty, piece_count, notes: itemNotes }) => {
     if (index >= 0 && index < items.value.length) {
       const val = Number(qty);
       if (val <= 0) {
         items.value.splice(index, 1);
       } else {
         items.value[index].qty = val;
+        if (piece_count !== undefined) items.value[index].piece_count = parseInt(piece_count, 10) || 0;
         if (itemNotes !== undefined) items.value[index].notes = itemNotes;
       }
     }
@@ -231,6 +232,7 @@ export function useCart() {
     benefitDescription,
     benefitType,
     totalQty,
+    totalPieces,
     canClaimReward,
     hasFootwear,
     hasGarment,

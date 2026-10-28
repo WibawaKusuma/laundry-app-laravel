@@ -16,6 +16,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  initialPieceCount: {
+    type: [Number, String],
+    default: 0,
+  },
   isEditing: {
     type: Boolean,
     default: false,
@@ -25,6 +29,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'confirm']);
 
 const qtyString = ref('0');
+const pieceCount = ref(0);
 const notes = ref('');
 
 const isValidQty = computed(() => {
@@ -35,6 +40,7 @@ const isValidQty = computed(() => {
 watch(() => props.show, (val) => {
   if (val) {
     qtyString.value = props.isEditing ? String(props.initialQty ?? '0') : '0';
+    pieceCount.value = props.isEditing ? (Number(props.initialPieceCount) || 0) : 0;
     notes.value = props.isEditing ? (props.initialNotes || '') : '';
   }
 });
@@ -71,6 +77,7 @@ const handleConfirm = () => {
   emit('confirm', {
     package: props.pkg,
     qty: finalQty,
+    piece_count: parseInt(pieceCount.value, 10) || 0,
     notes: notes.value,
   });
   emit('close');
@@ -133,6 +140,18 @@ const handleConfirm = () => {
             </div>
           </div>
 
+          <!-- Item Piece Count (Pcs) -->
+          <div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1 px-1">Jumlah Potong (Pcs)</div>
+            <input 
+              v-model.number="pieceCount" 
+              type="number" 
+              min="0"
+              placeholder="Misal: 12 potong"
+              class="w-full px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:border-indigo-500 transition-colors"
+            />
+          </div>
+
           <!-- Item Notes Input -->
           <div>
             <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1 px-1">Catatan Khusus</div>
@@ -140,7 +159,7 @@ const handleConfirm = () => {
               v-model="notes" 
               type="text" 
               placeholder="Misal: Baju putih dipisah..."
-              class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:border-indigo-500 transition-colors"
+              class="w-full px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:border-indigo-500 transition-colors"
             />
           </div>
 

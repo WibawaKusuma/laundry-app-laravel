@@ -57,9 +57,28 @@ class OrderController extends Controller
         $details = $this->getTransactionDetails($id);
         $configs = DB::table('configs')->pluck('value', 'key')->toArray();
 
+        $payments = DB::table('transaction_payments')
+            ->leftJoin('users', 'transaction_payments.cashier_id', '=', 'users.id')
+            ->leftJoin('payment_methods', 'transaction_payments.payment_method_id', '=', 'payment_methods.id')
+            ->where('transaction_payments.transaction_id', $id)
+            ->select('transaction_payments.*', 'users.name as cashier_name', 'payment_methods.name as payment_method_name')
+            ->orderBy('transaction_payments.paid_at', 'asc')
+            ->get();
+
+        $statusLogs = DB::table('order_status_logs')
+            ->leftJoin('users', 'order_status_logs.user_id', '=', 'users.id')
+            ->where('order_status_logs.transaction_id', $id)
+            ->select('order_status_logs.*', 'users.name as operator_name')
+            ->orderBy('order_status_logs.created_at', 'asc')
+            ->get();
+
         return response()->json([
             'transaction' => $trx,
+            'order' => $trx,
             'details' => $details,
+            'items' => $details,
+            'payments' => $payments,
+            'status_logs' => $statusLogs,
             'receipt_wa_url' => $receiptBuilder->buildWhatsAppUrl($trx, $details->toArray(), $configs),
             'ready_wa_url' => $receiptBuilder->buildOrderReadyWhatsAppUrl($trx, $configs),
         ]);
@@ -70,10 +89,20 @@ class OrderController extends Controller
      */
     public function updateStatus(Request $request, int $id, UpdateOrderStatusAction $action)
     {
-        $validated = $request->validate(['status' => 'required|string']);
+        $validated = $request->validate([
+            'status' => 'required|string',
+            'rack_location' => 'nullable|string|max:50',
+            'notes' => 'nullable|string|max:255',
+        ]);
 
         try {
-            $result = $action->execute($id, $validated['status'], auth()->id() ?? 1);
+            $result = $action->execute(
+                $id,
+                $validated['status'],
+                auth()->id() ?? 1,
+                $validated['rack_location'] ?? null,
+                $validated['notes'] ?? null
+            );
             if ($request->wantsJson()) return response()->json($result);
 
             return redirect()->back()->with(['success' => $result['message'], 'ready_wa_url' => $result['ready_wa_url']]);

@@ -6,7 +6,7 @@ import { User, Trash2, Edit3, ShoppingBag, Sparkles, AlertTriangle, Gift, Loader
 
 const { 
   items, customer, useReward, isCalculating, subtotalNormal, discountTotal,
-  grandTotal, benefitDescription, totalQty, canClaimReward, hasFootwearConflict,
+  grandTotal, benefitDescription, totalQty, totalPieces, canClaimReward, hasFootwearConflict,
   removeItem, restoreItem, clearCart 
 } = useCart();
 
@@ -103,11 +103,16 @@ const formatCurrency = (val) => {
         :key="item.package.id"
         class="p-3 sm:p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/90 hover:border-slate-300 transition-all flex flex-col gap-2 relative shadow-2xs"
       >
-        <!-- Top: Service Name + Note (Full Width) -->
+        <!-- Top: Service Name + Piece Count + Note (Full Width) -->
         <div>
-          <h4 class="font-semibold text-slate-800 text-sm leading-snug break-words">
-            {{ item.package.name }}
-          </h4>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h4 class="font-semibold text-slate-800 text-sm leading-snug break-words">
+              {{ item.package.name }}
+            </h4>
+            <span v-if="item.piece_count > 0" class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+              {{ item.piece_count }} pcs
+            </span>
+          </div>
           <!-- Note if present -->
           <div v-if="item.notes" class="text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md mt-1 inline-block max-w-full break-words">
             📝 {{ item.notes }}
@@ -174,8 +179,10 @@ const formatCurrency = (val) => {
     <!-- Order Footer Summary -->
     <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
       <div class="flex items-center justify-between text-xs text-slate-500">
-        <span>Total Bobot / Item:</span>
-        <span class="font-medium text-slate-700">{{ totalQty }} item</span>
+        <span>Total Bobot & Pcs:</span>
+        <span class="font-medium text-slate-700">
+          {{ totalQty }} item<span v-if="totalPieces > 0"> ({{ totalPieces }} pcs)</span>
+        </span>
       </div>
 
       <div class="flex items-center justify-between text-xs text-slate-500">
@@ -214,6 +221,7 @@ const formatCurrency = (val) => {
         </button>
 
         <button 
+          id="btn-checkout"
           type="button"
           @click="$emit('checkout')"
           :disabled="items.length === 0 || hasFootwearConflict"

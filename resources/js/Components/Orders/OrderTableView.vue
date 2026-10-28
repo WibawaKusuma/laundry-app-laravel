@@ -20,6 +20,7 @@ defineEmits(['openDetail']);
             <th class="p-3.5">Nota</th>
             <th class="p-3.5">Pelanggan</th>
             <th class="p-3.5">Layanan</th>
+            <th class="p-3.5">Rak & Parfum</th>
             <th class="p-3.5">Deadline</th>
             <th class="p-3.5">Status</th>
             <th class="p-3.5">Tagihan</th>
@@ -39,16 +40,45 @@ defineEmits(['openDetail']);
               <div class="text-[11px] text-slate-400">{{ order.customer_phone || '-' }}</div>
             </td>
             <td class="p-3.5 max-w-xs truncate text-slate-600">
-              <span v-for="(it, i) in order.items || []" :key="i">
-                {{ it.qty }} {{ it.unit_name }} {{ it.package_name }}{{ i < order.items.length - 1 ? ', ' : '' }}
-              </span>
+              <div class="truncate">
+                <span v-for="(it, i) in order.items || []" :key="i">
+                  {{ it.qty }} {{ it.unit_name }} {{ it.package_name }}{{ i < order.items.length - 1 ? ', ' : '' }}
+                </span>
+              </div>
+              <div v-if="order.total_pieces > 0" class="text-[10px] text-indigo-600 font-semibold mt-0.5">
+                Total: {{ order.total_pieces }} Pcs
+              </div>
+            </td>
+            <td class="p-3.5">
+              <div v-if="order.rack_location" class="font-bold text-amber-800 text-[11px]">
+                📍 {{ order.rack_location }}
+              </div>
+              <div v-else class="text-slate-400 text-[11px]">-</div>
+              <div v-if="order.perfume_name" class="text-[10px] text-purple-700 mt-0.5">
+                🌸 {{ order.perfume_name }}
+              </div>
             </td>
             <td class="p-3.5 text-slate-600">{{ new Date(order.deadline).toLocaleDateString('id-ID') }}</td>
             <td class="p-3.5"><OrderStatusBadge :status="order.status" size="sm" /></td>
             <td class="p-3.5 font-bold text-slate-900">
               Rp {{ Number(order.grand_total).toLocaleString('id-ID') }}
-              <span :class="order.payment_status === 'lunas' ? 'text-emerald-600' : 'text-rose-600'" class="block text-[10px]">
-                {{ order.payment_status === 'lunas' ? 'LUNAS' : 'BELUM LUNAS' }}
+              <span 
+                v-if="order.payment_status === 'lunas'" 
+                class="block text-[10px] text-emerald-600"
+              >
+                LUNAS
+              </span>
+              <span 
+                v-else-if="Number(order.remaining_balance) < Number(order.grand_total) && Number(order.remaining_balance) > 0" 
+                class="block text-[10px] text-amber-700 font-bold"
+              >
+                DP (Sisa Rp {{ Number(order.remaining_balance).toLocaleString('id-ID') }})
+              </span>
+              <span 
+                v-else 
+                class="block text-[10px] text-rose-600"
+              >
+                BELUM LUNAS
               </span>
             </td>
             <td class="p-3.5 text-right">
@@ -58,7 +88,7 @@ defineEmits(['openDetail']);
             </td>
           </tr>
           <tr v-if="orders.length === 0">
-            <td colspan="7" class="p-8 text-center text-slate-400 italic">
+            <td colspan="8" class="p-8 text-center text-slate-400 italic">
               Tidak ada data order sesuai filter
             </td>
           </tr>

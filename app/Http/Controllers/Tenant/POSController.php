@@ -63,10 +63,12 @@ class POSController extends Controller
             'items' => 'required|array|min:1',
             'items.*.package_id' => 'required|integer',
             'items.*.qty' => 'required|numeric|min:0.01',
+            'items.*.piece_count' => 'nullable|integer|min:0',
             'items.*.notes' => 'nullable|string',
             'use_reward' => 'nullable|boolean',
+            'perfume_name' => 'nullable|string|max:50',
             'payment_method_id' => 'nullable|integer',
-            'payment_status' => 'required|in:lunas,belum_lunas',
+            'payment_status' => 'required|in:lunas,dp,belum_lunas',
             'amount_paid' => 'nullable|numeric|min:0',
             'estimated_days' => 'nullable|integer|min:1',
         ]);

@@ -30,30 +30,12 @@ const {
   benefitDescription, totalQty, addItem, updateItem, setCustomer, clearCart 
 } = useCart();
 
-const selectedCategoryId = ref(null);
-const selectedSpeed = ref('all');
-const searchQuery = ref('');
-const activePackageForInput = ref(null);
-const editingItemIndex = ref(null);
-const initialInputQty = ref(0);
-const initialInputNotes = ref('');
+const selectedCategoryId = ref(null), selectedSpeed = ref('all'), searchQuery = ref('');
+const activePackageForInput = ref(null), editingItemIndex = ref(null);
+const initialInputQty = ref(0), initialInputNotes = ref(''), initialInputPieceCount = ref(0);
+const speedFilters = [{ label: 'Semua Durasi', value: 'all' }, { label: 'Express', value: 'express' }, { label: '1 Hari', value: 'oneday' }, { label: 'Reguler', value: 'regular' }];
+const showKeypadModal = ref(false), showPaymentModal = ref(false), showCustomerModal = ref(false), showReceiptModal = ref(false), showPrinterModal = ref(false), showMobileCart = ref(false), isSubmittingOrder = ref(false), lastOrderData = ref(null);
 
-const speedFilters = [
-  { label: 'Semua Durasi', value: 'all' },
-  { label: 'Express', value: 'express' },
-  { label: '1 Hari', value: 'oneday' },
-  { label: 'Reguler', value: 'regular' },
-];
-
-const showKeypadModal = ref(false);
-const showPaymentModal = ref(false);
-const showCustomerModal = ref(false);
-const showReceiptModal = ref(false);
-const showPrinterModal = ref(false);
-const showMobileCart = ref(false);
-
-const isSubmittingOrder = ref(false);
-const lastOrderData = ref(null);
 
 const filteredPackages = computed(() => {
   return props.packages.filter(p => {
@@ -77,6 +59,7 @@ const onSelectPackage = (pkg) => {
   activePackageForInput.value = pkg;
   initialInputQty.value = 0;
   initialInputNotes.value = '';
+  initialInputPieceCount.value = 0;
   showKeypadModal.value = true;
 };
 
@@ -87,16 +70,17 @@ const onEditItem = (index) => {
   activePackageForInput.value = item.package;
   initialInputQty.value = item.qty;
   initialInputNotes.value = item.notes || '';
+  initialInputPieceCount.value = item.piece_count || 0;
   showKeypadModal.value = true;
 };
 
-const onConfirmKeypad = ({ package: pkg, qty, notes }) => {
+const onConfirmKeypad = ({ package: pkg, qty, piece_count, notes }) => {
   try {
     if (editingItemIndex.value !== null) {
-      updateItem(editingItemIndex.value, { qty, notes });
+      updateItem(editingItemIndex.value, { qty, piece_count, notes });
       editingItemIndex.value = null;
     } else {
-      addItem(pkg, qty, notes);
+      addItem(pkg, qty, notes, piece_count);
     }
   } catch (err) { alert(err.message); }
 };
@@ -109,14 +93,16 @@ const onSubmitPayment = async (paymentData) => {
       customer_id: customer.value.id,
       customer_name: customer.value.name,
       customer_phone: customer.value.phone,
-      items: items.value.map(i => ({ package_id: i.package.id, qty: i.qty, notes: i.notes || '' })),
+      items: items.value.map(i => ({ package_id: i.package.id, qty: i.qty, piece_count: i.piece_count || 0, notes: i.notes || '' })),
       use_reward: useReward.value,
+      perfume_name: paymentData.perfume_name || 'Lavender',
       payment_method_id: paymentData.payment_method_id,
       payment_status: paymentData.payment_status,
       amount_paid: paymentData.amount_paid,
       estimated_days: paymentData.estimated_days,
     };
 
+    console.log('Submitting order payload:', payload);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const response = await fetch('/pos/transactions', {
       method: 'POST',
@@ -125,13 +111,17 @@ const onSubmitPayment = async (paymentData) => {
     });
 
     const result = await response.json();
+    console.log('Order create response:', result);
     if (!response.ok) throw new Error(result.message || 'Gagal menyimpan transaksi');
 
     lastOrderData.value = result;
     showPaymentModal.value = false;
     showReceiptModal.value = true;
     clearCart();
-  } catch (err) { alert(err.message); } finally { isSubmittingOrder.value = false; }
+  } catch (err) {
+    console.error('Submit order error:', err);
+    alert(err.message);
+  } finally { isSubmittingOrder.value = false; }
 };
 
 const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val || 0);
@@ -233,7 +223,7 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
       </div>
 
       <!-- Modals -->
-      <WeightKeypad :show="showKeypadModal" :pkg="activePackageForInput" :initial-qty="initialInputQty" :initial-notes="initialInputNotes" :is-editing="editingItemIndex !== null" @close="showKeypadModal = false" @confirm="onConfirmKeypad" />
+      <WeightKeypad :show="showKeypadModal" :pkg="activePackageForInput" :initial-qty="initialInputQty" :initial-notes="initialInputNotes" :initial-piece-count="initialInputPieceCount" :is-editing="editingItemIndex !== null" @close="showKeypadModal = false" @confirm="onConfirmKeypad" />
       <CustomerModal :show="showCustomerModal" :customers="customers" :selected-customer-id="customer.id" @close="showCustomerModal = false" @select="(c) => setCustomer(c)" />
       <PaymentModal :show="showPaymentModal" :subtotal="subtotalNormal" :discount="discountTotal" :grand-total="grandTotal" :benefit-description="benefitDescription" :customer="customer" :payment-methods="payment_methods" :is-submitting="isSubmittingOrder" @close="showPaymentModal = false" @submit="onSubmitPayment" />
       <ReceiptModal :show="showReceiptModal" :order-data="lastOrderData" @close="showReceiptModal = false" />

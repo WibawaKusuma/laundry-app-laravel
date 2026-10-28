@@ -97,6 +97,13 @@ const handleThermalPrint = async () => {
             <span class="text-slate-500 font-medium">Total Tagihan:</span>
             <span class="font-bold text-indigo-600 text-base">{{ formatCurrency(orderData.transaction?.grand_total) }}</span>
           </div>
+          <div v-if="orderData.transaction?.perfume_name || orderData.transaction?.total_pieces > 0" class="flex items-center justify-between text-slate-500 font-medium">
+            <span>Parfum & Potong:</span>
+            <span class="font-semibold text-slate-700">
+              <span v-if="orderData.transaction?.perfume_name">🌸 {{ orderData.transaction.perfume_name }}</span>
+              <span v-if="orderData.transaction?.total_pieces > 0"> ({{ orderData.transaction.total_pieces }} Pcs)</span>
+            </span>
+          </div>
           <div v-if="orderData.transaction?.payment_status === 'lunas'" class="flex items-center justify-between pt-1 border-t border-slate-200">
             <span class="text-slate-500 font-medium">Uang Diterima:</span>
             <span class="font-semibold text-slate-700">{{ formatCurrency(orderData.amount_paid) }}</span>
@@ -105,13 +112,23 @@ const handleThermalPrint = async () => {
             <span class="text-slate-500 font-medium">Kembalian:</span>
             <span class="font-semibold text-emerald-600 text-sm">{{ formatCurrency(orderData.change) }}</span>
           </div>
+          <div v-if="orderData.transaction?.payment_status === 'dp' || (Number(orderData.transaction?.remaining_balance) > 0 && Number(orderData.transaction?.remaining_balance) < Number(orderData.transaction?.grand_total))" class="space-y-1 pt-1 border-t border-slate-200">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500 font-medium">DP Dibayar:</span>
+              <span class="font-semibold text-slate-800">{{ formatCurrency(orderData.amount_paid) }}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-rose-600 font-bold">Sisa Tagihan:</span>
+              <span class="font-extrabold text-rose-600 text-sm">{{ formatCurrency(orderData.transaction?.remaining_balance) }}</span>
+            </div>
+          </div>
           <div class="flex items-center justify-between pt-1">
             <span class="text-slate-500 font-medium">Status Pembayaran:</span>
             <span 
-              class="font-medium px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider"
+              class="font-semibold px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider"
               :class="orderData.transaction?.payment_status === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
             >
-              {{ orderData.transaction?.payment_status === 'lunas' ? 'LUNAS' : 'BELUM LUNAS' }}
+              {{ orderData.transaction?.payment_status === 'lunas' ? 'LUNAS' : (orderData.transaction?.payment_status === 'dp' ? 'SEBAGIAN (DP)' : 'BELUM LUNAS') }}
             </span>
           </div>
         </div>
