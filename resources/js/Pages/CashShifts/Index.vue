@@ -26,7 +26,7 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
   <TenantLayout>
     <Head title="Shift Kasir & Rekonsiliasi Kas" />
 
-    <div class="space-y-6 max-w-7xl mx-auto">
+    <div class="space-y-6 w-full max-w-7xl mx-auto">
       <!-- Header & Action Button -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

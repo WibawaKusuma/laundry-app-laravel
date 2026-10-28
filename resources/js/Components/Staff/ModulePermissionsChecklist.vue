@@ -77,14 +77,14 @@ const groupedModules = computed(() => {
   <div class="space-y-3 pt-2 border-t border-slate-100">
     <div class="flex items-center justify-between">
       <div>
-        <label class="text-xs font-bold text-slate-800 block">Hak Akses Modul (Permissions)</label>
-        <span class="text-[11px] text-slate-400">Centang halaman & fitur yang diizinkan untuk dibuka</span>
+        <label class="text-xs font-semibold text-slate-800 block">Hak Akses Modul (Permissions)</label>
+        <span class="text-[11px] text-slate-400 font-normal">Centang halaman & fitur yang diizinkan untuk dibuka</span>
       </div>
       <div v-if="!isOwner" class="flex items-center gap-2">
         <button 
           type="button" 
           @click="selectAll" 
-          class="text-[11px] text-indigo-600 hover:text-indigo-800 font-bold hover:underline cursor-pointer"
+          class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium hover:underline cursor-pointer"
         >
           Pilih Semua
         </button>
@@ -102,7 +102,7 @@ const groupedModules = computed(() => {
     <!-- Owner Notice -->
     <div v-if="isOwner" class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center gap-2.5">
       <Shield class="w-4 h-4 text-indigo-600 shrink-0" />
-      <span class="text-xs font-bold text-indigo-900">
+      <span class="text-xs font-semibold text-indigo-900">
         Peran Owner memiliki akses penuh (100% bypass) ke seluruh modul sistem.
       </span>
     </div>
@@ -110,7 +110,7 @@ const groupedModules = computed(() => {
     <!-- Modules List by Group -->
     <div v-else class="space-y-4">
       <div v-for="(mods, groupName) in groupedModules" :key="groupName" class="space-y-2">
-        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           Grup {{ groupName }}
         </span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -133,14 +133,14 @@ const groupedModules = computed(() => {
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold truncate">{{ mod.name }}</span>
+                <span class="text-xs font-semibold truncate">{{ mod.name }}</span>
                 <input 
                   type="checkbox" 
                   :checked="modelValue.includes(mod.code)"
                   class="rounded text-indigo-600 focus:ring-0 w-3.5 h-3.5 shrink-0 pointer-events-none"
                 />
               </div>
-              <p class="text-[10px] text-slate-400 leading-tight mt-0.5 line-clamp-1">
+              <p class="text-[10px] text-slate-400 leading-tight mt-0.5 line-clamp-1 font-normal">
                 {{ mod.description }}
               </p>
             </div>

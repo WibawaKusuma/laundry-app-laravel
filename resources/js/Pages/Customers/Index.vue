@@ -2,13 +2,11 @@
 import { ref, watch } from 'vue';
 import { Head, router, Link } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
+import CustomerKPICards from '@/Components/Customers/CustomerKPICards.vue';
 import CustomerModal from '@/Components/Customers/CustomerModal.vue';
 import CustomerDetailModal from '@/Components/Customers/CustomerDetailModal.vue';
 import WhatsAppIcon from '@/Components/Icons/WhatsAppIcon.vue';
-import { 
-  Users, UserPlus, Search, Phone, MapPin, Award, 
-  MessageSquare, Edit3, Power, Eye, Building2 
-} from '@lucide/vue';
+import { Users, UserPlus, Search, Award, Edit3, Eye } from '@lucide/vue';
 
 const props = defineProps({
   customers: Object,
@@ -23,7 +21,6 @@ const showDetailModal = ref(false);
 const editingCustomer = ref(null);
 const activeDetailCustomerId = ref(null);
 
-// Realtime search with debounce
 let searchTimer = null;
 watch(searchQuery, (newVal) => {
   clearTimeout(searchTimer);
@@ -36,24 +33,10 @@ watch(searchQuery, (newVal) => {
   }, 300);
 });
 
-const openAddModal = () => {
-  editingCustomer.value = null;
-  showModal.value = true;
-};
-
-const openEditModal = (customer) => {
-  editingCustomer.value = customer;
-  showModal.value = true;
-};
-
-const openDetail = (id) => {
-  activeDetailCustomerId.value = id;
-  showDetailModal.value = true;
-};
-
-const toggleStatus = (id) => {
-  router.post(`/customers/${id}/toggle-active`, {}, { preserveScroll: true });
-};
+const openAddModal = () => { editingCustomer.value = null; showModal.value = true; };
+const openEditModal = (customer) => { editingCustomer.value = customer; showModal.value = true; };
+const openDetail = (id) => { activeDetailCustomerId.value = id; showDetailModal.value = true; };
+const toggleStatus = (id) => router.post(`/customers/${id}/toggle-active`, {}, { preserveScroll: true });
 
 const getWaLink = (phone) => {
   if (!phone) return '#';
@@ -67,86 +50,46 @@ const getWaLink = (phone) => {
   <TenantLayout>
     <Head title="Data Master Pelanggan" />
 
-    <div class="space-y-6 max-w-7xl mx-auto">
+    <div class="space-y-6 w-full max-w-7xl mx-auto">
       <!-- Header & Action Button -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 class="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-semibold text-slate-800 tracking-tight flex items-center gap-2">
             <Users class="w-5 h-5 text-indigo-600" />
             <span>Master Pelanggan</span>
           </h1>
-          <p class="text-xs text-slate-500 mt-1">Kelola direktori kontak pelanggan, saldo poin loyalty, dan tier kemitraan</p>
+          <p class="text-xs text-slate-500 mt-0.5 font-normal">Kelola direktori kontak pelanggan, saldo poin loyalty, dan tier kemitraan</p>
         </div>
         <button 
           @click="openAddModal"
-          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-200 transition-all min-h-[46px] cursor-pointer"
+          class="h-11 px-4 sm:px-5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs shadow-indigo-200 transition-all flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
         >
           <UserPlus class="w-4 h-4" />
           <span>Tambah Pelanggan Baru</span>
         </button>
       </div>
 
-      <!-- KPI Summary Cards (Compact & Elegant) -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <Users class="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Pelanggan</span>
-            <span class="text-base font-bold text-slate-800 leading-tight">{{ summary.total }}</span>
-          </div>
-        </div>
+      <!-- KPI Summary Cards Component -->
+      <CustomerKPICards :summary="summary" />
 
-        <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <Users class="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pelanggan Umum</span>
-            <span class="text-base font-bold text-emerald-600 leading-tight">{{ summary.umum }}</span>
-          </div>
-        </div>
-
-        <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <Building2 class="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mitra B2B / Villa</span>
-            <span class="text-base font-bold text-amber-600 leading-tight">{{ summary.mitra }}</span>
-          </div>
-        </div>
-
-        <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-            <Award class="w-4.5 h-4.5" />
-          </div>
-          <div>
-            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Poin Loyalty</span>
-            <span class="text-base font-bold text-rose-600 leading-tight">{{ summary.total_points }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Realtime Search Bar (No Category Buttons) -->
-      <div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
+      <!-- Search Bar -->
+      <div class="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs">
         <div class="relative w-full">
-          <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+          <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input 
             v-model="searchQuery"
             type="text" 
             placeholder="Cari nama atau no. telepon/WA pelanggan secara langsung..."
-            class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 min-h-[40px]"
+            class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-hidden min-h-[42px] transition-colors"
           />
         </div>
       </div>
 
       <!-- Customer Data Table -->
-      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 uppercase tracking-wider text-[10px]">
+            <thead class="bg-slate-50/80 text-slate-400 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
               <tr>
                 <th class="p-4">Pelanggan</th>
                 <th class="p-4">No. WhatsApp</th>
@@ -159,23 +102,23 @@ const getWaLink = (phone) => {
             </thead>
             <tbody class="divide-y divide-slate-100 font-medium">
               <tr v-for="c in customers.data" :key="c.id" class="hover:bg-slate-50/70 transition-colors">
-                <!-- Name (No Logo/Avatar) -->
+                <!-- Name & ID -->
                 <td class="p-4">
                   <div>
-                    <span class="font-bold text-slate-900 block text-xs">{{ c.name }}</span>
-                    <span class="text-[10px] text-slate-400">ID: #{{ c.id }}</span>
+                    <span class="font-semibold text-slate-800 block text-xs sm:text-sm">{{ c.name }}</span>
+                    <span class="text-[10px] text-slate-400 font-normal">ID: #{{ c.id }}</span>
                   </div>
                 </td>
 
-                <!-- Phone -->
+                <!-- WhatsApp Phone -->
                 <td class="p-4">
                   <div class="flex items-center gap-2">
-                    <span class="font-semibold text-slate-700">{{ c.phone }}</span>
+                    <span class="font-medium text-slate-700 text-xs sm:text-sm">{{ c.phone || '-' }}</span>
                     <a 
                       v-if="c.phone && c.phone !== '0' && !c.phone.startsWith('000')"
                       :href="getWaLink(c.phone)" 
                       target="_blank" 
-                      class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:scale-105 transition-all inline-flex items-center justify-center"
+                      class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:scale-105 transition-all inline-flex items-center justify-center shrink-0"
                       title="Chat via WhatsApp"
                     >
                       <WhatsAppIcon className="w-3.5 h-3.5 fill-emerald-600" />
@@ -184,13 +127,13 @@ const getWaLink = (phone) => {
                 </td>
 
                 <!-- Address -->
-                <td class="p-4 text-slate-500 max-w-xs truncate">{{ c.address || '-' }}</td>
+                <td class="p-4 text-slate-500 font-normal max-w-xs truncate">{{ c.address || '-' }}</td>
 
                 <!-- Type -->
                 <td class="p-4 text-center">
                   <span 
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider"
-                    :class="c.customer_type === 'mitra' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'"
+                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wider"
+                    :class="c.customer_type === 'mitra' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100/90 text-slate-600 border border-slate-200/80'"
                   >
                     {{ c.customer_type }}
                   </span>
@@ -198,61 +141,68 @@ const getWaLink = (phone) => {
 
                 <!-- Points -->
                 <td class="p-4 text-center">
-                  <span class="inline-flex items-center gap-1 font-bold text-amber-600 text-xs px-2 py-0.5 rounded-lg bg-amber-50/60">
+                  <span class="inline-flex items-center gap-1 font-medium text-amber-700 text-xs px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/60">
                     <Award class="w-3.5 h-3.5" />
                     {{ c.member_points }}
                   </span>
                 </td>
 
-                <!-- Status Active -->
+                <!-- Status Switch (Opsi 1: Toggle Switch) -->
                 <td class="p-4 text-center">
-                  <span 
-                    class="px-2.5 py-1 rounded-full text-[10px] font-bold"
-                    :class="c.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
-                  >
-                    {{ c.is_active ? 'Aktif' : 'Nonaktif' }}
-                  </span>
+                  <div class="inline-flex items-center justify-center gap-2">
+                    <button 
+                      @click="toggleStatus(c.id)"
+                      class="relative inline-flex items-center cursor-pointer focus:outline-hidden"
+                      :title="c.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
+                    >
+                      <div class="w-9 h-5 rounded-full transition-colors relative" :class="c.is_active ? 'bg-indigo-600' : 'bg-slate-200'">
+                        <div class="w-3.5 h-3.5 bg-white rounded-full absolute top-[3px] transition-transform shadow-xs" :class="c.is_active ? 'left-[19px]' : 'left-[3px]'"></div>
+                      </div>
+                    </button>
+                    <span 
+                      class="text-[11px] font-medium hidden sm:inline-block w-14 text-left select-none"
+                      :class="c.is_active ? 'text-slate-700' : 'text-slate-400'"
+                    >
+                      {{ c.is_active ? 'Aktif' : 'Nonaktif' }}
+                    </span>
+                  </div>
                 </td>
 
-                <!-- Actions -->
+                <!-- Actions (Detail & Edit only, NO power icon) -->
                 <td class="p-4 text-right">
-                  <div class="inline-flex items-center gap-1">
+                  <div class="inline-flex items-center gap-1.5">
                     <button 
                       @click="openDetail(c.id)"
-                      class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer"
+                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer inline-flex items-center justify-center"
                       title="Lihat Detail & Riwayat"
                     >
                       <Eye class="w-4 h-4" />
                     </button>
                     <button 
                       @click="openEditModal(c)"
-                      class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-colors cursor-pointer"
+                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200 transition-all cursor-pointer inline-flex items-center justify-center"
                       title="Edit Data"
                     >
                       <Edit3 class="w-4 h-4" />
-                    </button>
-                    <button 
-                      @click="toggleStatus(c.id)"
-                      class="p-2 rounded-xl transition-colors cursor-pointer"
-                      :class="c.is_active ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50' : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'"
-                      :title="c.is_active ? 'Nonaktifkan Pelanggan' : 'Aktifkan Pelanggan'"
-                    >
-                      <Power class="w-4 h-4" />
                     </button>
                   </div>
                 </td>
               </tr>
 
               <tr v-if="!customers.data?.length">
-                <td colspan="7" class="p-8 text-center text-slate-400">Tidak ada data pelanggan yang cocok</td>
+                <td colspan="7" class="p-8 text-center text-slate-400">
+                  <Users class="w-8 h-8 mx-auto text-slate-300 mb-2" />
+                  <p class="font-semibold text-xs text-slate-600">Tidak ada data pelanggan yang cocok</p>
+                  <p class="text-[11px] mt-0.5 font-normal">Coba sesuaikan kata kunci pencarian nomor telepon atau nama.</p>
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <!-- Pagination -->
-        <div v-if="customers.links?.length > 3" class="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex items-center justify-between">
-          <span class="text-xs text-slate-500">
+        <div v-if="customers.links?.length > 3" class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-[11px] text-slate-500 font-normal">
             Menampilkan {{ customers.from || 0 }} - {{ customers.to || 0 }} dari {{ customers.total }} pelanggan
           </span>
           <div class="flex items-center gap-1">
@@ -261,8 +211,12 @@ const getWaLink = (phone) => {
               :key="i"
               :href="link.url || '#'"
               v-html="link.label"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
-              :class="link.active ? 'bg-indigo-600 text-white' : (link.url ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-300 pointer-events-none')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[32px] flex items-center justify-center"
+              :class="[
+                link.active ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-white',
+                !link.url ? 'opacity-40 pointer-events-none' : ''
+              ]"
+              preserve-scroll
             />
           </div>
         </div>

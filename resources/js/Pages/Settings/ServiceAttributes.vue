@@ -79,7 +79,7 @@ const confirmDelete = () => {
   <TenantLayout>
     <Head title="Pengaturan Atribut Layanan" />
 
-    <div class="space-y-6 max-w-5xl mx-auto">
+    <div class="space-y-6 w-full max-w-5xl mx-auto">
       <!-- Header & Action Button -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

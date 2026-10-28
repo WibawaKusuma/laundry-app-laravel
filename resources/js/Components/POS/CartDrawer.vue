@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useCart } from '@/composables/useCart';
 import ConfirmModal from '@/Components/POS/ConfirmModal.vue';
-import { User, Trash2, Edit3, ShoppingBag, Sparkles, AlertTriangle, Gift, Loader2 } from '@lucide/vue';
+import { User, Trash2, Edit3, ShoppingBag, Sparkles, AlertTriangle, Gift, Loader2, CreditCard } from '@lucide/vue';
 
 const { 
   items, customer, useReward, isCalculating, subtotalNormal, discountTotal,
@@ -59,24 +59,24 @@ const formatCurrency = (val) => {
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <span class="font-bold text-slate-800 text-sm truncate">{{ customer.name }}</span>
+            <span class="font-semibold text-slate-800 text-sm truncate">{{ customer.name }}</span>
             <span 
-              class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0"
+              class="text-[9px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0"
               :class="customer.type === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
             >
               {{ customer.type }}
             </span>
           </div>
-          <div class="text-[11px] text-slate-500 font-medium truncate">
+          <div class="text-[11px] text-slate-500 font-normal truncate">
             <span v-if="customer.phone">{{ customer.phone }} • </span>
-            <span class="text-indigo-600 font-bold">{{ customer.member_points }} Poin Member</span>
+            <span class="text-indigo-600 font-semibold">{{ customer.member_points }} Poin Member</span>
           </div>
         </div>
       </div>
 
       <button 
         @click="$emit('select-customer')"
-        class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center shrink-0 ml-2 cursor-pointer"
+        class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center shrink-0 ml-2 cursor-pointer"
       >
         Ganti
       </button>
@@ -105,7 +105,7 @@ const formatCurrency = (val) => {
       >
         <!-- Top: Service Name + Note (Full Width) -->
         <div>
-          <h4 class="font-bold text-slate-800 text-sm leading-snug break-words">
+          <h4 class="font-semibold text-slate-800 text-sm leading-snug break-words">
             {{ item.package.name }}
           </h4>
           <!-- Note if present -->
@@ -119,34 +119,34 @@ const formatCurrency = (val) => {
           <!-- Price Calculation & Subtotal -->
           <div class="min-w-0">
             <div class="text-xs text-slate-500 font-medium">
-              <span class="font-bold text-slate-800">{{ item.qty }} {{ item.package.unit?.name || item.package.unit_name || 'Item' }}</span>
+              <span class="font-medium text-slate-800">{{ item.qty }} {{ item.package.unit?.name || item.package.unit_name || 'Item' }}</span>
               <span> × {{ formatCurrency(item.price) }}</span>
             </div>
-            <div class="text-sm font-black text-indigo-600 mt-0.5">
+            <div class="text-sm font-bold text-indigo-600 mt-0.5">
               {{ formatCurrency(Number(item.qty) * Number(item.price)) }}
             </div>
           </div>
 
-          <!-- Ghost Icon Action Buttons (Borderless & Background-free) -->
-          <div class="flex items-center gap-2 shrink-0">
-            <!-- Edit Button (Pure Amber/Yellow Icon with line underneath) -->
+          <!-- Ghost Icon Action Buttons: Modern Neutral with Semantic Hover -->
+          <div class="flex items-center gap-1 shrink-0">
+            <!-- Edit Button: Neutral Slate -> Indigo on Hover -->
             <button 
               type="button"
               @click="$emit('edit-item', idx)"
-              class="p-1.5 text-amber-500 hover:text-amber-600 active:scale-90 transition-all flex items-center justify-center cursor-pointer"
+              class="w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 active:scale-90 transition-all flex items-center justify-center cursor-pointer"
               title="Ubah Bobot atau Catatan"
             >
-              <Edit3 class="w-5 h-5 stroke-[2.2]" />
+              <Edit3 class="w-4 h-4 stroke-[2]" />
             </button>
 
-            <!-- Delete Button (Pure Rose/Red Icon) -->
+            <!-- Delete Button: Neutral Slate -> Rose on Hover -->
             <button 
               type="button"
               @click="handleRemoveItem(idx)"
-              class="p-1.5 text-rose-500 hover:text-rose-600 active:scale-90 transition-all flex items-center justify-center cursor-pointer"
+              class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-90 transition-all flex items-center justify-center cursor-pointer"
               title="Hapus Layanan"
             >
-              <Trash2 class="w-5 h-5" />
+              <Trash2 class="w-4 h-4 stroke-[2]" />
             </button>
           </div>
         </div>
@@ -175,12 +175,12 @@ const formatCurrency = (val) => {
     <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
       <div class="flex items-center justify-between text-xs text-slate-500">
         <span>Total Bobot / Item:</span>
-        <span class="font-bold text-slate-800">{{ totalQty }} item</span>
+        <span class="font-medium text-slate-700">{{ totalQty }} item</span>
       </div>
 
       <div class="flex items-center justify-between text-xs text-slate-500">
         <span>Subtotal Normal:</span>
-        <span class="font-semibold text-slate-700">{{ formatCurrency(subtotalNormal) }}</span>
+        <span class="font-medium text-slate-700">{{ formatCurrency(subtotalNormal) }}</span>
       </div>
 
       <!-- Active Benefit / Promo Badge -->
@@ -195,10 +195,10 @@ const formatCurrency = (val) => {
       <!-- Grand Total -->
       <div class="flex items-center justify-between pt-2 border-t border-slate-200">
         <div class="flex items-center gap-2">
-          <span class="font-semibold text-slate-700 text-sm">Total Tagihan:</span>
+          <span class="font-bold text-slate-800 text-sm">Total Tagihan:</span>
           <Loader2 v-if="isCalculating" class="w-4 h-4 text-indigo-500 animate-spin" />
         </div>
-        <span class="font-extrabold text-lg sm:text-xl text-indigo-600 tracking-tight">{{ formatCurrency(grandTotal) }}</span>
+        <span class="font-bold text-lg sm:text-xl text-indigo-600 tracking-tight">{{ formatCurrency(grandTotal) }}</span>
       </div>
 
       <!-- Action Buttons -->
@@ -207,19 +207,19 @@ const formatCurrency = (val) => {
           v-if="items.length > 0"
           type="button"
           @click="showClearConfirm = true"
-          class="p-3 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors min-h-[48px] flex items-center justify-center shrink-0 cursor-pointer"
+          class="h-11 w-11 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
           title="Kosongkan Keranjang"
         >
-          <Trash2 class="w-5 h-5" />
+          <Trash2 class="w-4 h-4" />
         </button>
 
         <button 
           type="button"
           @click="$emit('checkout')"
           :disabled="items.length === 0 || hasFootwearConflict"
-          class="flex-1 h-13 min-h-[50px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-sm sm:text-base shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+          class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
         >
-          <Sparkles class="w-5 h-5" />
+          <CreditCard class="w-4 h-4 shrink-0" />
           <span>Proses Pembayaran</span>
         </button>
       </div>

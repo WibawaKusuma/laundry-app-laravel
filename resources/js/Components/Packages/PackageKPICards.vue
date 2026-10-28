@@ -10,44 +10,44 @@ defineProps({
 </script>
 
 <template>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-        <Tag class="w-4.5 h-4.5" />
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3.5 hover:border-slate-300 transition-all">
+      <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+        <Tag class="w-5 h-5" />
       </div>
-      <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Paket</span>
-        <span class="text-base font-bold text-slate-800 leading-tight">{{ summary.total }} Layanan</span>
-      </div>
-    </div>
-
-    <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-        <Scale class="w-4.5 h-4.5" />
-      </div>
-      <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Layanan Kiloan</span>
-        <span class="text-base font-bold text-emerald-600 leading-tight">{{ summary.kiloan }} Item</span>
+      <div class="min-w-0">
+        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Total Paket</span>
+        <span class="text-base sm:text-lg font-semibold text-slate-800 leading-tight block truncate">{{ summary.total }} Layanan</span>
       </div>
     </div>
 
-    <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-        <Shirt class="w-4.5 h-4.5" />
+    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3.5 hover:border-slate-300 transition-all">
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <Scale class="w-5 h-5" />
       </div>
-      <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Satuan Khusus</span>
-        <span class="text-base font-bold text-amber-600 leading-tight">{{ summary.satuan }} Item</span>
+      <div class="min-w-0">
+        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Layanan Kiloan</span>
+        <span class="text-base sm:text-lg font-semibold text-emerald-700 leading-tight block truncate">{{ summary.kiloan }} Item</span>
       </div>
     </div>
 
-    <div class="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-        <Zap class="w-4.5 h-4.5" />
+    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3.5 hover:border-slate-300 transition-all">
+      <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+        <Shirt class="w-5 h-5" />
       </div>
-      <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Express (&le; 4 Jam)</span>
-        <span class="text-base font-bold text-rose-600 leading-tight">{{ summary.express }} Layanan</span>
+      <div class="min-w-0">
+        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Satuan Khusus</span>
+        <span class="text-base sm:text-lg font-semibold text-amber-700 leading-tight block truncate">{{ summary.satuan }} Item</span>
+      </div>
+    </div>
+
+    <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3.5 hover:border-slate-300 transition-all">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+        <Zap class="w-5 h-5" />
+      </div>
+      <div class="min-w-0">
+        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Express (&le; 4 Jam)</span>
+        <span class="text-base sm:text-lg font-semibold text-rose-700 leading-tight block truncate">{{ summary.express }} Layanan</span>
       </div>
     </div>
   </div>

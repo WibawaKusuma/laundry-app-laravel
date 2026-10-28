@@ -1,4 +1,4 @@
-﻿# PRODUCT REQUIREMENTS DOCUMENT (PRD)
+# PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## Proyek: Laundry App (Multi-Tenant SaaS Platform & Touch-First POS)
 
 ---
@@ -122,3 +122,22 @@ $$\text{Reward Member} \longrightarrow \text{Promo Opening} \longrightarrow \tex
 
 * **Printer Struk**: Integrasi langsung via **Web Bluetooth API & Web Serial API** (ESC/POS 58mm/80mm) tanpa memunculkan dialog print browser.
 * **Background Queue**: Seluruh pengiriman WhatsApp API dan pembuatan dokumen PDF diproses melalui **Laravel Queue Worker** tanpa menahan antarmuka kasir.
+
+---
+
+## 8. Standar Desain UI/UX & Tipografi (Clean SaaS Standard)
+
+* **Skala Tipografi Harmonis**:
+  - Dilarang memakai `font-black` (900) pada teks antarmuka atau tombol umum agar tidak bantet/kaku.
+  - Judul kartu layanan dan harga wajib seimbang (`font-semibold`), menghindari judul terlalu pekat sementara harga pudar.
+  - Baris tombol filter selevel (kategori, durasi) wajib menggunakan bobot seragam (`font-medium`).
+  - Tombol aksi utama (CTA) menggunakan `font-bold text-sm sm:text-base`.
+* **Minimasi Elemen Redundan**: Seluruh kartu layanan interaktif berfungsi sebagai tombol; tombol `+` tambahan ditiadakan untuk menjaga tata letak tetap lapang dan bersih.
+* **Layout Responsif Tablet**: Modal input bobot otomatis 2-kolom pada mode landscape untuk mencegah tombol simpan terpotong.
+* **Kontrol Status Biner vs Tombol Aksi**:
+  - Kolom `STATUS` wajib menggunakan **Toggle Switch** (saklar) terpisah dari kolom `AKSI`, menolak pola penumpukan ikon power di deretan tombol edit demi menjamin kejelasan status biner (*visual state clarity*) dan *zero-misclick* di layar sentuh tablet kasir.
+  - Tombol aksi baris data menggunakan kontainer berbingkai halus (`rounded-xl border`) dengan efek hover semantik, bukan ikon kecil berjejer tanpa batas.
+* **Standar Lebar Kontainer Halaman (Uniform Full-Width Stretching)**:
+  - Seluruh pembungkus konten halaman wajib menggunakan `w-full max-w-7xl mx-auto` untuk mencegah penyusutan lebar (*width collapse*) akibat perilaku horizontal auto margin pada container flexbox layout utama (`<main class="flex-1 flex flex-col">`).
+  - Menjamin seluruh modul (Paket Layanan, Data Pelanggan, Laporan, dsb.) memiliki lebar, simetri, dan margin samping yang 100% konsisten pada layar tablet maupun desktop.
+

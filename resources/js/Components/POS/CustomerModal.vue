@@ -73,16 +73,16 @@ const handleCreateAndSelect = () => {
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
     <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh] border border-slate-100">
       <!-- Header -->
-      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
         <div>
-          <h3 class="font-extrabold text-slate-800 text-lg">Pilih Pelanggan</h3>
+          <h3 class="font-semibold text-slate-800 text-base sm:text-lg">Pilih Pelanggan</h3>
           <p class="text-xs text-slate-500 font-medium">Cari member atau daftarkan pelanggan baru</p>
         </div>
         <button 
           @click="$emit('close')" 
-          class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+          class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
         >
-          <X class="w-6 h-6" />
+          <X class="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
       </div>
 
@@ -90,14 +90,14 @@ const handleCreateAndSelect = () => {
       <div class="p-4 border-b border-slate-100 bg-white flex items-center gap-2">
         <button
           @click="handleSelectGuest"
-          class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-indigo-400 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 transition-colors min-h-[44px]"
+          class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-indigo-400 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 transition-colors min-h-[44px] cursor-pointer"
         >
           <UserCheck class="w-4 h-4 text-indigo-600" />
           <span>Pelanggan Umum (Guest)</span>
         </button>
         <button
           @click="isCreatingNew = !isCreatingNew"
-          class="py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors min-h-[44px]"
+          class="py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors min-h-[44px] cursor-pointer"
           :class="isCreatingNew ? 'bg-indigo-600 text-white border-indigo-600' : 'border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100'"
         >
           <UserPlus class="w-4 h-4" />
@@ -131,7 +131,7 @@ const handleCreateAndSelect = () => {
           </select>
           <button 
             @click="handleCreateAndSelect"
-            class="col-span-2 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-200 flex items-center justify-center gap-1 min-h-[38px]"
+            class="col-span-2 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs shadow-indigo-200 flex items-center justify-center gap-1 min-h-[38px] cursor-pointer"
           >
             <Check class="w-4 h-4" />
             <span>Simpan & Pilih</span>
@@ -155,7 +155,7 @@ const handleCreateAndSelect = () => {
       <!-- Customer List -->
       <div class="p-4 space-y-2 overflow-y-auto flex-1">
         <div v-if="filteredCustomers.length === 0" class="py-8 text-center text-slate-400">
-          <p class="text-xs font-semibold">Tidak ada pelanggan ditemukan</p>
+          <p class="text-xs font-medium">Tidak ada pelanggan ditemukan</p>
         </div>
 
         <div
@@ -167,9 +167,9 @@ const handleCreateAndSelect = () => {
         >
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-bold text-slate-800 text-sm">{{ c.name }}</span>
+              <span class="font-semibold text-slate-800 text-sm">{{ c.name }}</span>
               <span 
-                class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                class="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full"
                 :class="(c.customer_type || c.type) === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
               >
                 {{ c.customer_type || c.type || 'umum' }}
@@ -182,8 +182,8 @@ const handleCreateAndSelect = () => {
           </div>
 
           <div class="text-right">
-            <span class="text-xs font-extrabold text-indigo-600 block">{{ c.member_points || 0 }} Poin</span>
-            <span class="text-[10px] text-slate-400 font-medium">Saldo Member</span>
+            <span class="text-xs font-semibold text-indigo-600 block">{{ c.member_points || 0 }} Poin</span>
+            <span class="text-[10px] text-slate-400 font-normal">Saldo Member</span>
           </div>
         </div>
       </div>

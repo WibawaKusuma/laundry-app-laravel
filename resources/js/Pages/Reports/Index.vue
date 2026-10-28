@@ -67,7 +67,7 @@ const handlePrint = () => {
   <TenantLayout>
     <Head title="Laporan Keuangan & Laba/Rugi" />
 
-    <div class="space-y-6 max-w-7xl mx-auto">
+    <div class="space-y-6 w-full max-w-7xl mx-auto">
       <!-- Header & Print Action -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

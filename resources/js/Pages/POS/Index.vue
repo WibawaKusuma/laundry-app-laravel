@@ -165,7 +165,7 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
               title="Pengaturan Printer Thermal"
             >
               <Printer class="w-4 h-4" />
-              <span class="hidden sm:inline text-xs font-bold">{{ isConnected ? printerName : 'Printer' }}</span>
+              <span class="hidden sm:inline text-xs font-medium">{{ isConnected ? printerName : 'Printer' }}</span>
               <span class="w-2 h-2 rounded-full shrink-0" :class="isConnected ? 'bg-emerald-500' : 'bg-slate-300'"></span>
             </button>
           </div>
@@ -210,13 +210,13 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
         <button 
           @click="showMobileCart = true"
           :disabled="items.length === 0"
-          class="w-full h-14 rounded-2xl bg-indigo-600 disabled:bg-slate-300 text-white font-extrabold px-5 flex items-center justify-between shadow-xl shadow-indigo-300 active:scale-98 transition-all"
+          class="w-full h-13 rounded-2xl bg-indigo-600 disabled:bg-slate-300 text-white font-bold px-5 flex items-center justify-between shadow-lg shadow-indigo-200 active:scale-98 transition-all cursor-pointer"
         >
           <div class="flex items-center gap-3">
             <ShoppingBag class="w-5 h-5" />
-            <span class="text-sm">{{ totalQty }} Item</span>
+            <span class="text-sm font-semibold">{{ totalQty }} Item</span>
           </div>
-          <div class="text-base font-black">{{ formatCurrency(grandTotal) }}</div>
+          <div class="text-base font-bold">{{ formatCurrency(grandTotal) }}</div>
         </button>
       </div>
 

@@ -84,14 +84,14 @@ const handleConfirm = () => {
       <div class="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 shrink-0">
         <div class="min-w-0 pr-2">
           <div class="flex items-center gap-2">
-            <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md" :class="isEditing ? 'text-amber-800 bg-amber-100 border border-amber-200' : 'text-indigo-600 bg-indigo-50'">
+            <span class="text-[10px] sm:text-xs font-medium uppercase tracking-wider px-2 py-0.5 rounded-md" :class="isEditing ? 'text-amber-800 bg-amber-100 border border-amber-200' : 'text-indigo-600 bg-indigo-50'">
               {{ isEditing ? 'Ubah Pesanan' : (pkg?.category?.name || pkg?.category_name || 'Layanan') }}
             </span>
             <span v-if="pkg?.unit_name" class="text-xs text-slate-400 font-normal">
               / {{ pkg.unit_name }}
             </span>
           </div>
-          <h3 class="font-extrabold text-slate-800 text-base sm:text-lg mt-0.5 truncate">
+          <h3 class="font-semibold text-slate-800 text-base sm:text-lg mt-0.5 truncate">
             {{ pkg?.name }}
           </h3>
         </div>
@@ -109,23 +109,23 @@ const handleConfirm = () => {
         <div class="p-3.5 sm:p-5 flex flex-col justify-between space-y-3 sm:space-y-3.5 bg-white">
           <!-- Quantity Display Box -->
           <div class="flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">JUMLAH / BOBOT</div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-0.5">JUMLAH / BOBOT</div>
             <div class="flex items-baseline justify-center">
-              <span class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{{ qtyString }}</span>
-              <span class="text-xs sm:text-sm font-medium text-slate-400 ml-1.5">{{ pkg?.unit_name || 'kg' }}</span>
+              <span class="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">{{ qtyString }}</span>
+              <span class="text-xs sm:text-sm font-normal text-slate-400 ml-1.5">{{ pkg?.unit_name || 'kg' }}</span>
             </div>
           </div>
 
           <!-- Quick Presets -->
           <div>
-            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 px-1">Tambah Cepat</div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1 px-1">Tambah Cepat</div>
             <div class="grid grid-cols-4 gap-1.5">
               <button 
                 v-for="preset in [0.5, 1.0, 2.0, 5.0]" 
                 :key="preset"
                 type="button"
                 @click="addPreset(preset)"
-                class="py-1 px-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 font-bold text-xs flex items-center justify-center gap-0.5 transition-colors min-h-[36px] cursor-pointer"
+                class="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 font-medium text-xs flex items-center justify-center gap-0.5 transition-colors min-h-[36px] cursor-pointer"
               >
                 <Plus class="w-3 h-3" />
                 <span>{{ preset }}</span>
@@ -135,7 +135,7 @@ const handleConfirm = () => {
 
           <!-- Item Notes Input -->
           <div>
-            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 px-1">Catatan Khusus</div>
+            <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1 px-1">Catatan Khusus</div>
             <input 
               v-model="notes" 
               type="text" 
@@ -150,7 +150,7 @@ const handleConfirm = () => {
               type="button"
               @click="handleConfirm"
               :disabled="!isValidQty"
-              class="w-full h-11 sm:h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+              class="w-full h-11 sm:h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed text-white font-semibold text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
             >
               <span>{{ isEditing ? 'Simpan Perubahan' : 'Tambah ke Keranjang' }}</span>
             </button>
@@ -165,28 +165,28 @@ const handleConfirm = () => {
               :key="n"
               type="button"
               @click="appendNumber(n)"
-              class="h-11 sm:h-13 rounded-2xl bg-white border border-slate-200/90 text-slate-800 font-bold text-xl sm:text-2xl shadow-2xs hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              class="h-11 sm:h-13 rounded-2xl bg-white border border-slate-200/90 text-slate-700 font-medium text-lg sm:text-xl shadow-2xs hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
             >
               {{ n }}
             </button>
             <button 
               type="button"
               @click="appendNumber('.')"
-              class="h-11 sm:h-13 rounded-2xl bg-white border border-slate-200/90 text-slate-800 font-bold text-xl sm:text-2xl shadow-2xs hover:bg-slate-100 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              class="h-11 sm:h-13 rounded-2xl bg-white border border-slate-200/90 text-slate-700 font-medium text-lg sm:text-xl shadow-2xs hover:bg-slate-100 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
             >
               .
             </button>
             <button 
               type="button"
               @click="appendNumber(0)"
-              class="h-11 sm:h-13 rounded-2xl bg-white border border-slate-200/90 text-slate-800 font-bold text-xl sm:text-2xl shadow-2xs hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              class="h-11 sm:h-13 rounded-2xl bg-white border border-slate-200/90 text-slate-700 font-medium text-lg sm:text-xl shadow-2xs hover:bg-indigo-50 hover:border-indigo-300 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
             >
               0
             </button>
             <button 
               type="button"
               @click="backspace"
-              class="h-11 sm:h-13 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 font-bold text-lg shadow-2xs hover:bg-rose-100 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              class="h-11 sm:h-13 rounded-2xl bg-slate-100/90 border border-slate-200/80 text-slate-500 shadow-2xs hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
               title="Hapus"
             >
               <Delete class="w-5 h-5 sm:w-6 sm:h-6" />
@@ -201,7 +201,7 @@ const handleConfirm = () => {
           type="button"
           @click="handleConfirm"
           :disabled="!isValidQty"
-          class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+          class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed text-white font-semibold text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
         >
           <span>{{ isEditing ? 'Simpan Perubahan' : 'Tambah ke Keranjang' }}</span>
         </button>

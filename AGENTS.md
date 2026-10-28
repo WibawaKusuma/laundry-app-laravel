@@ -1,4 +1,4 @@
-﻿# AGENTS.md — Standar Operasional & Panduan Pengembang AI
+# AGENTS.md — Standar Operasional & Panduan Pengembang AI
 ## Proyek: Laundry App (Modern Multi-Tenant SaaS Platform)
 
 Dokumen ini adalah **SOP (Standard Operating Procedure)** wajib bagi setiap AI Agent / Software Engineer yang bekerja pada codebase `C:\Project\laundry-app`. Dokumen ini menjamin arsitektur tetap bersih, modular, aman, dan patuh pada seluruh aturan bisnis laundry dan platform SaaS.
@@ -111,6 +111,19 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
    - Tablet (Landscape): Layar terbagi 2 porsi (Katalog Layanan & Live Cart + Numpad Timbangan).
    - Mobile (< 768px): Katalog 1-kolom dengan tombol Floating Cart yang membuka Bottom-Sheet Drawer.
 3. **Pencegahan Reload**: Seluruh interaksi keranjang dan filter harus reaktif (Inertia + Vue). Jangan pernah memicu full-page browser reload.
+4. **Keserasian Tipografi & Bobot Font (Clean Modern SaaS)**:
+   - **Karakteristik Font Poppins**: Font Poppins memiliki bobot `font-bold` (700) dan `font-black` (900) yang sangat tebal/pekat. DILARANG menggunakan `font-black` untuk teks biasa, tombol, atau subtotal keranjang agar tidak terlihat kaku/bantet.
+   - **Keseimbangan Judul & Harga**: Judul layanan/kartu menggunakan `font-semibold text-slate-800` (600), dan nominal harga menggunakan `font-semibold text-slate-900` (600) agar keduanya seimbang dan tidak jomplang (menghindari judul terlalu hitam pekat sementara harga pudar).
+   - **Harmoni Baris Tombol & Filter**: Baris tombol filter (kategori, durasi, dll.) yang berada pada level hierarki yang sama WAJIB menggunakan bobot font yang seragam (gunakan `font-medium text-xs` / 500).
+   - **Badge & Label Status**: Badge kategori dan durasi menggunakan `font-medium text-[10px]` atau `font-normal text-[11px]` agar tidak beradu tebal dengan judul kartu.
+   - **Tombol Aksi Utama (CTA)**: Tombol aksi utama (seperti *Proses Pembayaran*, *Tambah ke Keranjang*) menggunakan `font-bold text-sm sm:text-base` (700), bukan `font-black`, agar tampilan terlihat modern, proporsional, dan nyaman di mata kasir.
+5. **Standar Kontrol Status Biner & Tombol Aksi (Tabel & Katalog Data)**:
+   - **Pemisahan Kolom Status dan Aksi**: Kolom `STATUS` dan kolom `AKSI` WAJIB dipisahkan. DILARANG menggabungkan tombol toggle status (seperti tombol power `⏻`) ke dalam deretan tombol aksi (edit/hapus) karena memicu ambiguitas status (*state ambiguity*) dan risiko fatal salah pencet (*misclick*) pada layar sentuh tablet kasir.
+   - **Standar Kontrol Status (Toggle Switch)**: Gunakan komponen **Toggle Switch** (saklar modern iOS/Material style) di kolom `STATUS`. Status aktif ditandai saklar berwarna brand (`bg-indigo-600`), sedangkan status nonaktif berwarna abu-abu netral (`bg-slate-200`). Lengkapi dengan label teks pendamping halus (`Aktif` / `Nonaktif`) agar status biner terbaca jelas dalam 1 detik (*visual state clarity*).
+   - **Standar Tombol Aksi Row Data (Tabel)**: Tombol aksi (Edit/Hapus) menggunakan kontainer berbingkai rounded (`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200`). DILARANG menumpuk banyak ikon kecil telanjang tanpa kontainer/padding karena menurunkan keterbacaan dan mempersempit area sentuh (*touch target*).
+6. **Standar Lebar Kontainer Halaman (Container Width & Full-Width Stretching)**:
+   - Pembungkus konten halaman di dalam layout utama (`TenantLayout.vue`) WAJIB menyertakan `w-full`, yaitu `w-full max-w-7xl mx-auto`.
+   - **Alasan Teknis**: Layout `<main>` di `TenantLayout.vue` menggunakan `flex flex-col`. Di dalam CSS Flexbox, elemen anak dengan `mx-auto` (horizontal auto margin) tanpa `w-full` akan kehilangan kemampuan `stretch` default dan menyusut (*width collapse*) mengikuti lebar minimum konten terlebar di dalamnya (*intrinsic content width*). Hal ini menyebabkan halaman dengan tabel sedikit kolom (seperti Paket Layanan) menciut sempit dan tidak serasi dengan halaman yang memiliki banyak kolom (seperti Data Pelanggan). Dengan menambahkan `w-full`, seluruh halaman terbentang penuh 100% secara seragam pada mode tablet dan desktop.
 
 ---
 
@@ -125,3 +138,6 @@ Setiap AI Agent sebelum menganggap sebuah task selesai, wajib memvalidasi hal be
 - [ ] **Branch Scoping Teruji**: Kasir cabang A tidak bisa melihat transaksi cabang B.
 - [ ] **Billing Snapshot Teruji**: Angka tagihan terkunci dengan benar pada nota baru.
 - [ ] **Responsif & Touch Friendly**: Tombol nyaman disentuh pada mode tablet / mobile.
+- [ ] **Tipografi Seimbang & Bersih**: Tidak ada font yang terlalu jomplang, font-black dihindari untuk teks biasa, hierarki judul dan harga seimbang.
+- [ ] **Standar Status & Aksi Teruji**: Kolom status menggunakan Toggle Switch terpisah dari kolom aksi, bebas dari risiko misclick di tablet.
+- [ ] **Lebar Kontainer Seragam**: Seluruh halaman menggunakan `w-full max-w-7xl mx-auto` agar tidak terjadi penyusutan lebar (*width collapse*).

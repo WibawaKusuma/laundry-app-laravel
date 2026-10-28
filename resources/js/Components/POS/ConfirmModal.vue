@@ -59,7 +59,7 @@ defineEmits(['close', 'confirm']);
         </div>
 
         <!-- Title & Description -->
-        <h3 class="text-base font-bold text-slate-800">
+        <h3 class="text-base font-semibold text-slate-800">
           {{ title }}
         </h3>
         <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
@@ -71,14 +71,14 @@ defineEmits(['close', 'confirm']);
           <button
             type="button"
             @click="$emit('close')"
-            class="h-11 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
+            class="h-11 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 active:scale-95 transition-all cursor-pointer"
           >
             {{ cancelText }}
           </button>
           <button
             type="button"
             @click="$emit('confirm')"
-            class="h-11 rounded-xl text-white font-bold text-xs sm:text-sm shadow-md active:scale-95 transition-all cursor-pointer"
+            class="h-11 rounded-xl text-white font-semibold text-xs sm:text-sm shadow-xs active:scale-95 transition-all cursor-pointer"
             :class="type === 'danger' ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-200' : 'bg-amber-600 hover:bg-amber-700 shadow-amber-200'"
           >
             {{ confirmText }}

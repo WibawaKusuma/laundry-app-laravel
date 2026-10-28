@@ -78,37 +78,37 @@ const handleThermalPrint = async () => {
         <div class="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-700/50">
           <CheckCircle2 class="w-8 h-8" />
         </div>
-        <h3 class="text-xl font-black">Pesanan Berhasil Disimpan!</h3>
-        <p class="text-xs text-emerald-100 mt-1 font-medium">Nota transaksi telah terkunci dan tersimpan ke sistem.</p>
+        <h3 class="text-lg sm:text-xl font-bold">Pesanan Berhasil Disimpan!</h3>
+        <p class="text-xs text-emerald-100 mt-1 font-normal">Nota transaksi telah terkunci dan tersimpan ke sistem.</p>
       </div>
 
       <!-- Order Summary Card -->
       <div class="p-5 space-y-3 bg-white">
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
           <div class="flex items-center justify-between">
-            <span class="text-slate-500">No. Nota:</span>
-            <span class="font-extrabold text-slate-800 text-sm">{{ orderData.transaction?.invoice_code }}</span>
+            <span class="text-slate-500 font-medium">No. Nota:</span>
+            <span class="font-semibold text-slate-800 text-sm">{{ orderData.transaction?.invoice_code }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-500">Pelanggan:</span>
-            <span class="font-bold text-slate-800">{{ orderData.customer?.name || orderData.transaction?.customer_name || 'Pelanggan Umum' }}</span>
+            <span class="text-slate-500 font-medium">Pelanggan:</span>
+            <span class="font-semibold text-slate-800">{{ orderData.customer?.name || orderData.transaction?.customer_name || 'Pelanggan Umum' }}</span>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-slate-500">Total Tagihan:</span>
-            <span class="font-black text-indigo-600 text-base">{{ formatCurrency(orderData.transaction?.grand_total) }}</span>
+            <span class="text-slate-500 font-medium">Total Tagihan:</span>
+            <span class="font-bold text-indigo-600 text-base">{{ formatCurrency(orderData.transaction?.grand_total) }}</span>
           </div>
           <div v-if="orderData.transaction?.payment_status === 'lunas'" class="flex items-center justify-between pt-1 border-t border-slate-200">
-            <span class="text-slate-500">Uang Diterima:</span>
-            <span class="font-bold text-slate-700">{{ formatCurrency(orderData.amount_paid) }}</span>
+            <span class="text-slate-500 font-medium">Uang Diterima:</span>
+            <span class="font-semibold text-slate-700">{{ formatCurrency(orderData.amount_paid) }}</span>
           </div>
           <div v-if="orderData.transaction?.payment_status === 'lunas' && orderData.change > 0" class="flex items-center justify-between">
-            <span class="text-slate-500">Kembalian:</span>
-            <span class="font-extrabold text-emerald-600 text-sm">{{ formatCurrency(orderData.change) }}</span>
+            <span class="text-slate-500 font-medium">Kembalian:</span>
+            <span class="font-semibold text-emerald-600 text-sm">{{ formatCurrency(orderData.change) }}</span>
           </div>
           <div class="flex items-center justify-between pt-1">
-            <span class="text-slate-500">Status Pembayaran:</span>
+            <span class="text-slate-500 font-medium">Status Pembayaran:</span>
             <span 
-              class="font-extrabold px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider"
+              class="font-medium px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider"
               :class="orderData.transaction?.payment_status === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
             >
               {{ orderData.transaction?.payment_status === 'lunas' ? 'LUNAS' : 'BELUM LUNAS' }}
@@ -118,17 +118,17 @@ const handleThermalPrint = async () => {
 
         <!-- Phone input fallback for guest customer -->
         <div v-if="showPhonePrompt" class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
-          <label class="text-[11px] font-bold text-emerald-900 block">Kirim Nota ke Nomor WhatsApp Pelanggan:</label>
+          <label class="text-[11px] font-medium text-emerald-900 block">Kirim Nota ke Nomor WhatsApp Pelanggan:</label>
           <div class="flex items-center gap-2">
             <input 
               v-model="customPhone" 
               type="tel" 
               placeholder="08xxxxxxxxxx" 
-              class="flex-1 px-3 py-2 bg-white rounded-xl border border-emerald-300 text-xs font-semibold focus:outline-hidden"
+              class="flex-1 px-3 py-2 bg-white rounded-xl border border-emerald-300 text-xs font-medium focus:outline-hidden"
             />
             <button 
               @click="sendCustomWhatsApp"
-              class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs shadow-xs"
+              class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs shadow-xs cursor-pointer"
             >
               Kirim
             </button>
@@ -140,9 +140,9 @@ const handleThermalPrint = async () => {
           <!-- WhatsApp Button -->
           <button
             @click="openWhatsApp"
-            class="w-full h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all active:scale-98"
+            class="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-xs shadow-emerald-200 flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer"
           >
-            <MessageCircle class="w-5 h-5" />
+            <MessageCircle class="w-4 h-4 sm:w-5 sm:h-5" />
             <span>Kirim Nota WhatsApp</span>
           </button>
 
@@ -150,11 +150,11 @@ const handleThermalPrint = async () => {
           <button
             @click="handleThermalPrint"
             :disabled="isPrinting"
-            class="w-full h-12 rounded-2xl bg-slate-800 hover:bg-slate-900 disabled:bg-slate-400 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-98"
+            class="w-full h-11 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:bg-slate-100 disabled:text-slate-400 text-white font-semibold text-sm shadow-xs flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer"
           >
-            <Loader2 v-if="isPrinting" class="w-5 h-5 animate-spin" />
+            <Loader2 v-if="isPrinting" class="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
             <template v-else>
-              <Printer class="w-5 h-5" />
+              <Printer class="w-4 h-4 sm:w-5 sm:h-5" />
               <span>{{ isConnected ? `Cetak ke ${printerName}` : 'Cetak Struk Thermal' }}</span>
               <Bluetooth v-if="isConnected" class="w-4 h-4 text-sky-400" />
             </template>
@@ -163,7 +163,7 @@ const handleThermalPrint = async () => {
           <!-- Done / Next Order Button -->
           <button
             @click="$emit('close')"
-            class="w-full h-11 rounded-2xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            class="w-full h-11 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <span>Transaksi Baru</span>
             <ArrowRight class="w-4 h-4" />
