@@ -106,51 +106,54 @@ class TenantMasterDataSeeder extends Seeder
         }
 
         // 6. Master Pelanggan (m_pelanggan -> customers)
-        $oldCustomers = $this->parseTableData($sql, 'm_pelanggan');
+        // Hanya import customer legacy jika tenant adalah 'islaundry' (mencegah kontaminasi data ke brand baru)
+        if (tenant('id') === 'islaundry' || !tenant()) {
+            $oldCustomers = $this->parseTableData($sql, 'm_pelanggan');
 
-        foreach ($oldCustomers['rows'] as $c) {
-            $id = (int)$c['id'];
-            $name = trim($c['nama']);
-            $rawPhone = trim($c['no_hp'] ?? '');
-            $phone = $rawPhone;
-            if (!empty($rawPhone) && str_starts_with($rawPhone, '8')) {
-                $phone = '0' . $rawPhone;
-            }
-            $address = !empty($c['alamat']) ? trim($c['alamat']) : null;
-            $type = !empty($c['jenis_pelanggan']) ? strtolower(trim($c['jenis_pelanggan'])) : 'umum';
-            $points = (int)($c['poin_member'] ?? 0);
-            $active = (bool)($c['aktif'] ?? 1);
+            foreach ($oldCustomers['rows'] as $c) {
+                $id = (int)$c['id'];
+                $name = trim($c['nama']);
+                $rawPhone = trim($c['no_hp'] ?? '');
+                $phone = $rawPhone;
+                if (!empty($rawPhone) && str_starts_with($rawPhone, '8')) {
+                    $phone = '0' . $rawPhone;
+                }
+                $address = !empty($c['alamat']) ? trim($c['alamat']) : null;
+                $type = !empty($c['jenis_pelanggan']) ? strtolower(trim($c['jenis_pelanggan'])) : 'umum';
+                $points = (int)($c['poin_member'] ?? 0);
+                $active = (bool)($c['aktif'] ?? 1);
 
-            DB::table('customers')->updateOrInsert(
-                ['id' => $id],
-                [
-                    'branch_id' => $branchId,
-                    'name' => $name,
-                    'phone' => $phone ?: '0',
-                    'address' => $address,
-                    'customer_type' => $type,
-                    'member_points' => $points,
-                    'is_active' => $active,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]
-            );
-
-            // Audit saldo awal poin member jika ada poin
-            if ($points > 0) {
-                $existingSum = (int) DB::table('point_ledger')->where('customer_id', $id)->sum('delta');
-                if ($existingSum !== $points) {
-                    $diff = $points - $existingSum;
-                    DB::table('point_ledger')->insert([
-                        'customer_id' => $id,
-                        'transaction_id' => null,
-                        'type' => 'saldo_awal',
-                        'delta' => $diff,
-                        'balance_after' => $points,
-                        'description' => 'Saldo awal migrasi master sistem lama',
-                        'created_by' => null,
+                DB::table('customers')->updateOrInsert(
+                    ['id' => $id],
+                    [
+                        'branch_id' => $branchId,
+                        'name' => $name,
+                        'phone' => $phone ?: '0',
+                        'address' => $address,
+                        'customer_type' => $type,
+                        'member_points' => $points,
+                        'is_active' => $active,
                         'created_at' => now(),
-                    ]);
+                        'updated_at' => now(),
+                    ]
+                );
+
+                // Audit saldo awal poin member jika ada poin
+                if ($points > 0) {
+                    $existingSum = (int) DB::table('point_ledger')->where('customer_id', $id)->sum('delta');
+                    if ($existingSum !== $points) {
+                        $diff = $points - $existingSum;
+                        DB::table('point_ledger')->insert([
+                            'customer_id' => $id,
+                            'transaction_id' => null,
+                            'type' => 'saldo_awal',
+                            'delta' => $diff,
+                            'balance_after' => $points,
+                            'description' => 'Saldo awal migrasi master sistem lama',
+                            'created_by' => null,
+                            'created_at' => now(),
+                        ]);
+                    }
                 }
             }
         }

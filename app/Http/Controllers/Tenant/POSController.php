@@ -6,6 +6,7 @@ use App\Actions\Tenant\CancelTransactionAction;
 use App\Actions\Tenant\CreateTransactionAction;
 use App\Actions\Tenant\ProcessPaymentAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\StoreTransactionRequest;
 use App\Services\BenefitCalculatorService;
 use App\Services\ReceiptBuilderService;
 use Illuminate\Http\JsonResponse;
@@ -51,30 +52,11 @@ class POSController extends Controller
     }
 
     public function store(
-        Request $request,
+        StoreTransactionRequest $request,
         CreateTransactionAction $action,
         ReceiptBuilderService $receiptBuilder
     ): JsonResponse|RedirectResponse {
-        $validated = $request->validate([
-            'branch_id' => 'nullable|integer',
-            'customer_id' => 'nullable|integer',
-            'customer_name' => 'nullable|string',
-            'customer_phone' => 'nullable|string',
-            'items' => 'required|array|min:1',
-            'items.*.package_id' => 'required|integer',
-            'items.*.qty' => 'required|numeric|min:0.01',
-            'items.*.piece_count' => 'nullable|integer|min:0',
-            'items.*.notes' => 'nullable|string',
-            'use_reward' => 'nullable|boolean',
-            'perfume_name' => 'nullable|string|max:50',
-            'payment_method_id' => 'nullable|integer',
-            'payment_status' => 'required|in:lunas,dp,belum_lunas',
-            'amount_paid' => 'nullable|numeric|min:0',
-            'estimated_days' => 'nullable|integer|min:1',
-        ]);
-
-        $cashierId = $request->user()?->id;
-        $result = $action->execute($validated, $cashierId);
+        $result = $action->execute($request->validated(), $request->user());
 
         $configs = DB::table('configs')->pluck('value', 'key')->toArray();
         $waUrl = $receiptBuilder->buildWhatsAppUrl($result['transaction'], $result['details'], $configs);

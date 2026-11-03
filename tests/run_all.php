@@ -3,6 +3,7 @@
 $files = [
     'tests/Regression/test_step3_services.php' => 'Step 3: Core Business Services',
     'tests/Regression/test_step4_actions.php' => 'Step 4: POS Actions & Calculators',
+    'tests/Regression/test_step4b_pos_perfection.php' => 'Step 4b: POS Architecture & Security Validation',
     'tests/Regression/test_step7_orders.php' => 'Step 7: Order Workflow & WhatsApp',
     'tests/Regression/test_step8_rbac_branches.php' => 'Step 8: Multi-Branch & RBAC',
     'tests/Regression/test_step9_expenses_shifts_reports.php' => 'Step 9: Expenses, Shifts & Reports',

@@ -14,9 +14,19 @@ class CreateTransactionAction
         protected PointLedgerService $pointLedger
     ) {}
 
-    public function execute(array $data, ?int $cashierId = null): array
+    public function execute(array $data, mixed $cashierOrUser = null): array
     {
-        $branchId = (int) ($data['branch_id'] ?? 1);
+        $cashierId = is_object($cashierOrUser) ? ($cashierOrUser->id ?? null) : (is_numeric($cashierOrUser) ? (int) $cashierOrUser : null);
+        $currentUser = is_object($cashierOrUser) ? $cashierOrUser : ($cashierId ? DB::table('users')->where('id', $cashierId)->first() : null);
+
+        // Security: Branch Scoping Guard (OWASP BOLA Protection)
+        // If logged-in user is a cashier/admin_cabang with an assigned branch, enforce their branch strictly.
+        // Only owners (who oversee all branches) are allowed to specify/switch branch_id.
+        if ($currentUser && !empty($currentUser->branch_id) && ($currentUser->role ?? '') !== 'owner') {
+            $branchId = (int) $currentUser->branch_id;
+        } else {
+            $branchId = (int) ($data['branch_id'] ?? $currentUser?->branch_id ?? 1);
+        }
         $itemsInput = $data['items'] ?? [];
         if (empty($itemsInput)) {
             throw new DomainException('Keranjang belanja tidak boleh kosong!');
@@ -41,6 +51,48 @@ class CreateTransactionAction
                     'updated_at' => now(),
                 ]);
                 $customer = DB::table('customers')->where('id', $newId)->first();
+            }
+        } elseif (!empty($data['customer_name']) && trim($data['customer_name']) !== 'Pelanggan Umum') {
+            $name = trim($data['customer_name']);
+            $customer = DB::table('customers')->where('name', $name)->where('branch_id', $branchId)->first();
+            if (!$customer) {
+                $newId = DB::table('customers')->insertGetId([
+                    'branch_id' => $branchId,
+                    'name' => $name,
+                    'phone' => '-',
+                    'customer_type' => 'umum',
+                    'member_points' => 0,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $customer = DB::table('customers')->where('id', $newId)->first();
+            }
+        }
+
+        // Fallback to default generic walk-in customer for the branch
+        if (!$customer) {
+            $customer = DB::table('customers')
+                ->where('branch_id', $branchId)
+                ->where('name', 'Pelanggan Umum')
+                ->first();
+
+            if (!$customer) {
+                $customer = DB::table('customers')->where('name', 'Pelanggan Umum')->first();
+            }
+
+            if (!$customer) {
+                $defaultId = DB::table('customers')->insertGetId([
+                    'branch_id' => $branchId,
+                    'name' => 'Pelanggan Umum',
+                    'phone' => '-',
+                    'customer_type' => 'umum',
+                    'member_points' => 0,
+                    'is_active' => true,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $customer = DB::table('customers')->where('id', $defaultId)->first();
             }
         }
 
@@ -206,18 +258,47 @@ class CreateTransactionAction
                 'updated_at' => $entryDate,
             ]);
 
-            // Insert Transaction Details with individual piece counts
+            // Insert Transaction Details with individual piece counts and allocated discount snapshot
+            $allocationsByPkg = [];
+            foreach ($benefitResult['item_allocations'] ?? [] as $alloc) {
+                $pkgId = (int) ($alloc['package_id'] ?? 0);
+                if ($pkgId > 0) {
+                    if (!isset($allocationsByPkg[$pkgId])) {
+                        $allocationsByPkg[$pkgId] = ['free_qty' => 0.0, 'discount' => 0.0];
+                    }
+                    $allocationsByPkg[$pkgId]['free_qty'] += (float) ($alloc['free_qty'] ?? 0);
+                    $allocationsByPkg[$pkgId]['discount'] += (float) ($alloc['discount'] ?? 0);
+                }
+            }
+
             foreach ($enrichedItems as $item) {
+                $pkgId = (int) $item['package_id'];
+                $itemFreeQty = 0.0;
+                $itemDiscount = 0.0;
+
+                if (isset($allocationsByPkg[$pkgId]) && $allocationsByPkg[$pkgId]['free_qty'] > 0) {
+                    $availFree = $allocationsByPkg[$pkgId]['free_qty'];
+                    $takeFree = min($availFree, (float) $item['qty']);
+                    $itemFreeQty = round($takeFree, 2);
+                    $itemDiscount = round($takeFree * (float) $item['price'], 2);
+
+                    $allocationsByPkg[$pkgId]['free_qty'] -= $takeFree;
+                    $allocationsByPkg[$pkgId]['discount'] -= $itemDiscount;
+                }
+
+                $qtyCharged = max(0, (float) $item['qty'] - $itemFreeQty);
+                $grossSubtotal = round((float) $item['qty'] * (float) $item['price'], 2);
+
                 DB::table('transaction_details')->insert([
                     'transaction_id' => $trxId,
                     'package_id' => $item['package_id'],
                     'qty' => $item['qty'],
                     'qty_actual' => $item['qty'],
-                    'qty_free' => 0,
-                    'qty_charged' => $item['qty'],
+                    'qty_free' => $itemFreeQty,
+                    'qty_charged' => $qtyCharged,
                     'price' => $item['price'],
-                    'discount_amount' => 0,
-                    'subtotal' => $item['qty'] * $item['price'],
+                    'discount_amount' => $itemDiscount,
+                    'subtotal' => $grossSubtotal,
                     'piece_count' => $item['piece_count'],
                     'customer_notes' => $item['customer_notes'],
                     'is_cancelled' => false,
