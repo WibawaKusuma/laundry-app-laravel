@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue';
-import { X, Search, UserPlus, UserCheck, Phone, Check } from '@lucide/vue';
+import { ref, computed, watch } from 'vue';
+import { X, Search, UserPlus, UserCheck, Phone, Check, Loader2 } from '@lucide/vue';
 
 const props = defineProps({
   show: Boolean,
@@ -18,6 +18,9 @@ const emit = defineEmits(['close', 'select']);
 
 const searchQuery = ref('');
 const isCreatingNew = ref(false);
+const isSearching = ref(false);
+const serverResults = ref(null);
+let searchDebounce = null;
 
 const newCustomer = ref({
   name: '',
@@ -26,7 +29,10 @@ const newCustomer = ref({
   customer_type: 'umum',
 });
 
-const filteredCustomers = computed(() => {
+const displayCustomers = computed(() => {
+  if (serverResults.value !== null) {
+    return serverResults.value;
+  }
   const q = searchQuery.value.toLowerCase().trim();
   if (!q) return props.customers;
   return props.customers.filter(c => 
@@ -35,11 +41,39 @@ const filteredCustomers = computed(() => {
   );
 });
 
+watch(searchQuery, (newVal) => {
+  clearTimeout(searchDebounce);
+  const q = newVal.trim();
+  if (!q) {
+    serverResults.value = null;
+    isSearching.value = false;
+    return;
+  }
+
+  // Debounce 250ms to query live database via backend
+  searchDebounce = setTimeout(async () => {
+    isSearching.value = true;
+    try {
+      const res = await fetch(`/pos/customers/search?q=${encodeURIComponent(q)}`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      if (res.ok) {
+        serverResults.value = await res.json();
+      }
+    } catch (e) {
+      console.error('Failed to search customers:', e);
+    } finally {
+      isSearching.value = false;
+    }
+  }, 250);
+});
+
 const handleSelect = (cust) => {
   emit('select', cust);
   emit('close');
   isCreatingNew.value = false;
   searchQuery.value = '';
+  serverResults.value = null;
 };
 
 const handleSelectGuest = () => {
@@ -147,19 +181,20 @@ const handleCreateAndSelect = () => {
             v-model="searchQuery"
             type="text" 
             placeholder="Cari nama atau no. telepon member..." 
-            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium focus:outline-hidden focus:border-indigo-500"
+            class="w-full pl-10 pr-10 py-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium focus:outline-hidden focus:border-indigo-500"
           />
+          <Loader2 v-if="isSearching" class="w-4 h-4 animate-spin text-indigo-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
         </div>
       </div>
 
       <!-- Customer List -->
       <div class="p-4 space-y-2 overflow-y-auto flex-1">
-        <div v-if="filteredCustomers.length === 0" class="py-8 text-center text-slate-400">
+        <div v-if="displayCustomers.length === 0" class="py-8 text-center text-slate-400">
           <p class="text-xs font-medium">Tidak ada pelanggan ditemukan</p>
         </div>
 
         <div
-          v-for="c in filteredCustomers"
+          v-for="c in displayCustomers"
           :key="c.id"
           @click="handleSelect(c)"
           class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 transition-all cursor-pointer flex items-center justify-between min-h-[56px]"

@@ -28,7 +28,7 @@ class POSController extends Controller
             ->select('packages.*', 'categories.name as category_name', 'units.name as unit_name')
             ->orderBy('packages.id')
             ->get();
-        $customers = DB::table('customers')->where('is_active', true)->orderBy('name')->limit(30)->get();
+        $customers = DB::table('customers')->where('is_active', true)->orderBy('name')->get();
         $paymentMethods = DB::table('payment_methods')->where('is_active', true)->get();
 
         return Inertia::render('POS/Index', [
@@ -37,6 +37,21 @@ class POSController extends Controller
             'customers' => $customers,
             'payment_methods' => $paymentMethods,
         ]);
+    }
+
+    public function searchCustomers(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->input('q', ''));
+        $query = DB::table('customers')->where('is_active', true);
+
+        if (!empty($q)) {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('name', 'ILIKE', "%{$q}%")
+                    ->orWhere('phone', 'LIKE', "%{$q}%");
+            });
+        }
+
+        return response()->json($query->orderBy('name')->limit(50)->get());
     }
 
     public function calculate(Request $request, BenefitCalculatorService $calculator): JsonResponse

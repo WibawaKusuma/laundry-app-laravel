@@ -37,6 +37,7 @@ Route::middleware([
     // POS Routes (Protected by module:pos)
     Route::middleware(['module:pos'])->group(function () {
         Route::get('/pos', [POSController::class, 'index'])->name('pos.index');
+        Route::get('/pos/customers/search', [POSController::class, 'searchCustomers'])->name('pos.customers.search');
         Route::post('/pos/calculate', [POSController::class, 'calculate'])
             ->name('pos.calculate')
             ->middleware('throttle:pos-calculate');

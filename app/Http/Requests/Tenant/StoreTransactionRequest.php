@@ -48,3 +48,4 @@ class StoreTransactionRequest extends FormRequest
         ];
     }
 }
+
