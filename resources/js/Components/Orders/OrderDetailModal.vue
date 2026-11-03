@@ -67,7 +67,7 @@ const formatDate = (dateStr) => {
       <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="font-extrabold text-slate-900 text-lg font-mono">{{ order.invoice_code }}</h3>
+            <h3 class="font-semibold text-slate-800 text-base sm:text-lg font-mono tracking-tight">{{ order.invoice_code }}</h3>
             <OrderStatusBadge :status="order.status" size="sm" />
           </div>
           <p class="text-xs text-slate-500 mt-0.5">{{ order.branch_name }}</p>
@@ -88,8 +88,8 @@ const formatDate = (dateStr) => {
               </div>
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-slate-900 text-sm">{{ order.customer_name || 'Pelanggan Umum' }}</span>
-                  <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-sm bg-slate-200 text-slate-700">
+                  <span class="font-semibold text-slate-800 text-sm">{{ order.customer_name || 'Pelanggan Umum' }}</span>
+                  <span class="text-[10px] uppercase font-medium px-1.5 py-0.5 rounded-sm bg-slate-200 text-slate-700">
                     {{ order.customer_type || 'umum' }}
                   </span>
                 </div>
@@ -99,7 +99,7 @@ const formatDate = (dateStr) => {
                 </div>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-bold" :class="isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold" :class="isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
               {{ isPaid ? 'LUNAS' : (Number(order.remaining_balance) < Number(order.grand_total) ? 'SEBAGIAN (DP)' : 'BELUM LUNAS') }}
             </span>
           </div>
@@ -119,14 +119,14 @@ const formatDate = (dateStr) => {
             <div class="flex items-center gap-1.5 text-xs">
               <MapPin class="w-3.5 h-3.5 text-amber-600" />
               <div v-if="!isEditingRack" class="flex items-center gap-1">
-                <span class="font-bold text-slate-800">{{ order.rack_location || 'Belum di rak' }}</span>
+                <span class="font-semibold text-slate-800">{{ order.rack_location || 'Belum di rak' }}</span>
                 <button @click="isEditingRack = true; newRackLocation = order.rack_location || '';" class="text-indigo-600 hover:underline text-[11px] font-semibold ml-1 cursor-pointer">
                   Ubah
                 </button>
               </div>
               <div v-else class="flex items-center gap-1">
                 <input v-model="newRackLocation" placeholder="Rak A-1..." class="px-2 py-0.5 text-xs rounded-md border border-slate-300 w-24" />
-                <button @click="handleSaveRack" class="px-2 py-0.5 bg-indigo-600 text-white rounded-md text-xs font-bold cursor-pointer">Simpan</button>
+                <button @click="handleSaveRack" class="px-2 py-0.5 bg-indigo-600 text-white rounded-md text-xs font-semibold cursor-pointer">Simpan</button>
                 <button @click="isEditingRack = false" class="text-slate-400 text-xs cursor-pointer">Batal</button>
               </div>
             </div>
@@ -135,7 +135,7 @@ const formatDate = (dateStr) => {
 
         <!-- Workflow Stepper Progression -->
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Progres Pengerjaan</h4>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Progres Pengerjaan</h4>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
             <button 
               v-for="step in steps" 
@@ -145,7 +145,7 @@ const formatDate = (dateStr) => {
               class="p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center min-h-[54px] cursor-pointer"
               :class="[
                 order.status === step.key 
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-md font-bold' 
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm font-semibold' 
                   : canChangeTo(step.key)
                     ? 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 font-medium'
                     : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
@@ -162,15 +162,15 @@ const formatDate = (dateStr) => {
 
         <!-- Tab Navigation: Layanan, Pembayaran, Timeline -->
         <div class="flex items-center gap-1 border-b border-slate-200 pb-1">
-          <button @click="activeTab = 'items'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer" :class="activeTab === 'items' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-100'">
+          <button @click="activeTab = 'items'" class="px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer" :class="activeTab === 'items' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-500 hover:bg-slate-100 font-medium'">
             <ListFilter class="w-3.5 h-3.5" />
             <span>Rincian Layanan</span>
           </button>
-          <button @click="activeTab = 'payments'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer" :class="activeTab === 'payments' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-100'">
+          <button @click="activeTab = 'payments'" class="px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer" :class="activeTab === 'payments' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-500 hover:bg-slate-100 font-medium'">
             <CreditCard class="w-3.5 h-3.5" />
             <span>Riwayat Bayar ({{ (order.payments || []).length }})</span>
           </button>
-          <button @click="activeTab = 'timeline'" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer" :class="activeTab === 'timeline' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-100'">
+          <button @click="activeTab = 'timeline'" class="px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer" :class="activeTab === 'timeline' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-500 hover:bg-slate-100 font-medium'">
             <History class="w-3.5 h-3.5" />
             <span>Log Operator ({{ (order.status_logs || []).length }})</span>
           </button>
@@ -182,14 +182,14 @@ const formatDate = (dateStr) => {
             <div v-for="(item, idx) in order.items || []" :key="idx" class="p-3 flex items-center justify-between text-xs">
               <div>
                 <div class="flex items-center gap-1.5">
-                  <span class="font-bold text-slate-800">{{ item.qty }} {{ item.unit_name }} - {{ item.package_name }}</span>
-                  <span v-if="item.piece_count > 0" class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  <span class="font-semibold text-slate-800">{{ item.qty }} {{ item.unit_name }} - {{ item.package_name }}</span>
+                  <span v-if="item.piece_count > 0" class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
                     {{ item.piece_count }} pcs
                   </span>
                 </div>
                 <p v-if="item.customer_notes" class="text-slate-400 italic text-[11px] mt-0.5">Catatan: {{ item.customer_notes }}</p>
               </div>
-              <span class="font-bold text-slate-900">Rp {{ Number(item.subtotal).toLocaleString('id-ID') }}</span>
+              <span class="font-semibold text-slate-900">Rp {{ Number(item.subtotal).toLocaleString('id-ID') }}</span>
             </div>
           </div>
 
@@ -203,7 +203,7 @@ const formatDate = (dateStr) => {
               <span>Diskon Promo / Reward</span>
               <span>- Rp {{ Number(order.discount_total).toLocaleString('id-ID') }}</span>
             </div>
-            <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1 border-t border-slate-200">
+            <div class="flex justify-between text-base font-semibold text-slate-900 pt-1 border-t border-slate-200">
               <span>Total Tagihan</span>
               <span>Rp {{ Number(order.grand_total || 0).toLocaleString('id-ID') }}</span>
             </div>

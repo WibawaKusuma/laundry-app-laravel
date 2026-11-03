@@ -79,11 +79,11 @@ const current = computed(() => {
 const sizeClasses = computed(() => {
   switch (props.size) {
     case 'sm':
-      return 'text-[11px] px-2 py-0.5 gap-1';
+      return 'text-[11px] px-2 py-0.5 gap-1 font-medium';
     case 'lg':
-      return 'text-sm px-3.5 py-1.5 gap-2 font-bold';
+      return 'text-sm px-3.5 py-1.5 gap-2 font-semibold';
     default:
-      return 'text-xs px-2.5 py-1 gap-1.5 font-semibold';
+      return 'text-xs px-2.5 py-1 gap-1.5 font-medium';
   }
 });
 
