@@ -14,7 +14,7 @@ class TenantDatabaseSeeder extends Seeder
         $branch = DB::table('branches')->where('slug', 'darmasaba')->first();
         if (!$branch) {
             $branchId = DB::table('branches')->insertGetId([
-                'name' => 'Cabang Darmasaba',
+                'name' => 'Darmasaba',
                 'slug' => 'darmasaba',
                 'phone' => '0859-2557-7677',
                 'address' => 'Jln. Antasura Darmasaba, Badung, Bali',
@@ -64,7 +64,7 @@ class TenantDatabaseSeeder extends Seeder
         $defaultUsers = [
             [
                 'branch_id' => null,
-                'name' => 'Owner IS Laundry',
+                'name' => 'Owner Agus',
                 'username' => 'owner',
                 'password' => Hash::make('owner123'),
                 'role' => 'owner',

@@ -10,12 +10,14 @@ import ToastNotification from '@/Components/Common/ToastNotification.vue';
 import TenantLogo from '@/Components/Icons/TenantLogo.vue';
 import UserMenuPopover from '@/Components/Common/UserMenuPopover.vue';
 
+import { useSidebar } from '@/composables/useSidebar';
+
 const page = usePage();
-const mobileOpen = ref(false);
-const isCollapsed = ref(page.url.startsWith('/pos'));
+const { isCollapsed, mobileOpen, toggleCollapsed, setCollapsed, openMobile, closeMobile } = useSidebar();
 
 const tenant = computed(() => page.props.tenant || { brand_name: 'Smart Laundry', package_plan: 'starter' });
 const branch = computed(() => page.props.active_branch || { name: 'Cabang Utama' });
+const cleanBranchName = (name) => (name || '').replace(/^(cabang|outlet)\s+/i, '').trim() || 'Utama';
 const availableBranches = computed(() => page.props.available_branches || []);
 const user = computed(() => page.props.auth?.user || { name: 'Kasir', role: 'kasir' });
 const can = computed(() => page.props.auth?.can || {});
@@ -65,7 +67,7 @@ const handleLogout = () => {
     <!-- Mobile Backdrop -->
     <div 
       v-if="mobileOpen" 
-      @click="mobileOpen = false" 
+      @click="closeMobile" 
       class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"
     ></div>
 
@@ -74,51 +76,55 @@ const handleLogout = () => {
       class="fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-300 shadow-sm"
       :class="[
         mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
-        isCollapsed ? 'lg:w-20' : 'lg:w-64',
-        'w-72'
+        isCollapsed ? 'lg:w-16' : 'lg:w-56',
+        'w-64'
       ]"
     >
       <!-- Brand & Collapse Header -->
       <div 
-        class="border-b border-slate-100 transition-all duration-300"
-        :class="isCollapsed ? 'py-3.5 px-2 flex flex-col items-center justify-center gap-2' : 'h-16 flex items-center justify-between px-4'"
+        class="border-b border-slate-100 transition-all duration-300 shrink-0"
+        :class="isCollapsed ? 'py-3.5 px-2 flex flex-col items-center justify-center gap-2' : 'h-16 flex items-center justify-between px-3.5'"
       >
         <template v-if="!isCollapsed">
-          <div class="flex items-center gap-3 min-w-0">
-            <TenantLogo class-name="w-10 h-10" />
+          <div class="flex items-center gap-2.5 min-w-0 flex-1 pr-1">
+            <TenantLogo class-name="w-8.5 h-8.5 rounded-xl bg-slate-50 p-0.5 border border-slate-100/80 shadow-2xs shrink-0" />
             <div class="min-w-0 flex-1 truncate">
-              <div class="font-black text-slate-900 tracking-tight text-base truncate leading-tight">
+              <div class="font-semibold text-slate-800 tracking-tight text-sm truncate leading-tight">
                 {{ tenant.brand_name }}
               </div>
-              <div class="text-[11px] text-slate-400 font-medium truncate mt-0.5">
-                Laundry Management
+              <div class="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 mt-0.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                <span class="truncate">{{ cleanBranchName(branch.name) }}</span>
               </div>
             </div>
           </div>
 
           <!-- Toggle Collapse Button (Desktop) -->
           <button 
-            @click="isCollapsed = true" 
-            class="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-1"
+            @click="setCollapsed(true)" 
+            class="hidden lg:flex w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 items-center justify-center transition-colors cursor-pointer shrink-0"
             title="Ciutkan Sidebar"
           >
             <ChevronLeft class="w-4 h-4" />
           </button>
           <!-- Close Drawer Button (Mobile) -->
-          <button @click="mobileOpen = false" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700">
+          <button 
+            @click="closeMobile" 
+            class="lg:hidden w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          >
             <X class="w-5 h-5" />
           </button>
         </template>
 
         <!-- Collapsed Header (Symmetric Vertical Stack) -->
         <template v-else>
-          <TenantLogo class-name="w-10 h-10" />
+          <TenantLogo class-name="w-8.5 h-8.5 rounded-xl bg-slate-50 p-0.5 border border-slate-100/80 shadow-2xs shrink-0" />
           <button 
-            @click="isCollapsed = false" 
-            class="w-8 h-6 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors cursor-pointer"
+            @click="setCollapsed(false)" 
+            class="w-7 h-5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-colors cursor-pointer"
             title="Perluas Sidebar"
           >
-            <ChevronRight class="w-4 h-4" />
+            <ChevronRight class="w-3.5 h-3.5" />
           </button>
         </template>
       </div>
@@ -139,8 +145,8 @@ const handleLogout = () => {
               v-for="item in section.items" 
               :key="item.name" 
               :href="item.href"
-              @click="mobileOpen = false"
-              class="relative rounded-xl font-normal text-xs transition-all flex items-center"
+              @click="closeMobile"
+              class="relative rounded-xl font-normal text-xs transition-all flex items-center group"
               :class="[
                 isCollapsed ? 'w-11 h-11 mx-auto justify-center' : 'px-3 py-2.5 gap-3 min-h-[44px]',
                 item.current ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -149,6 +155,15 @@ const handleLogout = () => {
             >
               <component :is="item.icon" class="w-5 h-5 shrink-0" :class="item.current ? 'text-white' : 'text-slate-400 group-hover:text-slate-600'" />
               <span v-if="!isCollapsed" class="truncate">{{ item.name }}</span>
+
+              <!-- Floating Tooltip on Hover when Collapsed (Desktop) -->
+              <div 
+                v-if="isCollapsed" 
+                class="hidden lg:group-hover:flex absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-[11px] font-medium rounded-lg whitespace-nowrap shadow-lg z-50 pointer-events-none items-center gap-1.5 animate-in fade-in duration-100"
+              >
+                <span>{{ item.name }}</span>
+                <span v-if="item.current" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              </div>
             </Link>
           </div>
         </div>
@@ -172,19 +187,19 @@ const handleLogout = () => {
     <div 
       class="flex-1 flex flex-col min-w-0 transition-all duration-300"
       :class="[
-        isCollapsed ? 'lg:pl-20' : 'lg:pl-64',
+        isCollapsed ? 'lg:pl-16' : 'lg:pl-56',
         page.url.startsWith('/pos') ? 'lg:h-screen lg:overflow-hidden' : ''
       ]"
     >
       <!-- Mobile Top Bar Header -->
       <header class="lg:hidden h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0">
         <div class="flex items-center gap-3">
-          <button @click="mobileOpen = true" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">
+          <button @click="openMobile" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer">
             <Menu class="w-6 h-6" />
           </button>
           <span class="font-black text-slate-900 text-sm truncate">{{ tenant.brand_name }}</span>
         </div>
-        <div class="text-xs font-bold text-slate-500">{{ branch.name }}</div>
+        <div class="text-xs font-bold text-slate-500">{{ cleanBranchName(branch.name) }}</div>
       </header>
 
       <!-- Floating Toast Notifications -->

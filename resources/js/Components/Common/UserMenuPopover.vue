@@ -36,6 +36,8 @@ const props = defineProps({
 
 const emit = defineEmits(['logout']);
 
+const cleanBranchName = (name) => (name || '').replace(/^(cabang|outlet)\s+/i, '').trim() || 'Utama';
+
 const isOpen = ref(false);
 const showPasswordModal = ref(false);
 const popoverRef = ref(null);
@@ -86,7 +88,7 @@ onUnmounted(() => {
         class="bg-white rounded-3xl p-4 shadow-[0_20px_50px_rgba(15,23,42,0.18)] border border-slate-200/90 text-slate-800 z-[999] animate-in fade-in zoom-in-95 duration-150"
         :class="[
           isCollapsed 
-            ? 'fixed left-20 bottom-4 w-76 ml-2' 
+            ? 'fixed left-16 bottom-4 w-76 ml-2' 
             : 'absolute bottom-full left-0 right-0 mb-2'
         ]"
       >
@@ -125,7 +127,7 @@ onUnmounted(() => {
             >
               <div class="flex items-center gap-2 min-w-0">
                 <Store class="w-4 h-4 shrink-0" :class="b.id === branch.id ? 'text-indigo-600' : 'text-slate-400'" />
-                <span class="truncate">{{ b.name }}</span>
+                <span class="truncate">{{ cleanBranchName(b.name) }}</span>
               </div>
               <Check v-if="b.id === branch.id" class="w-4 h-4 text-indigo-600 shrink-0 ml-1.5" />
             </button>
@@ -134,7 +136,7 @@ onUnmounted(() => {
           <!-- Static Branch Card for Cashier or Single Branch -->
           <div v-else class="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5">
             <Store class="w-4 h-4 text-slate-400 shrink-0" />
-            <span class="text-xs font-normal text-slate-800 truncate">{{ branch.name }}</span>
+            <span class="text-xs font-normal text-slate-800 truncate">{{ cleanBranchName(branch.name) }}</span>
           </div>
         </div>
 
@@ -182,7 +184,7 @@ onUnmounted(() => {
         <div class="text-[11px] text-slate-500 font-normal truncate mt-0.5 flex items-center gap-1.5">
           <span class="font-bold text-indigo-600 uppercase text-[10px] tracking-wider">{{ user.role }}</span>
           <span class="text-slate-300">•</span>
-          <span class="truncate text-slate-700">{{ branch.name }}</span>
+          <span class="truncate text-slate-700">{{ cleanBranchName(branch.name) }}</span>
         </div>
       </div>
       <div 
@@ -199,7 +201,7 @@ onUnmounted(() => {
         type="button"
         @click.stop="toggleOpen"
         class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 flex items-center justify-center transition-all cursor-pointer border border-slate-200/80 active:scale-95 shadow-2xs group"
-        :title="`${user.name} (${user.role}) • ${branch.name} (Klik untuk opsi akun)`"
+        :title="`${user.name} (${user.role}) • ${cleanBranchName(branch.name)} (Klik untuk opsi akun)`"
       >
         <User class="w-5 h-5 group-hover:scale-105 transition-transform" />
       </button>
