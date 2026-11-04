@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles, Coins, Flower2 } from '@lucide/vue';
+import PaymentCashForm from '@/Components/POS/PaymentCashForm.vue';
 
 const props = defineProps({
   show: Boolean,
@@ -31,18 +32,8 @@ const isProcessingSettlement = ref(false);
 const perfumes = ['Lavender', 'Akasia', 'Ocean Fresh', 'Sakura', 'Tanpa Parfum'];
 
 const isExistingOrder = computed(() => !!props.transaction);
-
-const effectiveGrandTotal = computed(() => {
-  if (props.transaction) {
-    return Number(props.transaction.remaining_balance ?? props.transaction.grand_total ?? 0);
-  }
-  return props.grandTotal;
-});
-
-const effectiveCustomerName = computed(() => {
-  if (props.transaction) return props.transaction.customer_name || 'Pelanggan Umum';
-  return props.customer?.name || 'Pelanggan Umum';
-});
+const effectiveGrandTotal = computed(() => props.transaction ? Number(props.transaction.remaining_balance ?? props.transaction.grand_total ?? 0) : props.grandTotal);
+const effectiveCustomerName = computed(() => props.transaction ? (props.transaction.customer_name || 'Pelanggan Umum') : (props.customer?.name || 'Pelanggan Umum'));
 
 watch(() => props.show, (val) => {
   if (val) {
@@ -58,23 +49,17 @@ watch(() => props.show, (val) => {
   }
 });
 
-const change = computed(() => {
-  if (paymentStatus.value === 'belum_lunas') return 0;
-  if (paymentStatus.value === 'dp') return 0;
-  return Math.max(0, amountPaid.value - effectiveGrandTotal.value);
-});
-
-const remainingDue = computed(() => {
-  if (paymentStatus.value === 'dp') {
-    return Math.max(0, effectiveGrandTotal.value - (amountPaid.value || 0));
-  }
-  return 0;
-});
+const change = computed(() => (paymentStatus.value === 'belum_lunas' || paymentStatus.value === 'dp') ? 0 : Math.max(0, amountPaid.value - effectiveGrandTotal.value));
+const remainingDue = computed(() => paymentStatus.value === 'dp' ? Math.max(0, effectiveGrandTotal.value - (amountPaid.value || 0)) : 0);
 
 const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val || 0);
 
-const setExactPayment = () => { amountPaid.value = effectiveGrandTotal.value; };
-const setPresetAmount = (amt) => { amountPaid.value = amt; };
+const submitButtonLabel = computed(() => {
+  if (isExistingOrder.value) return 'Proses Pelunasan Tagihan';
+  if (paymentStatus.value === 'belum_lunas') return 'Simpan Pesanan';
+  if (paymentStatus.value === 'dp') return 'Simpan Pesanan & Bayar DP';
+  return 'Simpan & Bayar Lunas';
+});
 
 const handleSubmit = async () => {
   if (isExistingOrder.value) {
@@ -122,60 +107,79 @@ const handleSubmit = async () => {
 
 <template>
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
-    <form @submit.prevent="handleSubmit" class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[88vh] border border-slate-100">
+    <form @submit.prevent="handleSubmit" class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
       <!-- Header -->
-      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
         <div>
           <h3 class="font-bold text-slate-800 text-base">
-            {{ isExistingOrder ? 'Pelunasan Tagihan' : 'Pembayaran Pesanan' }}
+            {{ isExistingOrder ? 'Pelunasan Tagihan' : (paymentStatus === 'belum_lunas' ? 'Konfirmasi Pesanan' : 'Pembayaran Pesanan') }}
           </h3>
-          <p class="text-xs text-slate-500 font-medium">
-            <span v-if="transaction" class="font-mono font-bold text-indigo-600 mr-1">#{{ transaction.invoice_code }}</span>
-            Atas nama: <strong class="text-slate-800">{{ effectiveCustomerName }}</strong>
-          </p>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span v-if="transaction" class="font-mono font-bold text-indigo-600 text-xs">#{{ transaction.invoice_code }}</span>
+            <span class="text-xs text-slate-400 font-medium">Pelanggan:</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white border border-slate-200/80 text-slate-700">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              {{ effectiveCustomerName }}
+            </span>
+          </div>
         </div>
-        <button type="button" @click="$emit('close')" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer">
+        <button type="button" @click="$emit('close')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer transition-colors">
           <X class="w-5 h-5" />
         </button>
       </div>
 
-      <!-- Banner Billing Display -->
-      <div class="py-2.5 px-4 bg-indigo-600 text-white flex flex-col items-center justify-center relative">
-        <span class="text-[10px] uppercase font-semibold tracking-wider text-indigo-200">
+      <!-- Floating Billing Card -->
+      <div class="mx-5 mt-4 p-4 rounded-2xl bg-gradient-to-b from-indigo-50/70 via-indigo-50/30 to-slate-50 border border-indigo-100/80 flex flex-col items-center justify-center text-center">
+        <span class="text-[10px] sm:text-[11px] font-bold text-indigo-600/80 uppercase tracking-wider">
           {{ isExistingOrder ? 'Sisa Tagihan yang Harus Dibayar' : 'Total Tagihan Bersih' }}
         </span>
-        <span class="text-2xl sm:text-3xl font-extrabold tracking-tight">{{ formatCurrency(effectiveGrandTotal) }}</span>
-        <div v-if="discount > 0 && !isExistingOrder" class="mt-1 text-[11px] bg-indigo-700/80 px-2.5 py-0.5 rounded-full text-indigo-100 flex items-center gap-1 font-medium">
-          <Sparkles class="w-3 h-3 text-amber-300" />
+        <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+          {{ formatCurrency(effectiveGrandTotal) }}
+        </div>
+        <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+          <Sparkles class="w-3 h-3 text-emerald-600" />
           <span>{{ benefitDescription }} (-{{ formatCurrency(discount) }})</span>
         </div>
       </div>
 
-      <div class="p-3.5 sm:p-4 space-y-3 overflow-y-auto flex-1">
-        <!-- Status Pembayaran: Bayar Nanti (Default), Lunas, Bayar DP -->
+      <div class="p-5 space-y-3.5 overflow-y-auto flex-1">
+        <!-- Status Pembayaran: Segmented Control iOS Style -->
         <div v-if="!isExistingOrder">
           <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Opsi Pembayaran</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button id="btn-option-nanti" type="button" @click="paymentStatus = 'belum_lunas'; amountPaid = 0;" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'belum_lunas' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-              <Clock class="w-4 h-4" />
-              <span>Bayar Nanti</span>
-            </button>
-            <button id="btn-option-lunas" type="button" @click="paymentStatus = 'lunas'; setExactPayment();" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'lunas' ? 'bg-emerald-50 border-emerald-500 text-emerald-800 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-              <Check class="w-4 h-4" />
-              <span>Lunas</span>
-            </button>
-            <button id="btn-option-dp" type="button" @click="paymentStatus = 'dp'; amountPaid = Math.round(effectiveGrandTotal * 0.5);" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'dp' ? 'bg-amber-50 border-amber-500 text-amber-800 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-              <Coins class="w-4 h-4" />
-              <span>Bayar DP</span>
+          <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-100 border border-slate-200/60 gap-1">
+            <button
+              v-for="opt in [
+                { id: 'belum_lunas', label: 'Bayar Nanti', icon: Clock, active: 'bg-white text-indigo-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-indigo-600', click: () => { paymentStatus = 'belum_lunas'; amountPaid = 0; } },
+                { id: 'lunas', label: 'Lunas', icon: Check, active: 'bg-white text-emerald-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-emerald-600', click: () => { paymentStatus = 'lunas'; amountPaid = effectiveGrandTotal; } },
+                { id: 'dp', label: 'Bayar DP', icon: Coins, active: 'bg-white text-amber-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-amber-600', click: () => { paymentStatus = 'dp'; amountPaid = Math.round(effectiveGrandTotal * 0.5); } },
+              ]"
+              :key="opt.id"
+              :id="'btn-option-' + opt.id"
+              type="button"
+              @click="opt.click()"
+              class="py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer min-h-[44px] border"
+              :class="paymentStatus === opt.id ? opt.active : 'border-transparent text-slate-500 hover:text-slate-800'"
+            >
+              <component :is="opt.icon" class="w-4 h-4" :class="paymentStatus === opt.id ? opt.iconColor : 'text-slate-400'" />
+              <span>{{ opt.label }}</span>
             </button>
           </div>
         </div>
 
         <!-- Metode Pembayaran (Jika Lunas, DP, atau Pelunasan) -->
-        <div v-if="paymentStatus !== 'belum_lunas'">
-          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Metode Pembayaran</label>
+        <div v-if="paymentStatus !== 'belum_lunas'" class="space-y-1.5">
+          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Metode Pembayaran</label>
           <div class="grid grid-cols-2 gap-2">
-            <button v-for="m in paymentMethods" :key="m.id" type="button" @click="selectedMethodId = m.id" class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer" :class="selectedMethodId === m.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'border-slate-200 text-slate-700 hover:bg-slate-50'">
+            <button
+              v-for="m in paymentMethods"
+              :key="m.id"
+              type="button"
+              @click="selectedMethodId = m.id"
+              class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer transition-all"
+              :class="selectedMethodId === m.id 
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' 
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+            >
               <Banknote v-if="m.id === 1" class="w-4 h-4" />
               <QrCode v-else class="w-4 h-4" />
               <span>{{ m.name }}</span>
@@ -184,54 +188,47 @@ const handleSubmit = async () => {
         </div>
 
         <!-- Uang Diterima & Kembalian (Jika Tunai) -->
-        <div v-if="paymentStatus !== 'belum_lunas' && selectedMethodId === 1" class="space-y-2.5 pt-1">
-          <div>
-            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-              {{ paymentStatus === 'dp' ? 'Nominal Uang Muka (DP)' : 'Uang Diterima (Rp)' }}
-            </label>
-            <input v-model.number="amountPaid" type="number" class="w-full text-lg sm:text-xl font-bold px-4 py-2 rounded-xl border border-slate-300 focus:outline-hidden focus:border-indigo-600" />
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" @click="setExactPayment" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-xs font-semibold text-slate-700 min-h-[34px]">Uang Pas</button>
-            <button v-for="amt in [20000, 50000, 100000]" :key="amt" type="button" @click="setPresetAmount(amt)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-xs font-semibold text-slate-700 min-h-[34px]">
-              {{ formatCurrency(amt) }}
-            </button>
-          </div>
-          <div v-if="paymentStatus === 'lunas'" class="p-3 rounded-xl bg-slate-100 flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">Kembalian:</span>
-            <span class="text-base font-bold text-emerald-600">{{ formatCurrency(change) }}</span>
-          </div>
-          <div v-if="paymentStatus === 'dp'" class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
-            <span class="text-xs font-semibold text-amber-800">Sisa Saat Ambil:</span>
-            <span class="text-base font-bold text-amber-900">{{ formatCurrency(remainingDue) }}</span>
-          </div>
-        </div>
+        <PaymentCashForm
+          v-if="paymentStatus !== 'belum_lunas' && selectedMethodId === 1"
+          v-model="amountPaid"
+          :payment-status="paymentStatus"
+          :effective-grand-total="effectiveGrandTotal"
+          :change="change"
+          :remaining-due="remainingDue"
+        />
 
         <!-- Pilihan Parfum (Only on checkout) -->
-        <div v-if="!isExistingOrder">
-          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Pilihan Parfum</label>
-          <div class="flex flex-wrap gap-1.5">
-            <button v-for="p in perfumes" :key="p" type="button" @click="perfumeName = p" class="px-3 py-1.5 rounded-xl border text-xs font-medium transition-all" :class="perfumeName === p ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-              🌸 {{ p }}
+        <div v-if="!isExistingOrder" class="space-y-1.5">
+          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pilihan Aroma Parfum</label>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            <button
+              v-for="p in perfumes"
+              :key="p"
+              type="button"
+              @click="perfumeName = p"
+              class="px-3 py-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer"
+              :class="perfumeName === p 
+                ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold shadow-2xs' 
+                : 'bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50 hover:border-slate-300'"
+            >
+              <Flower2 class="w-3.5 h-3.5" :class="perfumeName === p ? 'text-purple-600' : 'text-slate-400'" />
+              <span class="truncate">{{ p }}</span>
             </button>
           </div>
         </div>
       </div>
 
       <!-- Action Footer -->
-      <div class="px-4 py-3 border-t border-slate-100 bg-white">
-        <button id="btn-submit-payment" type="button" @click="handleSubmit" :disabled="isSubmitting || isProcessingSettlement" class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold text-sm shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer">
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-white">
+        <button
+          id="btn-submit-payment"
+          type="button"
+          @click="handleSubmit"
+          :disabled="isSubmitting || isProcessingSettlement"
+          class="w-full h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold text-sm shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+        >
           <Loader2 v-if="isSubmitting || isProcessingSettlement" class="w-5 h-5 animate-spin" />
-          <span v-else>
-            {{ isExistingOrder 
-                ? 'Proses Pelunasan Tagihan' 
-                : (paymentStatus === 'belum_lunas' 
-                    ? 'Simpan Pesanan (Bayar Saat Ambil)' 
-                    : (paymentStatus === 'dp' 
-                        ? 'Simpan Pesanan & Bayar DP' 
-                        : 'Simpan & Bayar Lunas')) 
-            }}
-          </span>
+          <span v-else>{{ submitButtonLabel }}</span>
         </button>
       </div>
     </form>
