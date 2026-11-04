@@ -181,9 +181,21 @@ class CreateTransactionAction
         }
 
         $perfumeName = !empty($data['perfume_name']) ? trim($data['perfume_name']) : null;
-        $estDays = (int) ($data['estimated_days'] ?? 2);
         $entryDate = now();
-        $deadline = (clone $entryDate)->addDays($estDays);
+
+        // Calculate deadline automatically based on the longest duration in the cart
+        $maxDurationHours = 0;
+        foreach ($enrichedItems as $item) {
+            $pkg = $packages->get($item['package_id']);
+            $maxDurationHours = max($maxDurationHours, (int) ($pkg->duration_hours ?? 0));
+        }
+
+        if ($maxDurationHours > 0) {
+            $deadline = (clone $entryDate)->addHours($maxDurationHours);
+        } else {
+            $estDays = (int) ($data['estimated_days'] ?? 2);
+            $deadline = (clone $entryDate)->addDays($estDays);
+        }
 
         // 5. Atomic DB Insertion
         return DB::transaction(function () use (

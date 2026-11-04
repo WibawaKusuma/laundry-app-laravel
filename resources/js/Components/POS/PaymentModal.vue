@@ -24,9 +24,8 @@ const emit = defineEmits(['close', 'submit', 'success']);
 
 const selectedMethodId = ref(1);
 const amountPaid = ref(0);
-const paymentStatus = ref('lunas'); // lunas, dp, belum_lunas
+const paymentStatus = ref('belum_lunas'); // belum_lunas (default drop-off), lunas, dp
 const perfumeName = ref('Lavender');
-const estimatedDays = ref(2);
 const isProcessingSettlement = ref(false);
 
 const perfumes = ['Lavender', 'Akasia', 'Ocean Fresh', 'Sakura', 'Tanpa Parfum'];
@@ -47,8 +46,13 @@ const effectiveCustomerName = computed(() => {
 
 watch(() => props.show, (val) => {
   if (val) {
-    amountPaid.value = effectiveGrandTotal.value;
-    paymentStatus.value = 'lunas';
+    if (props.transaction) {
+      amountPaid.value = effectiveGrandTotal.value;
+      paymentStatus.value = 'lunas';
+    } else {
+      amountPaid.value = 0;
+      paymentStatus.value = 'belum_lunas';
+    }
     selectedMethodId.value = props.paymentMethods[0]?.id || 1;
     perfumeName.value = 'Lavender';
   }
@@ -112,7 +116,6 @@ const handleSubmit = async () => {
     payment_status: paymentStatus.value,
     amount_paid: paymentStatus.value === 'belum_lunas' ? 0 : amountPaid.value,
     perfume_name: perfumeName.value,
-    estimated_days: estimatedDays.value,
   });
 };
 </script>
@@ -149,21 +152,21 @@ const handleSubmit = async () => {
       </div>
 
       <div class="p-3.5 sm:p-4 space-y-3 overflow-y-auto flex-1">
-        <!-- Status Pembayaran: Lunas, DP, Belum Lunas (Only on checkout) -->
+        <!-- Status Pembayaran: Bayar Nanti (Default), Lunas, Bayar DP -->
         <div v-if="!isExistingOrder">
           <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Opsi Pembayaran</label>
           <div class="grid grid-cols-3 gap-2">
-            <button id="btn-option-lunas" type="button" @click="paymentStatus = 'lunas'; setExactPayment();" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'lunas' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+            <button id="btn-option-nanti" type="button" @click="paymentStatus = 'belum_lunas'; amountPaid = 0;" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'belum_lunas' ? 'bg-indigo-50 border-indigo-500 text-indigo-700 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+              <Clock class="w-4 h-4" />
+              <span>Bayar Nanti</span>
+            </button>
+            <button id="btn-option-lunas" type="button" @click="paymentStatus = 'lunas'; setExactPayment();" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'lunas' ? 'bg-emerald-50 border-emerald-500 text-emerald-800 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
               <Check class="w-4 h-4" />
               <span>Lunas</span>
             </button>
             <button id="btn-option-dp" type="button" @click="paymentStatus = 'dp'; amountPaid = Math.round(effectiveGrandTotal * 0.5);" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'dp' ? 'bg-amber-50 border-amber-500 text-amber-800 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
               <Coins class="w-4 h-4" />
               <span>Bayar DP</span>
-            </button>
-            <button id="btn-option-nanti" type="button" @click="paymentStatus = 'belum_lunas'; amountPaid = 0;" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-all" :class="paymentStatus === 'belum_lunas' ? 'bg-slate-100 border-slate-300 text-slate-700 shadow-2xs' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
-              <Clock class="w-4 h-4" />
-              <span>Bayar Nanti</span>
             </button>
           </div>
         </div>
@@ -213,23 +216,22 @@ const handleSubmit = async () => {
             </button>
           </div>
         </div>
-
-        <!-- Estimasi Pengerjaan (Only on checkout) -->
-        <div v-if="!isExistingOrder">
-          <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Estimasi Selesai (Hari)</label>
-          <select v-model.number="estimatedDays" class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 font-medium">
-            <option :value="1">1 Hari (Besok Selesai)</option>
-            <option :value="2">2 Hari (Standar)</option>
-            <option :value="3">3 Hari</option>
-          </select>
-        </div>
       </div>
 
       <!-- Action Footer -->
       <div class="px-4 py-3 border-t border-slate-100 bg-white">
         <button id="btn-submit-payment" type="button" @click="handleSubmit" :disabled="isSubmitting || isProcessingSettlement" class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold text-sm shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer">
           <Loader2 v-if="isSubmitting || isProcessingSettlement" class="w-5 h-5 animate-spin" />
-          <span v-else>{{ isExistingOrder ? 'Proses Pelunasan Tagihan' : 'Simpan Transaksi & Cetak Nota' }}</span>
+          <span v-else>
+            {{ isExistingOrder 
+                ? 'Proses Pelunasan Tagihan' 
+                : (paymentStatus === 'belum_lunas' 
+                    ? 'Simpan Pesanan (Bayar Saat Ambil)' 
+                    : (paymentStatus === 'dp' 
+                        ? 'Simpan Pesanan & Bayar DP' 
+                        : 'Simpan & Bayar Lunas')) 
+            }}
+          </span>
         </button>
       </div>
     </form>
