@@ -104,7 +104,7 @@ class ReceiptBuilderService
             $lines[] = "Status: *DP DIBAYAR: Rp {$dpPaid}*";
             $lines[] = "*SISA TAGIHAN: Rp {$remFormatted}* [!]";
         } else {
-            $lines[] = "Status: *BELUM LUNAS* [!]";
+            $lines[] = "Status: *BELUM LUNAS (BAYAR SAAT AMBIL)* [!]";
         }
 
         $lines[] = "----------------------------------------";
@@ -307,8 +307,9 @@ class ReceiptBuilderService
             $out .= $ESC . "E\x00";
         } else {
             $left = "Status";
-            $spaces = max(1, $maxChars - strlen($left) - strlen("BELUM LUNAS"));
-            $out .= $left . str_repeat(' ', $spaces) . "BELUM LUNAS\n";
+            $statusText = "BAYAR SAAT AMBIL";
+            $spaces = max(1, $maxChars - strlen($left) - strlen($statusText));
+            $out .= $left . str_repeat(' ', $spaces) . $statusText . "\n";
         }
 
         $out .= $divLine;

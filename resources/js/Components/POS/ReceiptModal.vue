@@ -34,6 +34,19 @@ const formatCurrency = (val) => {
   }).format(val || 0);
 };
 
+const formatDate = (val) => {
+  if (!val) return '-';
+  const d = new Date(val);
+  return d.toLocaleDateString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 const openWhatsApp = () => {
   if (props.orderData?.whatsapp_url) {
     window.open(props.orderData.whatsapp_url, '_blank');
@@ -97,6 +110,10 @@ const handleThermalPrint = async () => {
             <span class="text-slate-500 font-medium">Total Tagihan:</span>
             <span class="font-bold text-indigo-600 text-base">{{ formatCurrency(orderData.transaction?.grand_total) }}</span>
           </div>
+          <div v-if="orderData.transaction?.deadline" class="flex items-center justify-between">
+            <span class="text-slate-500 font-medium">Estimasi Selesai:</span>
+            <span class="font-semibold text-slate-800">{{ formatDate(orderData.transaction.deadline) }}</span>
+          </div>
           <div v-if="orderData.transaction?.perfume_name || orderData.transaction?.total_pieces > 0" class="flex items-center justify-between text-slate-500 font-medium">
             <span>Parfum & Potong:</span>
             <span class="font-semibold text-slate-700">
@@ -125,10 +142,10 @@ const handleThermalPrint = async () => {
           <div class="flex items-center justify-between pt-1">
             <span class="text-slate-500 font-medium">Status Pembayaran:</span>
             <span 
-              class="font-semibold px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider"
+              class="font-semibold px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider"
               :class="orderData.transaction?.payment_status === 'lunas' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
             >
-              {{ orderData.transaction?.payment_status === 'lunas' ? 'LUNAS' : (orderData.transaction?.payment_status === 'dp' ? 'SEBAGIAN (DP)' : 'BELUM LUNAS') }}
+              {{ orderData.transaction?.payment_status === 'lunas' ? 'LUNAS' : (orderData.transaction?.payment_status === 'dp' ? 'SEBAGIAN (DP)' : 'BAYAR SAAT AMBIL') }}
             </span>
           </div>
         </div>
