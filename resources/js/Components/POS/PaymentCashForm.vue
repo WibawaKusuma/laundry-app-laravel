@@ -89,7 +89,7 @@ const smartPresets = computed(() => {
     <!-- Feedback Kembalian / Sisa DP -->
     <div v-if="paymentStatus === 'lunas'" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between">
       <span class="text-xs font-medium text-emerald-800">Kembalian:</span>
-      <span class="text-base font-extrabold text-emerald-600">{{ formatCurrency(change) }}</span>
+      <span class="text-base font-bold text-emerald-600">{{ formatCurrency(change) }}</span>
     </div>
     <div v-if="paymentStatus === 'dp'" class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between">
       <span class="text-xs font-semibold text-amber-800">Sisa Saat Ambil:</span>

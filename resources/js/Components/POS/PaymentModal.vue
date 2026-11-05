@@ -119,9 +119,9 @@ const handleSubmit = async () => {
         <div :class="isSplitLayout ? 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5' : 'space-y-3.5'">
           <!-- Kolom Kiri: Ringkasan Tagihan & Atribut -->
           <div class="space-y-3.5">
-            <div class="p-4 rounded-2xl bg-gradient-to-b from-indigo-50/70 via-indigo-50/30 to-slate-50 border border-indigo-100/80 flex flex-col items-center justify-center text-center">
+            <div class="py-3 px-4 rounded-2xl bg-gradient-to-b from-indigo-50/70 via-indigo-50/30 to-slate-50 border border-indigo-100/80 flex flex-col items-center justify-center text-center">
               <span class="text-[10px] sm:text-[11px] font-bold text-indigo-600/80 uppercase tracking-wider">{{ isExistingOrder ? 'Sisa Tagihan yang Harus Dibayar' : 'Total Tagihan Bersih' }}</span>
-              <div class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-0.5">{{ formatCurrency(effectiveGrandTotal) }}</div>
+              <div class="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">{{ formatCurrency(effectiveGrandTotal) }}</div>
               <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
                 <Sparkles class="w-3 h-3 text-emerald-600" /><span>{{ benefitDescription }} • -{{ formatCurrency(discount) }}</span>
               </div>
