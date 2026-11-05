@@ -42,15 +42,15 @@ class TenantDatabaseSeeder extends Seeder
             'reward_member_gratis_qty' => '3',
             'promo_opening_aktif' => '0',
             'promo_opening_gratis_qty' => '3',
-            'promo_opening_label' => 'Promo Opening Gratis Cuci 3 Kg',
+            'promo_opening_label' => 'Promo Opening',
             'promo_daily_aktif' => '1',
             'promo_daily_min_kg' => '7',
             'promo_daily_gratis_qty' => '1',
-            'promo_daily_label' => 'Promo Daily Minimal 7 Kg Gratis 1 Kg',
+            'promo_daily_label' => 'Promo Min. 7 Kg',
             'promo_sepatu_aktif' => '1',
             'promo_sepatu_min_pasang' => '5',
             'promo_sepatu_gratis_qty' => '1',
-            'promo_sepatu_label' => 'Promo Sepatu 5 Pasang Gratis 1 Pasang',
+            'promo_sepatu_label' => 'Promo Sepatu 5 Pasang',
         ];
 
         foreach ($configs as $key => $val) {

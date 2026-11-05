@@ -190,7 +190,7 @@ class BenefitCalculatorService
         // ==========================================
         $promoOpeningActive = (bool) ($configs['promo_opening_aktif'] ?? false);
         $promoOpeningFreeQty = (float) ($configs['promo_opening_gratis_qty'] ?? 3);
-        $promoOpeningLabel = (string) ($configs['promo_opening_label'] ?? 'Promo Opening Gratis Cuci 3 Kg');
+        $promoOpeningLabel = (string) ($configs['promo_opening_label'] ?? 'Promo Opening');
 
         if ($promoOpeningActive && $promoOpeningFreeQty > 0) {
             $eligibleOpening = array_filter($items, fn($i) => $this->isCuciKomplitKiloan($i));
@@ -199,15 +199,18 @@ class BenefitCalculatorService
             if ($totalKg > ($promoOpeningFreeQty + self::EPSILON)) {
                 $allocation = $this->allocateToCheapest($eligibleOpening, $promoOpeningFreeQty);
                 if ($allocation['discount'] > 0) {
+                    $cleanOpeningLabel = trim(str_ireplace(['Gratis Cuci 3 Kg', 'Gratis 3 Kg'], '', $promoOpeningLabel));
+                    $cleanOpeningLabel = empty($cleanOpeningLabel) ? 'Promo Opening' : $cleanOpeningLabel;
+
                     $result['benefit_type'] = 'promo_opening';
-                    $result['benefit_description'] = $promoOpeningLabel . ' (' . $this->formatQty($allocation['qty_discounted']) . ' Kg)';
+                    $result['benefit_description'] = $cleanOpeningLabel . ' (-' . $this->formatQty($allocation['qty_discounted']) . ' Kg)';
                     $result['discount_total'] = round($allocation['discount'], 2);
                     $result['grand_total'] = round(max(0, $subtotalNormal - $allocation['discount']), 2);
                     $result['promo_type'] = 'promo_opening';
                     $result['promo_min_qty'] = $promoOpeningFreeQty;
                     $result['promo_free_qty'] = $allocation['qty_discounted'];
                     $result['promo_unit'] = 'kg';
-                    $result['promo_label'] = $promoOpeningLabel;
+                    $result['promo_label'] = $cleanOpeningLabel;
                     $result['item_allocations'] = $allocation['allocations'];
                     return $result;
                 }
@@ -220,7 +223,7 @@ class BenefitCalculatorService
         $promoDailyActive = (bool) ($configs['promo_daily_aktif'] ?? false);
         $promoDailyMinKg = (float) ($configs['promo_daily_min_kg'] ?? 7);
         $promoDailyFreeQty = (float) ($configs['promo_daily_gratis_qty'] ?? 1);
-        $promoDailyLabel = (string) ($configs['promo_daily_label'] ?? 'Promo Daily Minimal 7 Kg Gratis 1 Kg');
+        $promoDailyLabel = (string) ($configs['promo_daily_label'] ?? 'Promo Min. 7 Kg');
 
         if ($promoDailyActive && $promoDailyMinKg > 0 && $promoDailyFreeQty > 0) {
             $eligibleDaily = array_filter($items, fn($i) => $this->isCuciKomplitKiloan($i));
@@ -232,15 +235,18 @@ class BenefitCalculatorService
 
                 $allocation = $this->allocateToCheapest($eligibleDaily, $totalFreeKg);
                 if ($allocation['discount'] > 0) {
+                    $cleanDailyLabel = trim(str_ireplace(['Minimal 7 Kg Gratis 1 Kg', 'Gratis 1 Kg'], '', $promoDailyLabel));
+                    $cleanDailyLabel = empty($cleanDailyLabel) ? 'Promo Min. 7 Kg' : $cleanDailyLabel;
+
                     $result['benefit_type'] = 'promo_daily';
-                    $result['benefit_description'] = $promoDailyLabel . ' (Gratis ' . $this->formatQty($allocation['qty_discounted']) . ' Kg)';
+                    $result['benefit_description'] = $cleanDailyLabel . ' (-' . $this->formatQty($allocation['qty_discounted']) . ' Kg)';
                     $result['discount_total'] = round($allocation['discount'], 2);
                     $result['grand_total'] = round(max(0, $subtotalNormal - $allocation['discount']), 2);
                     $result['promo_type'] = 'promo_daily';
                     $result['promo_min_qty'] = $promoDailyMinKg;
                     $result['promo_free_qty'] = $allocation['qty_discounted'];
                     $result['promo_unit'] = 'kg';
-                    $result['promo_label'] = $promoDailyLabel;
+                    $result['promo_label'] = $cleanDailyLabel;
                     $result['item_allocations'] = $allocation['allocations'];
                     return $result;
                 }
@@ -253,7 +259,7 @@ class BenefitCalculatorService
         $promoSepatuActive = (bool) ($configs['promo_sepatu_aktif'] ?? false);
         $promoSepatuMinPasang = (float) ($configs['promo_sepatu_min_pasang'] ?? 5);
         $promoSepatuFreeQty = (float) ($configs['promo_sepatu_gratis_qty'] ?? 1);
-        $promoSepatuLabel = (string) ($configs['promo_sepatu_label'] ?? 'Promo Sepatu 5 Pasang Gratis 1 Pasang');
+        $promoSepatuLabel = (string) ($configs['promo_sepatu_label'] ?? 'Promo Sepatu 5 Pasang');
 
         if ($promoSepatuActive && $promoSepatuMinPasang > 0 && $promoSepatuFreeQty > 0) {
             $eligibleSepatu = array_filter($items, fn($i) => $this->isFootwearItem($i));
@@ -265,15 +271,18 @@ class BenefitCalculatorService
 
                 $allocation = $this->allocateToCheapest($eligibleSepatu, $totalFreePasang);
                 if ($allocation['discount'] > 0) {
+                    $cleanSepatuLabel = trim(str_ireplace(['5 Pasang Gratis 1 Pasang', 'Gratis 1 Pasang'], '', $promoSepatuLabel));
+                    $cleanSepatuLabel = empty($cleanSepatuLabel) ? 'Promo Sepatu 5 Pasang' : $cleanSepatuLabel;
+
                     $result['benefit_type'] = 'promo_sepatu';
-                    $result['benefit_description'] = $promoSepatuLabel . ' (Gratis ' . $this->formatQty($allocation['qty_discounted']) . ' Pasang)';
+                    $result['benefit_description'] = $cleanSepatuLabel . ' (-' . $this->formatQty($allocation['qty_discounted']) . ' Pasang)';
                     $result['discount_total'] = round($allocation['discount'], 2);
                     $result['grand_total'] = round(max(0, $subtotalNormal - $allocation['discount']), 2);
                     $result['promo_type'] = 'promo_sepatu';
                     $result['promo_min_qty'] = $promoSepatuMinPasang;
                     $result['promo_free_qty'] = $allocation['qty_discounted'];
                     $result['promo_unit'] = 'pasang';
-                    $result['promo_label'] = $promoSepatuLabel;
+                    $result['promo_label'] = $cleanSepatuLabel;
                     $result['item_allocations'] = $allocation['allocations'];
                     return $result;
                 }
