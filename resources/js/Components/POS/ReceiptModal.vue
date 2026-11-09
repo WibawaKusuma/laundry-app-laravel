@@ -56,6 +56,21 @@ const openWhatsApp = () => {
     return;
   }
 
+  // Fallback: check if customer phone exists in orderData
+  const rawPhone = props.orderData?.customer?.phone || props.orderData?.transaction?.customer_phone;
+  if (rawPhone && rawPhone !== '-' && rawPhone.trim().length >= 8) {
+    const clean = rawPhone.replace(/[^0-9]/g, '');
+    const cleanPhone = clean.startsWith('0') ? '62' + clean.slice(1) : (clean.startsWith('8') ? '62' + clean : clean);
+    const invoiceCode = props.orderData?.transaction?.invoice_code || 'Nota';
+    const total = formatCurrency(props.orderData?.transaction?.grand_total);
+    const status = (props.orderData?.transaction?.payment_status || 'BELUM LUNAS').toUpperCase();
+    const text = encodeURIComponent(
+      `*=== NOTA TRANSAKSI ===*\nNo. Nota: *${invoiceCode}*\nPelanggan: *${props.orderData?.customer?.name || props.orderData?.transaction?.customer_name || 'Pelanggan'}*\nTotal: *${total}*\nStatus: *${status}*\nTerima kasih!`
+    );
+    window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
+    return;
+  }
+
   // If no customer phone was registered
   showPhonePrompt.value = true;
 };

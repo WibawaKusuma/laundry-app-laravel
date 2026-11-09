@@ -14,6 +14,10 @@ class ReceiptBuilderService
         }
 
         $clean = preg_replace('/[^0-9]/', '', $phone);
+        if (strlen($clean) < 8) {
+            return null;
+        }
+
         if (str_starts_with($clean, '0')) {
             $clean = '62' . substr($clean, 1);
         } elseif (str_starts_with($clean, '8')) {
@@ -65,16 +69,17 @@ class ReceiptBuilderService
         $lines[] = "*RINCIAN PESANAN:*";
 
         foreach ($details as $d) {
-            $qty = rtrim(rtrim(number_format((float) ($d->qty ?? $d['qty'] ?? 0), 2, '.', ''), '0'), '.');
-            $unit = $d->unit_name ?? $d['unit_name'] ?? 'Item';
-            $pkgName = $d->package_name ?? $d['package_name'] ?? 'Layanan';
-            $price = number_format((float) ($d->price ?? $d['price'] ?? 0), 0, ',', '.');
-            $subtotal = number_format((float) ($d->subtotal ?? $d['subtotal'] ?? 0), 0, ',', '.');
-            $pcs = (int) ($d->piece_count ?? $d['piece_count'] ?? 0);
+            $d = (object) $d;
+            $qty = rtrim(rtrim(number_format((float) ($d->qty ?? 0), 2, '.', ''), '0'), '.');
+            $unit = $d->unit_name ?? 'Item';
+            $pkgName = $d->package_name ?? 'Layanan';
+            $price = number_format((float) ($d->price ?? 0), 0, ',', '.');
+            $subtotal = number_format((float) ($d->subtotal ?? 0), 0, ',', '.');
+            $pcs = (int) ($d->piece_count ?? 0);
             $pcsStr = $pcs > 0 ? " ({$pcs} pcs)" : "";
             
             $itemLine = "• {$qty} {$unit}{$pcsStr} {$pkgName} @ Rp {$price} = Rp {$subtotal}";
-            $notes = $d->customer_notes ?? $d['customer_notes'] ?? null;
+            $notes = $d->customer_notes ?? null;
             if (!empty($notes)) {
                 $itemLine .= " _(Catatan: {$notes})_";
             }
@@ -246,15 +251,16 @@ class ReceiptBuilderService
 
         // Items
         foreach ($details as $d) {
-            $qty = rtrim(rtrim(number_format((float) ($d->qty ?? $d['qty'] ?? 0), 2, '.', ''), '0'), '.');
-            $unit = $d->unit_name ?? $d['unit_name'] ?? '';
-            $pkgName = $d->package_name ?? $d['package_name'] ?? 'Layanan';
-            $pcs = (int) ($d->piece_count ?? $d['piece_count'] ?? 0);
+            $d = (object) $d;
+            $qty = rtrim(rtrim(number_format((float) ($d->qty ?? 0), 2, '.', ''), '0'), '.');
+            $unit = $d->unit_name ?? '';
+            $pkgName = $d->package_name ?? 'Layanan';
+            $pcs = (int) ($d->piece_count ?? 0);
             $pcsText = $pcs > 0 ? " ({$pcs}pcs)" : "";
             $out .= $pkgName . $pcsText . "\n";
             
-            $priceStr = number_format((float) ($d->price ?? $d['price'] ?? 0), 0, ',', '.');
-            $subtotalStr = number_format((float) ($d->subtotal ?? $d['subtotal'] ?? 0), 0, ',', '.');
+            $priceStr = number_format((float) ($d->price ?? 0), 0, ',', '.');
+            $subtotalStr = number_format((float) ($d->subtotal ?? 0), 0, ',', '.');
             $leftCol = "  {$qty} {$unit} x {$priceStr}";
             $spaces = max(1, $maxChars - strlen($leftCol) - strlen($subtotalStr));
             $out .= $leftCol . str_repeat(' ', $spaces) . $subtotalStr . "\n";

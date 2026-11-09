@@ -367,6 +367,10 @@ class CreateTransactionAction
             ]);
 
             $createdTrx = DB::table('transactions')->where('id', $trxId)->first();
+            if ($customer) {
+                $createdTrx->customer_name = $customer->name;
+                $createdTrx->customer_phone = $customer->phone;
+            }
             $details = DB::table('transaction_details')
                 ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
                 ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
