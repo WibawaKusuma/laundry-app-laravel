@@ -11,6 +11,7 @@ import {
   Phone
 } from '@lucide/vue';
 import { useBluetoothPrinter } from '@/utils/escpos';
+import ThermalReceiptPrint from '@/Components/POS/ThermalReceiptPrint.vue';
 
 const props = defineProps({
   show: Boolean,
@@ -205,5 +206,8 @@ const handleThermalPrint = async () => {
         </div>
       </div>
     </div>
+
+    <!-- Dedicated 58mm Thermal Receipt Slip for Browser & USB Printing -->
+    <ThermalReceiptPrint :order-data="orderData" />
   </div>
 </template>

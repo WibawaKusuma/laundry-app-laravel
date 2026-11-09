@@ -79,8 +79,13 @@ export function useBluetoothPrinter() {
       return;
     }
 
+    if (!isSupported.value) {
+      window.print();
+      return;
+    }
+
     if (!isConnected.value || !printCharacteristic.value) {
-      const wantConnect = confirm('Printer Bluetooth belum terhubung. Hubungkan printer sekarang? (Klik Cancel untuk cetak via dialog browser biasa)');
+      const wantConnect = confirm('Hubungkan ke Printer Bluetooth? (Klik Batal jika menggunakan printer thermal USB / Driver Windows)');
       if (wantConnect) {
         await connect();
       } else {

@@ -81,6 +81,7 @@ class POSController extends Controller
         if ($request->wantsJson()) {
             return response()->json([
                 ...$result,
+                'configs' => $configs,
                 'whatsapp_url' => $waUrl,
                 'escpos_58' => $escpos58,
                 'escpos_80' => $escpos80,
