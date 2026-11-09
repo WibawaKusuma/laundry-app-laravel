@@ -96,7 +96,7 @@ const handleSubmit = async () => {
 <template>
   <div v-if="show" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs">
     <div
-      class="bg-white rounded-3xl shadow-2xl w-full max-h-[88vh] flex flex-col border border-slate-100 animate-in fade-in zoom-in-95 duration-150 transition-all"
+      class="bg-white rounded-3xl shadow-2xl w-full max-h-[88vh] flex flex-col border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150 transition-all"
       :class="isSplitLayout ? 'max-w-2xl lg:max-w-3xl' : 'max-w-md'"
     >
       <!-- Header -->
