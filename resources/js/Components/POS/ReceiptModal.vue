@@ -1,25 +1,13 @@
 <script setup>
-import { ref } from 'vue';
-import { 
-  CheckCircle2, 
-  MessageCircle, 
-  Printer, 
-  X, 
-  ArrowRight, 
-  Bluetooth, 
-  Loader2,
-  Phone
-} from '@lucide/vue';
+import { ref, computed, watch } from 'vue';
+import { CheckCircle2, MessageCircle, Printer, X, ArrowRight, Bluetooth, Loader2, Phone } from '@lucide/vue';
 import { useBluetoothPrinter } from '@/utils/escpos';
 import { printThermalReceipt } from '@/utils/thermalPrinter';
 import { usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
   show: Boolean,
-  orderData: {
-    type: Object,
-    default: null,
-  },
+  orderData: { type: Object, default: null },
 });
 
 const emit = defineEmits(['close']);
@@ -29,25 +17,22 @@ const { isConnected, isPrinting, printerName, printBase64 } = useBluetoothPrinte
 const customPhone = ref('');
 const showPhonePrompt = ref(false);
 
-const formatCurrency = (val) => {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(val || 0);
-};
+const customerPhone = computed(() => {
+  const p = props.orderData?.customer?.phone || props.orderData?.transaction?.customer_phone;
+  if (!p || p === '-' || p.trim().length < 8) return null;
+  return p.trim();
+});
+
+watch(() => [props.show, props.orderData], () => {
+  showPhonePrompt.value = false;
+  customPhone.value = '';
+});
+
+const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val || 0);
 
 const formatDate = (val) => {
   if (!val) return '-';
-  const d = new Date(val);
-  return d.toLocaleDateString('id-ID', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return new Date(val).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 const openWhatsApp = () => {
@@ -57,9 +42,8 @@ const openWhatsApp = () => {
   }
 
   // Fallback: check if customer phone exists in orderData
-  const rawPhone = props.orderData?.customer?.phone || props.orderData?.transaction?.customer_phone;
-  if (rawPhone && rawPhone !== '-' && rawPhone.trim().length >= 8) {
-    const clean = rawPhone.replace(/[^0-9]/g, '');
+  if (customerPhone.value) {
+    const clean = customerPhone.value.replace(/[^0-9]/g, '');
     const cleanPhone = clean.startsWith('0') ? '62' + clean.slice(1) : (clean.startsWith('8') ? '62' + clean : clean);
     const invoiceCode = props.orderData?.transaction?.invoice_code || 'Nota';
     const total = formatCurrency(props.orderData?.transaction?.grand_total);
@@ -71,7 +55,7 @@ const openWhatsApp = () => {
     return;
   }
 
-  // If no customer phone was registered
+  // Only prompt for guest customers without a registered phone number
   showPhonePrompt.value = true;
 };
 
@@ -175,15 +159,29 @@ const handleThermalPrint = async () => {
           </div>
         </div>
 
-        <!-- Phone input fallback for guest customer -->
-        <div v-if="showPhonePrompt" class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
-          <label class="text-[11px] font-medium text-emerald-900 block">Kirim Nota ke Nomor WhatsApp Pelanggan:</label>
+        <!-- Phone input fallback ONLY for guest customer without registered phone -->
+        <div v-if="!customerPhone && showPhonePrompt" class="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between text-emerald-900">
+            <label class="text-[11px] font-semibold flex items-center gap-1.5">
+              <Phone class="w-3.5 h-3.5 text-emerald-600" />
+              Kirim Nota ke WhatsApp:
+            </label>
+            <button 
+              @click="showPhonePrompt = false" 
+              class="text-emerald-600 hover:text-emerald-800 p-0.5 rounded cursor-pointer"
+              title="Tutup"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
           <div class="flex items-center gap-2">
             <input 
               v-model="customPhone" 
               type="tel" 
               placeholder="08xxxxxxxxxx" 
               class="flex-1 px-3 py-2 bg-white rounded-xl border border-emerald-300 text-xs font-medium focus:outline-hidden"
+              @keyup.enter="sendCustomWhatsApp"
+              autofocus
             />
             <button 
               @click="sendCustomWhatsApp"
@@ -203,6 +201,7 @@ const handleThermalPrint = async () => {
           >
             <MessageCircle class="w-4 h-4 sm:w-5 sm:h-5" />
             <span>Kirim Nota WhatsApp</span>
+            <span v-if="customerPhone" class="text-xs font-normal opacity-90">({{ customerPhone }})</span>
           </button>
 
           <!-- Thermal Print Button -->
