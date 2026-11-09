@@ -11,7 +11,8 @@ import {
   Phone
 } from '@lucide/vue';
 import { useBluetoothPrinter } from '@/utils/escpos';
-import ThermalReceiptPrint from '@/Components/POS/ThermalReceiptPrint.vue';
+import { printThermalReceipt } from '@/utils/thermalPrinter';
+import { usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
   show: Boolean,
@@ -23,6 +24,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
+const page = usePage();
 const { isConnected, isPrinting, printerName, printBase64 } = useBluetoothPrinter();
 const customPhone = ref('');
 const showPhonePrompt = ref(false);
@@ -74,7 +76,14 @@ const sendCustomWhatsApp = () => {
 
 const handleThermalPrint = async () => {
   const base64 = props.orderData?.escpos_58;
-  await printBase64(base64);
+  await printBase64(base64, () => {
+    printThermalReceipt(
+      props.orderData,
+      page.props.configs,
+      page.props.active_branch,
+      page.props.auth?.user?.name
+    );
+  });
 };
 </script>
 
@@ -206,8 +215,5 @@ const handleThermalPrint = async () => {
         </div>
       </div>
     </div>
-
-    <!-- Dedicated 58mm Thermal Receipt Slip for Browser & USB Printing -->
-    <ThermalReceiptPrint :order-data="orderData" />
   </div>
 </template>

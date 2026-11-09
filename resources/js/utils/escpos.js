@@ -73,25 +73,18 @@ export function useBluetoothPrinter() {
     onDisconnected();
   };
 
-  const printBase64 = async (base64String) => {
-    if (!base64String) {
-      window.print();
-      return;
-    }
-
-    if (!isSupported.value) {
-      window.print();
-      return;
-    }
-
-    if (!isConnected.value || !printCharacteristic.value) {
-      const wantConnect = confirm('Hubungkan ke Printer Bluetooth? (Klik Batal jika menggunakan printer thermal USB / Driver Windows)');
-      if (wantConnect) {
-        await connect();
+  const printBase64 = async (base64String, fallbackPrintFn = null) => {
+    const doFallback = () => {
+      if (typeof fallbackPrintFn === 'function') {
+        fallbackPrintFn();
       } else {
         window.print();
-        return;
       }
+    };
+
+    if (!base64String || !isSupported || !isConnected.value || !printCharacteristic.value) {
+      doFallback();
+      return;
     }
 
     isPrinting.value = true;
@@ -117,8 +110,8 @@ export function useBluetoothPrinter() {
       }
     } catch (err) {
       console.error('Bluetooth Print error:', err);
-      alert('Gagal mengirim ke printer Bluetooth: ' + err.message + '. Mengalihkan ke cetak browser...');
-      window.print();
+      alert('Gagal mengirim ke printer Bluetooth: ' + err.message + '. Mengalihkan ke cetak thermal...');
+      doFallback();
     } finally {
       isPrinting.value = false;
     }

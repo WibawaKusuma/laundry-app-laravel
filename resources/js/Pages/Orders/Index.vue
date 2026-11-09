@@ -1,12 +1,13 @@
 <script setup>
 import { ref } from 'vue';
-import { router, Link } from '@inertiajs/vue3';
+import { router, Link, usePage } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import OrderCard from '@/Components/Orders/OrderCard.vue';
 import OrderTableView from '@/Components/Orders/OrderTableView.vue';
 import OrderDetailModal from '@/Components/Orders/OrderDetailModal.vue';
 import PaymentModal from '@/Components/POS/PaymentModal.vue';
 import { useBluetoothPrinter } from '@/utils/escpos.js';
+import { printThermalReceipt } from '@/utils/thermalPrinter';
 import { Search, ShoppingBag, Kanban, ListFilter } from '@lucide/vue';
 
 const props = defineProps({
@@ -18,7 +19,7 @@ const props = defineProps({
 const searchQuery = ref(props.filters.search || ''), activeStatus = ref(props.filters.status || 'semua');
 const activePaymentStatus = ref(props.filters.payment_status || ''), viewMode = ref('kanban');
 const selectedOrder = ref(null), showDetailModal = ref(false), showPayModal = ref(false);
-const modalReadyWaUrl = ref(null), modalReceiptWaUrl = ref(null);
+const modalReadyWaUrl = ref(null), modalReceiptWaUrl = ref(null), page = usePage();
 
 const applyFilters = () => {
   router.get('/orders', {
@@ -76,7 +77,10 @@ const handleThermalPrint = async (order) => {
     const res = await fetch(`/pos/transactions/${order.id}/receipt`);
     if (!res.ok) throw new Error('Gagal mengambil data nota');
     const data = await res.json();
-    const { printBase64 } = useBluetoothPrinter(); await printBase64(data.escpos_58);
+    const { printBase64 } = useBluetoothPrinter();
+    await printBase64(data.escpos_58, () => {
+      printThermalReceipt(data, page.props.configs, page.props.active_branch, page.props.auth?.user?.name);
+    });
   } catch (e) {
     alert(e.message || 'Gagal cetak struk');
   }
