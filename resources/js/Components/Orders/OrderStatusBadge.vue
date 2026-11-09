@@ -23,37 +23,37 @@ const props = defineProps({
 
 const statusMap = {
   antrian: {
-    label: 'Antrian',
+    label: 'Proses (Antrian)',
     icon: Clock,
-    classes: 'bg-slate-100 text-slate-700 border-slate-200',
-    dot: 'bg-slate-400',
+    classes: 'bg-amber-50 text-amber-800 border-amber-200',
+    dot: 'bg-amber-500',
   },
   cuci: {
-    label: 'Mencuci',
+    label: 'Proses (Cuci)',
     icon: Waves,
     classes: 'bg-blue-50 text-blue-700 border-blue-200',
     dot: 'bg-blue-500',
   },
   kering: {
-    label: 'Pengeringan',
+    label: 'Proses (Kering)',
     icon: Wind,
     classes: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     dot: 'bg-cyan-500',
   },
   setrika: {
-    label: 'Setrika & Lipat',
+    label: 'Proses (Setrika)',
     icon: Sparkles,
     classes: 'bg-purple-50 text-purple-700 border-purple-200',
     dot: 'bg-purple-500',
   },
   siap_ambil: {
-    label: 'Siap Ambil',
+    label: 'Siap Diambil',
     icon: PackageCheck,
-    classes: 'bg-amber-50 text-amber-800 border-amber-200 ring-1 ring-amber-300',
-    dot: 'bg-amber-500',
+    classes: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    dot: 'bg-indigo-500',
   },
   selesai: {
-    label: 'Selesai (Diambil)',
+    label: 'Sudah Diambil',
     icon: CheckCircle2,
     classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     dot: 'bg-emerald-500',

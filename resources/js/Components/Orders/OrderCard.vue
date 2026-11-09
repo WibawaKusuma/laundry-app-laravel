@@ -1,9 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import OrderStatusBadge from './OrderStatusBadge.vue';
 import { 
   User, 
-  Phone, 
   Calendar, 
   AlertTriangle, 
   Check, 
@@ -48,26 +46,25 @@ const deadlineStatus = computed(() => {
   };
 });
 
-// Next status workflow progression
+// Next status workflow progression (3-stage simplified flow)
 const nextAction = computed(() => {
-  switch (props.order.status) {
-    case 'antrian':
-      return { status: 'cuci', label: 'Cuci', classes: 'bg-blue-600 hover:bg-blue-700 text-white' };
-    case 'cuci':
-      return { status: 'kering', label: 'Keringkan', classes: 'bg-cyan-600 hover:bg-cyan-700 text-white' };
-    case 'kering':
-      return { status: 'setrika', label: 'Setrika', classes: 'bg-purple-600 hover:bg-purple-700 text-white' };
-    case 'setrika':
-      return { status: 'siap_ambil', label: 'Siap Ambil', classes: 'bg-amber-600 hover:bg-amber-700 text-white' };
-    case 'siap_ambil':
-      return { 
-        status: 'selesai', 
-        label: isPaid.value ? 'Ambil (Selesai)' : 'Bayar & Ambil', 
-        classes: isPaid.value ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-600 hover:bg-rose-700 text-white' 
-      };
-    default:
-      return null;
+  if (['antrian', 'cuci', 'kering', 'setrika'].includes(props.order.status)) {
+    return { 
+      status: 'siap_ambil', 
+      label: 'Siap Diambil', 
+      classes: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' 
+    };
   }
+  if (props.order.status === 'siap_ambil') {
+    return { 
+      status: 'selesai', 
+      label: isPaid.value ? 'Serahkan' : 'Bayar & Serahkan', 
+      classes: isPaid.value 
+        ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs' 
+        : 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs' 
+    };
+  }
+  return null;
 });
 
 const handleNextAction = () => {
@@ -103,93 +100,104 @@ const handleNextAction = () => {
     </div>
 
     <!-- Body: Customer & Items -->
-    <div class="p-3.5 space-y-2.5 flex-1">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0 flex-1">
-          <h4 class="font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors text-sm truncate">
-            {{ order.customer_name || 'Pelanggan Umum' }}
-          </h4>
-          <p class="text-xs text-slate-400 flex items-center gap-1 mt-0.5 truncate">
-            <Phone class="w-3 h-3 text-slate-400 shrink-0" />
-            <span class="truncate">{{ order.customer_phone || '-' }}</span>
-          </p>
-        </div>
-        <OrderStatusBadge :status="order.status" size="sm" class="shrink-0" />
+    <div class="p-3.5 space-y-2 flex-1">
+      <!-- Customer Info (Clean & Balanced) -->
+      <div class="flex items-center justify-between gap-2">
+        <h4 class="font-semibold text-slate-800 group-hover:text-indigo-600 transition-colors text-xs sm:text-[13px] truncate">
+          {{ order.customer_name || 'Pelanggan Umum' }}
+        </h4>
+        <span 
+          v-if="order.customer_phone && order.customer_phone !== '-'" 
+          class="text-[11px] text-slate-400 font-normal shrink-0"
+        >
+          {{ order.customer_phone }}
+        </span>
       </div>
 
-      <!-- Perfume, Pieces & Rack Location badges -->
-      <div v-if="order.perfume_name || order.total_pieces > 0 || order.rack_location" class="flex items-center gap-1.5 flex-wrap">
-        <span v-if="order.perfume_name" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-100/80 font-normal text-[11px]">
-          🌸 {{ order.perfume_name }}
-        </span>
-        <span v-if="order.total_pieces > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-100/80 font-normal text-[11px]">
-          👕 {{ order.total_pieces }} Pcs
-        </span>
-        <span v-if="order.rack_location" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 font-medium text-[11px]">
+      <!-- Badges: Rack Location, Perfume & Pieces -->
+      <div v-if="order.rack_location || order.perfume_name || order.total_pieces > 0" class="flex items-center gap-1.5 flex-wrap">
+        <span v-if="order.rack_location" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold text-[10px]">
           📍 {{ order.rack_location }}
         </span>
+        <span v-if="order.perfume_name" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-100/80 font-normal text-[10px]">
+          🌸 {{ order.perfume_name }}
+        </span>
+        <span v-if="order.total_pieces > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-100/80 font-normal text-[10px]">
+          👕 {{ order.total_pieces }} Pcs
+        </span>
       </div>
 
-      <!-- Items Summary -->
+      <!-- Items Summary (Compact) -->
       <div class="bg-slate-50/80 rounded-xl p-2.5 text-xs text-slate-600 space-y-1 border border-slate-100/80">
         <div v-for="(item, idx) in (order.items || []).slice(0, 2)" :key="idx" class="flex justify-between items-center gap-2">
-          <span class="truncate font-medium text-slate-700">{{ item.qty }} {{ item.unit_name }} {{ item.package_name }}</span>
-          <span class="text-slate-400 text-[11px] shrink-0">Rp {{ Number(item.subtotal).toLocaleString('id-ID') }}</span>
+          <span class="truncate font-medium text-slate-700 text-[11px]">{{ item.qty }} {{ item.unit_name }} {{ item.package_name }}</span>
+          <span class="text-slate-400 text-[10px] shrink-0">Rp {{ Number(item.subtotal).toLocaleString('id-ID') }}</span>
         </div>
-        <div v-if="(order.items || []).length > 2" class="text-[11px] text-slate-400 italic">
+        <div v-if="(order.items || []).length > 2" class="text-[10px] text-slate-400 italic">
           + {{ order.items.length - 2 }} layanan lainnya...
         </div>
       </div>
     </div>
 
-    <!-- Footer: Price, Payment Status & Action Button -->
-    <div class="px-3.5 py-2.5 border-t border-slate-100 bg-white flex items-center justify-between gap-2" @click.stop>
-      <div class="min-w-0 flex-1">
-        <div class="text-[10px] uppercase font-medium text-slate-400 tracking-wider">Total</div>
-        <div class="text-sm font-semibold text-slate-900 truncate">Rp {{ grandTotalFormatted }}</div>
-        <div class="mt-0.5">
-          <span 
-            v-if="isPaid" 
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 px-1.5 py-0.2 rounded-full whitespace-nowrap"
-          >
-            <Check class="w-2.5 h-2.5" /> Lunas
-          </span>
-          <span 
-            v-else-if="Number(order.remaining_balance) < Number(order.grand_total) && Number(order.remaining_balance) > 0" 
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-amber-800 bg-amber-50 border border-amber-200/60 px-1.5 py-0.2 rounded-full whitespace-nowrap"
-          >
-            DP • Sisa Rp {{ Number(order.remaining_balance).toLocaleString('id-ID') }}
-          </span>
-          <span 
-            v-else 
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-rose-700 bg-rose-50 border border-rose-200/60 px-1.5 py-0.2 rounded-full whitespace-nowrap"
-          >
-            Belum Lunas
-          </span>
+    <!-- Footer: Price, Payment Status & Action Buttons -->
+    <div class="px-3.5 py-2.5 border-t border-slate-100 bg-white space-y-2" @click.stop>
+      <!-- Row 1: Total & Payment Status (Uncramped, Never Truncated) -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-baseline gap-1.5 min-w-0">
+          <span class="text-[10px] uppercase font-medium text-slate-400">Total:</span>
+          <span class="text-xs sm:text-sm font-semibold text-slate-900 truncate">Rp {{ grandTotalFormatted }}</span>
         </div>
+        <span 
+          v-if="isPaid" 
+          class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full shrink-0"
+        >
+          <Check class="w-2.5 h-2.5" /> Lunas
+        </span>
+        <span 
+          v-else-if="Number(order.remaining_balance) < Number(order.grand_total) && Number(order.remaining_balance) > 0" 
+          class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full shrink-0"
+        >
+          DP • Sisa Rp {{ Number(order.remaining_balance).toLocaleString('id-ID') }}
+        </span>
+        <span 
+          v-else 
+          class="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-full shrink-0"
+        >
+          Belum Lunas
+        </span>
       </div>
 
-      <!-- Fast Action Progression -->
-      <div class="flex items-center gap-1 shrink-0">
+      <!-- Row 2: Action Buttons (Comfortable & Balanced) -->
+      <div v-if="order.status !== 'selesai'" class="flex items-center gap-2 pt-0.5">
         <!-- Quick WhatsApp button if siap_ambil -->
         <button 
           v-if="order.status === 'siap_ambil'"
           @click.stop="emit('openWhatsAppReady', order)"
-          class="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+          class="h-8 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 flex items-center justify-center gap-1 text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0"
           title="Kirim Notifikasi WA Siap Ambil"
         >
-          <MessageCircle class="w-4 h-4" />
+          <MessageCircle class="w-3.5 h-3.5 text-emerald-600" />
+          <span>WA</span>
         </button>
 
+        <!-- Main Progression Button -->
         <button 
           v-if="nextAction"
           @click.stop="handleNextAction"
-          class="h-9 px-3 rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+          class="h-8 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer flex-1"
           :class="nextAction.classes"
         >
           <span>{{ nextAction.label }}</span>
           <ChevronRight class="w-3.5 h-3.5" />
         </button>
+      </div>
+
+      <!-- Selesai Archive State -->
+      <div v-else class="flex items-center justify-between text-[11px] text-slate-400 pt-0.5">
+        <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-lg text-[10px]">
+          <Check class="w-3 h-3" /> Sudah Diambil
+        </span>
+        <span class="text-[10px] text-slate-400 font-normal">Selesai</span>
       </div>
     </div>
   </div>

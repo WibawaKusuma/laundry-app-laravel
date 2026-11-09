@@ -24,24 +24,25 @@ const isEditingRack = ref(false);
 const isPaid = computed(() => props.order?.payment_status === 'lunas');
 
 const steps = [
-  { key: 'antrian', label: 'Antrian' },
-  { key: 'cuci', label: 'Cuci' },
-  { key: 'kering', label: 'Kering' },
-  { key: 'setrika', label: 'Setrika' },
-  { key: 'siap_ambil', label: 'Siap Ambil' },
-  { key: 'selesai', label: 'Selesai' },
+  { key: 'antrian', label: '1. Proses Pengerjaan', activeMatches: ['antrian', 'cuci', 'kering', 'setrika'] },
+  { key: 'siap_ambil', label: '2. Siap Diambil', activeMatches: ['siap_ambil'] },
+  { key: 'selesai', label: '3. Sudah Diambil', activeMatches: ['selesai'] },
 ];
+
+const isStepActive = (step) => step.activeMatches.includes(props.order?.status);
 
 const canChangeTo = (targetKey) => {
   if (!props.order) return false;
   if (props.order.status === 'batal') return false;
   if (props.order.status === 'selesai' && targetKey !== 'selesai') return false;
-  if (targetKey === 'selesai' && !isPaid.value) return false;
   return true;
 };
 
 const handleStepClick = (targetKey) => {
-  if (!canChangeTo(targetKey) || props.order.status === targetKey) return;
+  if (targetKey === 'selesai' && !isPaid.value) {
+    emit('openPay', props.order);
+    return;
+  }
   const rack = targetKey === 'siap_ambil' ? (newRackLocation.value || props.order.rack_location) : undefined;
   emit('updateStatus', props.order, targetKey, { rack_location: rack });
 };
@@ -136,22 +137,22 @@ const formatDate = (dateStr) => {
         <!-- Workflow Stepper Progression -->
         <div>
           <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Progres Pengerjaan</h4>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button 
               v-for="step in steps" 
               :key="step.key"
               @click="handleStepClick(step.key)"
-              :disabled="!canChangeTo(step.key) || order.status === step.key"
-              class="p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center min-h-[54px] cursor-pointer"
+              :disabled="!canChangeTo(step.key) || isStepActive(step)"
+              class="p-3 rounded-xl border text-center transition-all flex flex-col items-center justify-center min-h-[48px] cursor-pointer"
               :class="[
-                order.status === step.key 
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm font-semibold' 
+                isStepActive(step) 
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs font-semibold' 
                   : canChangeTo(step.key)
                     ? 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200 font-medium'
                     : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
               ]"
             >
-              <span class="text-xs">{{ step.label }}</span>
+              <span class="text-xs font-semibold">{{ step.label }}</span>
             </button>
           </div>
           <p v-if="!isPaid" class="text-xs text-rose-600 mt-2 flex items-center gap-1">

@@ -24,9 +24,11 @@ class OrderController extends Controller
         $search = trim((string) $request->query('search', ''));
         $paymentStatus = $request->query('payment_status');
 
+        $perPage = (int) $request->query('per_page', 60);
+
         $orders = $this->buildOrderQuery($status, $search, $paymentStatus)
             ->orderByDesc('transactions.entry_date')
-            ->paginate(20)
+            ->paginate($perPage)
             ->withQueryString();
 
         $this->attachDetails($orders);
@@ -122,7 +124,9 @@ class OrderController extends Controller
             ->leftJoin('branches', 'transactions.branch_id', '=', 'branches.id')
             ->select('transactions.*', 'customers.name as customer_name', 'customers.phone as customer_phone', 'customers.customer_type', 'branches.name as branch_name');
 
-        if ($status !== 'semua' && in_array($status, UpdateOrderStatusAction::ALLOWED_STATUSES, true)) {
+        if ($status === 'proses') {
+            $query->whereIn('transactions.status', ['antrian', 'cuci', 'kering', 'setrika']);
+        } elseif ($status !== 'semua' && in_array($status, UpdateOrderStatusAction::ALLOWED_STATUSES, true)) {
             $query->where('transactions.status', $status);
         }
         if ($paymentStatus && in_array($paymentStatus, ['lunas', 'belum_lunas'], true)) {
@@ -179,9 +183,8 @@ class OrderController extends Controller
     private function getStageCounts(): array
     {
         return [
-            'semua' => DB::table('transactions')->count(),
-            'antrian' => DB::table('transactions')->where('status', 'antrian')->count(),
-            'proses' => DB::table('transactions')->whereIn('status', ['cuci', 'kering', 'setrika'])->count(),
+            'semua' => DB::table('transactions')->where('status', '!=', 'batal')->count(),
+            'proses' => DB::table('transactions')->whereIn('status', ['antrian', 'cuci', 'kering', 'setrika'])->count(),
             'siap_ambil' => DB::table('transactions')->where('status', 'siap_ambil')->count(),
             'selesai' => DB::table('transactions')->where('status', 'selesai')->count(),
             'batal' => DB::table('transactions')->where('status', 'batal')->count(),

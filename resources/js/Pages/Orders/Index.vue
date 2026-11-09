@@ -87,11 +87,9 @@ const handleThermalPrint = async (order) => {
 };
 
 const kanbanColumns = [
-  { key: 'antrian', label: 'Antrian', dot: 'bg-slate-400', filter: (o) => o.status === 'antrian' },
-  { key: 'proses', label: 'Cuci & Kering', dot: 'bg-blue-500', filter: (o) => ['cuci', 'kering'].includes(o.status) },
-  { key: 'setrika', label: 'Setrika & Packing', dot: 'bg-purple-500', filter: (o) => o.status === 'setrika' },
-  { key: 'siap_ambil', label: 'Siap Ambil', dot: 'bg-amber-500', filter: (o) => o.status === 'siap_ambil' },
-  { key: 'selesai', label: 'Selesai (Diambil)', dot: 'bg-emerald-500', filter: (o) => o.status === 'selesai' },
+  { key: 'proses', label: 'Proses Pengerjaan', dot: 'bg-amber-500', sublabel: 'Sedang dicuci & disetrika', filter: (o) => ['antrian', 'cuci', 'kering', 'setrika'].includes(o.status) },
+  { key: 'siap_ambil', label: 'Siap Diambil', dot: 'bg-indigo-500', sublabel: 'Sudah wangi di rak', filter: (o) => o.status === 'siap_ambil' },
+  { key: 'selesai', label: 'Sudah Diambil', dot: 'bg-emerald-500', sublabel: 'Diserahkan ke pelanggan', filter: (o) => o.status === 'selesai' },
 ];
 
 const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn);
@@ -122,11 +120,10 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
       <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
         <button 
           v-for="tab in [
-            { key: 'semua', label: 'Semua', count: counts.semua },
-            { key: 'antrian', label: 'Antrian', count: counts.antrian },
-            { key: 'proses', label: 'Proses', count: counts.proses },
-            { key: 'siap_ambil', label: 'Siap Ambil', count: counts.siap_ambil },
-            { key: 'selesai', label: 'Selesai', count: counts.selesai },
+            { key: 'semua', label: 'Semua Order', count: counts.semua },
+            { key: 'proses', label: 'Proses Pengerjaan', count: counts.proses },
+            { key: 'siap_ambil', label: 'Siap Diambil', count: counts.siap_ambil },
+            { key: 'selesai', label: 'Sudah Diambil', count: counts.selesai },
           ]"
           :key="tab.key"
           @click="handleStatusTab(tab.key)"
@@ -185,17 +182,20 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
         </div>
       </div>
 
-      <!-- Kanban Board View (Scrollable horizontally on tablet/mobile, flex-1 on 2xl) -->
-      <div v-if="viewMode === 'kanban'" class="flex gap-4 overflow-x-auto pb-6 items-start snap-x scroll-smooth">
+      <!-- Kanban Board View: 3 Columns Grid -->
+      <div v-if="viewMode === 'kanban'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start pb-6">
         <div 
           v-for="col in kanbanColumns" 
           :key="col.key" 
-          class="w-[280px] sm:w-[300px] xl:w-[320px] 2xl:flex-1 shrink-0 snap-start bg-slate-100/70 rounded-2xl p-3 border border-slate-200/80 flex flex-col min-h-[520px]"
+          class="w-full bg-slate-100/70 rounded-2xl p-3 sm:p-3.5 border border-slate-200/80 flex flex-col min-h-[520px]"
         >
           <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80 px-1">
             <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full" :class="col.dot"></span>
-              <h3 class="font-semibold text-xs uppercase tracking-wider text-slate-600">{{ col.label }}</h3>
+              <span class="w-2.5 h-2.5 rounded-full" :class="col.dot"></span>
+              <div>
+                <h3 class="font-semibold text-xs uppercase tracking-wider text-slate-700">{{ col.label }}</h3>
+                <p class="text-[10px] text-slate-400 font-normal leading-none mt-0.5">{{ col.sublabel }}</p>
+              </div>
             </div>
             <span class="text-xs font-semibold bg-white text-slate-700 border border-slate-200/80 px-2.5 py-0.5 rounded-full shadow-2xs">
               {{ getColumnOrders(col.filter).length }}

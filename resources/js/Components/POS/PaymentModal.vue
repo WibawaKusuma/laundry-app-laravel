@@ -4,23 +4,16 @@ import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles, Coins, Flower2 } 
 import PaymentCashForm from '@/Components/POS/PaymentCashForm.vue';
 
 const props = defineProps({
-  show: Boolean,
-  subtotal: { type: Number, default: 0 },
-  discount: { type: Number, default: 0 },
-  grandTotal: { type: Number, default: 0 },
-  benefitDescription: { type: String, default: null },
-  customer: { type: Object, default: () => ({}) },
-  transaction: { type: Object, default: null },
+  show: Boolean, subtotal: { type: Number, default: 0 }, discount: { type: Number, default: 0 },
+  grandTotal: { type: Number, default: 0 }, benefitDescription: { type: String, default: null },
+  customer: { type: Object, default: () => ({}) }, transaction: { type: Object, default: null },
   paymentMethods: { type: Array, default: () => [{ id: 1, name: 'Tunai (Cash)' }, { id: 2, name: 'Transfer / QRIS' }] },
   isSubmitting: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['close', 'submit', 'success']);
-const selectedMethodId = ref(1);
-const amountPaid = ref(0);
-const paymentStatus = ref('belum_lunas');
-const perfumeName = ref('Lavender');
-const isProcessingSettlement = ref(false);
+const selectedMethodId = ref(1), amountPaid = ref(0), paymentStatus = ref('belum_lunas');
+const perfumeName = ref('Lavender'), isProcessingSettlement = ref(false);
 const perfumes = ['Lavender', 'Akasia', 'Ocean Fresh', 'Sakura', 'Tanpa Parfum'];
 
 const isExistingOrder = computed(() => !!props.transaction);
@@ -28,19 +21,14 @@ const effectiveGrandTotal = computed(() => props.transaction ? Number(props.tran
 const effectiveCustomerName = computed(() => props.transaction ? (props.transaction.customer_name || 'Pelanggan Umum') : (props.customer?.name || 'Pelanggan Umum'));
 const isSplitLayout = computed(() => paymentStatus.value !== 'belum_lunas' || isExistingOrder.value);
 
-watch(() => props.show, (val) => {
-  if (val) {
-    if (props.transaction) {
-      amountPaid.value = effectiveGrandTotal.value;
-      paymentStatus.value = 'lunas';
-    } else {
-      amountPaid.value = 0;
-      paymentStatus.value = 'belum_lunas';
-    }
+watch([() => props.show, () => props.transaction], ([showVal, trxVal]) => {
+  if (showVal) {
+    amountPaid.value = trxVal ? effectiveGrandTotal.value : 0;
+    paymentStatus.value = trxVal ? 'lunas' : 'belum_lunas';
     selectedMethodId.value = props.paymentMethods[0]?.id || 1;
     perfumeName.value = 'Lavender';
   }
-});
+}, { immediate: true });
 
 const change = computed(() => (paymentStatus.value === 'belum_lunas' || paymentStatus.value === 'dp') ? 0 : Math.max(0, amountPaid.value - effectiveGrandTotal.value));
 const remainingDue = computed(() => paymentStatus.value === 'dp' ? Math.max(0, effectiveGrandTotal.value - (amountPaid.value || 0)) : 0);
@@ -118,58 +106,76 @@ const handleSubmit = async () => {
       <div class="p-5 overflow-y-auto flex-1">
         <div :class="isSplitLayout ? 'grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5' : 'space-y-3.5'">
           <!-- Kolom Kiri: Ringkasan Tagihan & Atribut -->
-          <div class="space-y-3.5">
-            <div class="py-3 px-4 rounded-2xl bg-gradient-to-b from-indigo-50/70 via-indigo-50/30 to-slate-50 border border-indigo-100/80 flex flex-col items-center justify-center text-center">
-              <span class="text-[10px] sm:text-[11px] font-bold text-indigo-600/80 uppercase tracking-wider">{{ isExistingOrder ? 'Sisa Tagihan yang Harus Dibayar' : 'Total Tagihan Bersih' }}</span>
-              <div class="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">{{ formatCurrency(effectiveGrandTotal) }}</div>
-              <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                <Sparkles class="w-3 h-3 text-emerald-600" /><span>{{ benefitDescription }} • -{{ formatCurrency(discount) }}</span>
+          <div class="space-y-3.5 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="py-3 px-4 rounded-2xl bg-gradient-to-b from-indigo-50/70 via-indigo-50/30 to-slate-50 border border-indigo-100/80 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] sm:text-[11px] font-bold text-indigo-600/80 uppercase tracking-wider">{{ isExistingOrder ? 'Sisa Tagihan yang Harus Dibayar' : 'Total Tagihan Bersih' }}</span>
+                <div class="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">{{ formatCurrency(effectiveGrandTotal) }}</div>
+                <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                  <Sparkles class="w-3 h-3 text-emerald-600" /><span>{{ benefitDescription }} • -{{ formatCurrency(discount) }}</span>
+                </div>
               </div>
-            </div>
 
-            <div v-if="!isExistingOrder">
-              <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Opsi Pembayaran</label>
-              <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-100 border border-slate-200/60 gap-1">
-                <button
-                  v-for="opt in [
-                    { id: 'belum_lunas', label: 'Bayar Nanti', icon: Clock, active: 'bg-white text-indigo-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-indigo-600' },
-                    { id: 'lunas', label: 'Lunas', icon: Check, active: 'bg-white text-emerald-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-emerald-600' },
-                    { id: 'dp', label: 'Bayar DP', icon: Coins, active: 'bg-white text-amber-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-amber-600' },
-                  ]"
-                  :key="opt.id"
-                  :id="'btn-option-' + opt.id"
-                  type="button"
-                  @click="selectStatus(opt.id)"
-                  class="py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer min-h-[44px] border"
-                  :class="paymentStatus === opt.id ? opt.active : 'border-transparent text-slate-500 hover:text-slate-800'"
-                >
-                  <component :is="opt.icon" class="w-4 h-4" :class="paymentStatus === opt.id ? opt.iconColor : 'text-slate-400'" />
-                  <span>{{ opt.label }}</span>
-                </button>
+              <!-- Rincian Finansial untuk Pelunasan Order (Keseimbangan Kolom) -->
+              <div v-if="isExistingOrder && transaction" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-2">
+                <div class="flex justify-between text-slate-500 font-medium">
+                  <span>Total Tagihan:</span>
+                  <span class="font-semibold text-slate-700">{{ formatCurrency(transaction.grand_total) }}</span>
+                </div>
+                <div class="flex justify-between text-slate-500 font-medium">
+                  <span>Sudah Terbayar:</span>
+                  <span class="font-semibold text-emerald-600">{{ formatCurrency(transaction.total_paid || 0) }}</span>
+                </div>
+                <div class="flex justify-between text-slate-700 font-bold border-t border-slate-200/70 pt-2">
+                  <span>Sisa Pelunasan:</span>
+                  <span class="text-indigo-600">{{ formatCurrency(effectiveGrandTotal) }}</span>
+                </div>
               </div>
-            </div>
 
-            <div v-if="!isExistingOrder" class="space-y-1.5">
-              <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pilihan Aroma Parfum</label>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                <button
-                  v-for="p in perfumes"
-                  :key="p"
-                  type="button"
-                  @click="perfumeName = p"
-                  class="px-2.5 py-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer"
-                  :class="perfumeName === p ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold shadow-2xs' : 'bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50 hover:border-slate-300'"
-                >
-                  <Flower2 class="w-3.5 h-3.5" :class="perfumeName === p ? 'text-purple-600' : 'text-slate-400'" />
-                  <span class="truncate">{{ p }}</span>
-                </button>
+              <div v-if="!isExistingOrder">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Opsi Pembayaran</label>
+                <div class="grid grid-cols-3 p-1 rounded-2xl bg-slate-100 border border-slate-200/60 gap-1">
+                  <button
+                    v-for="opt in [
+                      { id: 'belum_lunas', label: 'Bayar Nanti', icon: Clock, active: 'bg-white text-indigo-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-indigo-600' },
+                      { id: 'lunas', label: 'Lunas', icon: Check, active: 'bg-white text-emerald-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-emerald-600' },
+                      { id: 'dp', label: 'Bayar DP', icon: Coins, active: 'bg-white text-amber-700 font-bold shadow-xs border-slate-200/60', iconColor: 'text-amber-600' },
+                    ]"
+                    :key="opt.id"
+                    :id="'btn-option-' + opt.id"
+                    type="button"
+                    @click="selectStatus(opt.id)"
+                    class="py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer min-h-[44px] border"
+                    :class="paymentStatus === opt.id ? opt.active : 'border-transparent text-slate-500 hover:text-slate-800'"
+                  >
+                    <component :is="opt.icon" class="w-4 h-4" :class="paymentStatus === opt.id ? opt.iconColor : 'text-slate-400'" />
+                    <span>{{ opt.label }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="!isExistingOrder" class="space-y-1.5">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pilihan Aroma Parfum</label>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  <button
+                    v-for="p in perfumes"
+                    :key="p"
+                    type="button"
+                    @click="perfumeName = p"
+                    class="px-2.5 py-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer"
+                    :class="perfumeName === p ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold shadow-2xs' : 'bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50 hover:border-slate-300'"
+                  >
+                    <Flower2 class="w-3.5 h-3.5" :class="perfumeName === p ? 'text-purple-600' : 'text-slate-400'" />
+                    <span class="truncate">{{ p }}</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- Kolom Kanan: Tender Finansial -->
-          <div v-if="isSplitLayout" class="space-y-3.5 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-5 flex flex-col justify-between">
-            <div class="space-y-3.5">
+          <div v-if="isSplitLayout" class="space-y-3 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-5 flex flex-col justify-between">
+            <div class="space-y-3">
               <div class="space-y-1.5">
                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Metode Pembayaran</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -186,19 +192,26 @@ const handleSubmit = async () => {
                 </div>
               </div>
 
-              <PaymentCashForm
-                v-if="selectedMethodId === 1"
-                v-model="amountPaid"
-                :payment-status="paymentStatus"
-                :effective-grand-total="effectiveGrandTotal"
-                :change="change"
-                :remaining-due="remainingDue"
-              />
+              <!-- Container Konten Dinamis Terkalibrasi (Zero Layout Shift) -->
+              <div class="min-h-[178px] flex flex-col justify-between">
+                <PaymentCashForm
+                  v-if="selectedMethodId === 1"
+                  v-model="amountPaid"
+                  :payment-status="paymentStatus"
+                  :effective-grand-total="effectiveGrandTotal"
+                  :change="change"
+                  :remaining-due="remainingDue"
+                />
 
-              <div v-else class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 text-center space-y-2">
-                <QrCode class="w-10 h-10 text-indigo-600 mx-auto" />
-                <p class="text-xs font-semibold text-slate-700">Pembayaran Non-Tunai / QRIS</p>
-                <p class="text-[11px] text-slate-500">Tunjukkan kode QRIS toko kepada pelanggan atau konfirmasi mutasi transfer.</p>
+                <div v-else class="h-full min-h-[178px] p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex flex-col items-center justify-center text-center space-y-2">
+                  <div class="w-10 h-10 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shadow-xs">
+                    <QrCode class="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Pembayaran Non-Tunai / QRIS</p>
+                    <p class="text-[11px] text-slate-500 mt-1 max-w-[220px] leading-relaxed">Tunjukkan kode QRIS toko kepada pelanggan atau konfirmasi mutasi transfer.</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
