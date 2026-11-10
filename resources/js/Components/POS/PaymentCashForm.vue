@@ -61,7 +61,7 @@ const smartPresets = computed(() => {
             :value="modelValue"
             @input="$emit('update:modelValue', Number($event.target.value))"
             type="number"
-            class="w-full pl-11 pr-4 py-2 text-lg sm:text-xl font-bold rounded-xl border border-slate-300 bg-white focus:outline-hidden focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+            class="w-full pl-11 pr-4 py-2 text-lg sm:text-xl font-bold tabular-nums rounded-xl border border-slate-300 bg-white focus:outline-hidden focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
             placeholder="0"
           />
         </div>
@@ -91,11 +91,11 @@ const smartPresets = computed(() => {
     <!-- Feedback Kembalian / Sisa DP -->
     <div v-if="paymentStatus === 'lunas'" class="p-2.5 sm:p-3 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-between">
       <span class="text-xs font-medium text-emerald-800">Kembalian:</span>
-      <span class="text-base font-bold text-emerald-600">{{ formatCurrency(change) }}</span>
+      <span class="text-base font-bold text-emerald-600 tabular-nums">{{ formatCurrency(change) }}</span>
     </div>
     <div v-if="paymentStatus === 'dp'" class="p-2.5 sm:p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between">
       <span class="text-xs font-semibold text-amber-800">Sisa Saat Ambil:</span>
-      <span class="text-base font-bold text-amber-900">{{ formatCurrency(remainingDue) }}</span>
+      <span class="text-base font-bold text-amber-900 tabular-nums">{{ formatCurrency(remainingDue) }}</span>
     </div>
   </div>
 </template>

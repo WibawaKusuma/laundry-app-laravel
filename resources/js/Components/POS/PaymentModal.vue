@@ -2,6 +2,9 @@
 import { ref, computed, watch } from 'vue';
 import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles, Coins, Flower2 } from '@lucide/vue';
 import PaymentCashForm from '@/Components/POS/PaymentCashForm.vue';
+import { useToast } from '@/composables/useToast';
+
+const toast = useToast();
 
 const props = defineProps({
   show: Boolean, subtotal: { type: Number, default: 0 }, discount: { type: Number, default: 0 },
@@ -48,7 +51,7 @@ const submitButtonLabel = computed(() => {
 
 const handleSubmit = async () => {
   if (isExistingOrder.value) {
-    if (selectedMethodId.value === 1 && amountPaid.value < effectiveGrandTotal.value) return alert('Uang tunai kurang dari sisa tagihan!');
+    if (selectedMethodId.value === 1 && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang tunai kurang dari sisa tagihan!');
     isProcessingSettlement.value = true;
     try {
       const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
@@ -62,15 +65,15 @@ const handleSubmit = async () => {
       emit('success', data);
       emit('close');
     } catch (e) {
-      alert(e.message);
+      toast.error(e.message);
     } finally {
       isProcessingSettlement.value = false;
     }
     return;
   }
 
-  if (paymentStatus.value === 'lunas' && selectedMethodId.value === 1 && amountPaid.value < effectiveGrandTotal.value) return alert('Uang yang diterima kurang dari total tagihan!');
-  if (paymentStatus.value === 'dp' && amountPaid.value <= 0) return alert('Nominal DP harus lebih dari Rp 0!');
+  if (paymentStatus.value === 'lunas' && selectedMethodId.value === 1 && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang yang diterima kurang dari total tagihan!');
+  if (paymentStatus.value === 'dp' && amountPaid.value <= 0) return toast.warning('Nominal DP harus lebih dari Rp 0!');
 
   emit('submit', {
     payment_method_id: selectedMethodId.value,
@@ -110,8 +113,8 @@ const handleSubmit = async () => {
             <div class="space-y-3">
               <div class="py-3 px-4 rounded-2xl bg-gradient-to-b from-indigo-50/70 via-indigo-50/30 to-slate-50 border border-indigo-100/80 flex flex-col items-center justify-center text-center">
                 <span class="text-[10px] sm:text-[11px] font-bold text-indigo-600/80 uppercase tracking-wider">{{ isExistingOrder ? 'Sisa Tagihan yang Harus Dibayar' : 'Total Tagihan Bersih' }}</span>
-                <div class="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">{{ formatCurrency(effectiveGrandTotal) }}</div>
-                <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                <div class="text-2xl font-bold text-slate-900 tracking-tight tabular-nums mt-0.5">{{ formatCurrency(effectiveGrandTotal) }}</div>
+                <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 tabular-nums">
                   <Sparkles class="w-3 h-3 text-emerald-600" /><span>{{ benefitDescription }} • -{{ formatCurrency(discount) }}</span>
                 </div>
               </div>
@@ -120,15 +123,15 @@ const handleSubmit = async () => {
               <div v-if="isExistingOrder && transaction" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-2">
                 <div class="flex justify-between text-slate-500 font-medium">
                   <span>Total Tagihan:</span>
-                  <span class="font-semibold text-slate-700">{{ formatCurrency(transaction.grand_total) }}</span>
+                  <span class="font-semibold text-slate-700 tabular-nums">{{ formatCurrency(transaction.grand_total) }}</span>
                 </div>
                 <div class="flex justify-between text-slate-500 font-medium">
                   <span>Sudah Terbayar:</span>
-                  <span class="font-semibold text-emerald-600">{{ formatCurrency(transaction.total_paid || 0) }}</span>
+                  <span class="font-semibold text-emerald-600 tabular-nums">{{ formatCurrency(transaction.total_paid || 0) }}</span>
                 </div>
                 <div class="flex justify-between text-slate-700 font-bold border-t border-slate-200/70 pt-2">
                   <span>Sisa Pelunasan:</span>
-                  <span class="text-indigo-600">{{ formatCurrency(effectiveGrandTotal) }}</span>
+                  <span class="text-indigo-600 tabular-nums">{{ formatCurrency(effectiveGrandTotal) }}</span>
                 </div>
               </div>
 

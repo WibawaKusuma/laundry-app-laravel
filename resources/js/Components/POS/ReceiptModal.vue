@@ -1,9 +1,12 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { CheckCircle2, MessageCircle, Printer, X, ArrowRight, Bluetooth, Loader2, Phone } from '@lucide/vue';
+import { CheckCircle2, MessageCircle, Printer, X, ArrowRight, Bluetooth, Loader2, Phone, Flower2 } from '@lucide/vue';
 import { useBluetoothPrinter } from '@/utils/escpos';
 import { printThermalReceipt } from '@/utils/thermalPrinter';
 import { usePage } from '@inertiajs/vue3';
+import { useToast } from '@/composables/useToast';
+
+const toast = useToast();
 
 const props = defineProps({
   show: Boolean,
@@ -62,7 +65,7 @@ const openWhatsApp = () => {
 const sendCustomWhatsApp = () => {
   const phone = customPhone.value.replace(/[^0-9]/g, '');
   if (!phone) {
-    alert('Masukkan nomor WhatsApp yang valid!');
+    toast.warning('Masukkan nomor WhatsApp yang valid!');
     return;
   }
   const cleanPhone = phone.startsWith('0') ? '62' + phone.slice(1) : (phone.startsWith('8') ? '62' + phone : phone);
@@ -125,9 +128,12 @@ const handleThermalPrint = async () => {
           </div>
           <div v-if="orderData.transaction?.perfume_name || orderData.transaction?.total_pieces > 0" class="flex items-center justify-between text-slate-500 font-medium">
             <span>Parfum & Potong:</span>
-            <span class="font-semibold text-slate-700">
-              <span v-if="orderData.transaction?.perfume_name">🌸 {{ orderData.transaction.perfume_name }}</span>
-              <span v-if="orderData.transaction?.total_pieces > 0"> ({{ orderData.transaction.total_pieces }} Pcs)</span>
+            <span class="font-semibold text-slate-700 flex items-center gap-1">
+              <span v-if="orderData.transaction?.perfume_name" class="inline-flex items-center gap-1">
+                <Flower2 class="w-3.5 h-3.5 text-purple-600" />
+                <span>{{ orderData.transaction.perfume_name }}</span>
+              </span>
+              <span v-if="orderData.transaction?.total_pieces > 0">({{ orderData.transaction.total_pieces }} Pcs)</span>
             </span>
           </div>
           <div v-if="orderData.transaction?.payment_status === 'lunas'" class="flex items-center justify-between pt-1 border-t border-slate-200">

@@ -100,6 +100,7 @@ watch(
 );
 
 let unbindSuccess = null;
+let customEventHandler = null;
 
 onMounted(() => {
   unbindSuccess = router.on('success', (event) => {
@@ -110,8 +111,8 @@ onMounted(() => {
     if (flash?.info) addToast({ message: flash.info, type: 'info' });
   });
 
-  // Handler custom event window agar komponen Vue lain bisa memanggil window.$toast(...)
-  const handleCustomEvent = (e) => {
+  // Handler custom event window agar komponen Vue lain bisa memanggil window.$toast(...) atau useToast()
+  customEventHandler = (e) => {
     if (typeof e.detail === 'string') {
       addToast({ message: e.detail });
     } else if (e.detail?.message) {
@@ -119,7 +120,7 @@ onMounted(() => {
     }
   };
 
-  window.addEventListener('toast', handleCustomEvent);
+  window.addEventListener('toast', customEventHandler);
   window.$toast = (detail) => {
     if (typeof detail === 'string') addToast({ message: detail });
     else if (detail?.message) addToast(detail);
@@ -128,6 +129,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (unbindSuccess) unbindSuccess();
+  if (customEventHandler) window.removeEventListener('toast', customEventHandler);
   toasts.value.forEach((t) => t.timer && clearTimeout(t.timer));
 });
 </script>

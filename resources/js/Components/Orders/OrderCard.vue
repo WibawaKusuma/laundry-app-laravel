@@ -7,8 +7,12 @@ import {
   Check, 
   ChevronRight, 
   MessageCircle, 
-  CreditCard 
+  CreditCard,
+  MapPin,
+  Flower2,
+  Shirt
 } from '@lucide/vue';
+import { formatPhone, formatCurrency } from '@/utils/formatters';
 
 const props = defineProps({
   order: {
@@ -61,7 +65,7 @@ const nextAction = computed(() => {
       label: isPaid.value ? 'Serahkan' : 'Bayar & Serahkan', 
       classes: isPaid.value 
         ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs' 
-        : 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs' 
+        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' 
     };
   }
   return null;
@@ -108,22 +112,25 @@ const handleNextAction = () => {
         </h4>
         <span 
           v-if="order.customer_phone && order.customer_phone !== '-'" 
-          class="text-[11px] text-slate-400 font-normal shrink-0"
+          class="text-[11px] text-slate-500 font-mono tracking-tight shrink-0"
         >
-          {{ order.customer_phone }}
+          {{ formatPhone(order.customer_phone) }}
         </span>
       </div>
 
-      <!-- Badges: Rack Location, Perfume & Pieces -->
+      <!-- Badges: Rack Location, Perfume & Pieces (Clean SVG Icons) -->
       <div v-if="order.rack_location || order.perfume_name || order.total_pieces > 0" class="flex items-center gap-1.5 flex-wrap">
         <span v-if="order.rack_location" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold text-[10px]">
-          📍 {{ order.rack_location }}
+          <MapPin class="w-3 h-3 text-amber-600" />
+          <span>{{ order.rack_location }}</span>
         </span>
-        <span v-if="order.perfume_name" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-100/80 font-normal text-[10px]">
-          🌸 {{ order.perfume_name }}
+        <span v-if="order.perfume_name" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-100/80 font-medium text-[10px]">
+          <Flower2 class="w-3 h-3 text-purple-600" />
+          <span>{{ order.perfume_name }}</span>
         </span>
-        <span v-if="order.total_pieces > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-100/80 font-normal text-[10px]">
-          👕 {{ order.total_pieces }} Pcs
+        <span v-if="order.total_pieces > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-100/80 font-medium text-[10px]">
+          <Shirt class="w-3 h-3 text-sky-600" />
+          <span>{{ order.total_pieces }} Pcs</span>
         </span>
       </div>
 
@@ -145,7 +152,7 @@ const handleNextAction = () => {
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-baseline gap-1.5 min-w-0">
           <span class="text-[10px] uppercase font-medium text-slate-400">Total:</span>
-          <span class="text-xs sm:text-sm font-semibold text-slate-900 truncate">Rp {{ grandTotalFormatted }}</span>
+          <span class="text-xs sm:text-sm font-semibold text-slate-900 tabular-nums truncate">Rp {{ grandTotalFormatted }}</span>
         </div>
         <span 
           v-if="isPaid" 
@@ -155,7 +162,7 @@ const handleNextAction = () => {
         </span>
         <span 
           v-else-if="Number(order.remaining_balance) < Number(order.grand_total) && Number(order.remaining_balance) > 0" 
-          class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full shrink-0"
+          class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full tabular-nums shrink-0"
         >
           DP • Sisa Rp {{ Number(order.remaining_balance).toLocaleString('id-ID') }}
         </span>

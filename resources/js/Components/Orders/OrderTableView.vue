@@ -1,5 +1,6 @@
 <script setup>
 import OrderStatusBadge from './OrderStatusBadge.vue';
+import { MapPin, Flower2 } from '@lucide/vue';
 
 defineProps({
   orders: {
@@ -50,12 +51,14 @@ defineEmits(['openDetail']);
               </div>
             </td>
             <td class="p-3.5">
-              <div v-if="order.rack_location" class="font-medium text-amber-800 text-[11px]">
-                📍 {{ order.rack_location }}
+              <div v-if="order.rack_location" class="font-medium text-amber-800 text-[11px] flex items-center gap-1">
+                <MapPin class="w-3 h-3 text-amber-600" />
+                <span>{{ order.rack_location }}</span>
               </div>
               <div v-else class="text-slate-400 text-[11px]">-</div>
-              <div v-if="order.perfume_name" class="text-[10px] text-purple-700 mt-0.5 font-normal">
-                🌸 {{ order.perfume_name }}
+              <div v-if="order.perfume_name" class="text-[10px] text-purple-700 mt-0.5 font-normal flex items-center gap-1">
+                <Flower2 class="w-3 h-3 text-purple-600" />
+                <span>{{ order.perfume_name }}</span>
               </div>
             </td>
             <td class="p-3.5 text-slate-600 font-normal">{{ new Date(order.deadline).toLocaleDateString('id-ID') }}</td>

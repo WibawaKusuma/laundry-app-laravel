@@ -1,17 +1,15 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { X, Search, UserPlus, UserCheck, Phone, Check, Loader2 } from '@lucide/vue';
+import { X, Search, UserPlus, UserCheck, UserX, Phone, Check, Loader2 } from '@lucide/vue';
+import { useToast } from '@/composables/useToast';
+import { formatPhone } from '@/utils/formatters';
+
+const toast = useToast();
 
 const props = defineProps({
   show: Boolean,
-  customers: {
-    type: Array,
-    default: () => [],
-  },
-  selectedCustomerId: {
-    type: [Number, String, null],
-    default: null,
-  },
+  customers: { type: Array, default: () => [] },
+  selectedCustomerId: { type: [Number, String, null], default: null },
 });
 
 const emit = defineEmits(['close', 'select']);
@@ -22,23 +20,13 @@ const isSearching = ref(false);
 const serverResults = ref(null);
 let searchDebounce = null;
 
-const newCustomer = ref({
-  name: '',
-  phone: '',
-  address: '',
-  customer_type: 'umum',
-});
+const newCustomer = ref({ name: '', phone: '', address: '', customer_type: 'umum' });
 
 const displayCustomers = computed(() => {
-  if (serverResults.value !== null) {
-    return serverResults.value;
-  }
+  if (serverResults.value !== null) return serverResults.value;
   const q = searchQuery.value.toLowerCase().trim();
   if (!q) return props.customers;
-  return props.customers.filter(c => 
-    (c.name || '').toLowerCase().includes(q) || 
-    (c.phone || '').toLowerCase().includes(q)
-  );
+  return props.customers.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q));
 });
 
 watch(searchQuery, (newVal) => {
@@ -50,16 +38,11 @@ watch(searchQuery, (newVal) => {
     return;
   }
 
-  // Debounce 250ms to query live database via backend
   searchDebounce = setTimeout(async () => {
     isSearching.value = true;
     try {
-      const res = await fetch(`/pos/customers/search?q=${encodeURIComponent(q)}`, {
-        headers: { 'Accept': 'application/json' }
-      });
-      if (res.ok) {
-        serverResults.value = await res.json();
-      }
+      const res = await fetch(`/pos/customers/search?q=${encodeURIComponent(q)}`, { headers: { 'Accept': 'application/json' } });
+      if (res.ok) serverResults.value = await res.json();
     } catch (e) {
       console.error('Failed to search customers:', e);
     } finally {
@@ -77,22 +60,21 @@ const handleSelect = (cust) => {
 };
 
 const handleSelectGuest = () => {
-  handleSelect({
-    id: null,
-    name: 'Pelanggan Umum',
-    phone: '',
-    customer_type: 'umum',
-    member_points: 0,
-  });
+  handleSelect({ id: null, name: 'Pelanggan Umum', phone: '', customer_type: 'umum', member_points: 0 });
+};
+
+const openCreateWithSearch = () => {
+  isCreatingNew.value = true;
+  newCustomer.value.name = searchQuery.value.trim();
 };
 
 const handleCreateAndSelect = () => {
   if (!newCustomer.value.name.trim()) {
-    alert('Nama pelanggan wajib diisi!');
+    toast.warning('Nama pelanggan wajib diisi!');
     return;
   }
   handleSelect({
-    id: null, // will be resolved/created on checkout
+    id: null,
     name: newCustomer.value.name.trim(),
     phone: newCustomer.value.phone.trim(),
     address: newCustomer.value.address.trim(),
@@ -187,37 +169,54 @@ const handleCreateAndSelect = () => {
         </div>
       </div>
 
-      <!-- Customer List -->
-      <div class="p-4 space-y-2 overflow-y-auto flex-1">
-        <div v-if="displayCustomers.length === 0" class="py-8 text-center text-slate-400">
-          <p class="text-xs font-medium">Tidak ada pelanggan ditemukan</p>
+      <!-- Customer List (Anchored Height: Zero Layout Shift) -->
+      <div class="p-4 space-y-2 overflow-y-auto h-[360px]">
+        <!-- Actionable Empty State -->
+        <div v-if="displayCustomers.length === 0" class="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+            <UserX class="w-6 h-6" />
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-slate-700">Pelanggan tidak ditemukan</p>
+            <p class="text-xs text-slate-400 mt-0.5 max-w-[240px]">Tidak ada member yang cocok dengan "{{ searchQuery }}"</p>
+          </div>
+          <button
+            v-if="searchQuery"
+            type="button"
+            @click="openCreateWithSearch"
+            class="px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <UserPlus class="w-3.5 h-3.5" />
+            <span>Daftarkan "{{ searchQuery }}"</span>
+          </button>
         </div>
 
+        <!-- Customer Rows -->
         <div
           v-for="c in displayCustomers"
           :key="c.id"
           @click="handleSelect(c)"
-          class="p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 transition-all cursor-pointer flex items-center justify-between min-h-[56px]"
+          class="p-3.5 rounded-2xl border border-slate-200/80 hover:border-indigo-400 hover:bg-indigo-50/30 transition-all cursor-pointer flex items-center justify-between min-h-[58px]"
           :class="selectedCustomerId === c.id ? 'bg-indigo-50 border-indigo-400' : 'bg-white'"
         >
-          <div>
+          <div class="min-w-0 pr-3">
             <div class="flex items-center gap-2">
-              <span class="font-semibold text-slate-800 text-sm">{{ c.name }}</span>
+              <span class="font-semibold text-slate-800 text-sm truncate">{{ c.name }}</span>
               <span 
-                class="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full"
-                :class="(c.customer_type || c.type) === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
+                class="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0"
+                :class="(c.customer_type || c.type) === 'mitra' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'"
               >
                 {{ c.customer_type || c.type || 'umum' }}
               </span>
             </div>
-            <div class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-              <Phone class="w-3 h-3 text-slate-400" />
-              <span>{{ c.phone || 'Tanpa telepon' }}</span>
+            <div class="text-xs text-slate-500 font-mono tabular-nums flex items-center gap-1.5 mt-0.5">
+              <Phone class="w-3 h-3 text-slate-400 shrink-0" />
+              <span>{{ formatPhone(c.phone) }}</span>
             </div>
           </div>
 
-          <div class="text-right">
-            <span class="text-xs font-semibold text-indigo-600 block">{{ c.member_points || 0 }} Poin</span>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-bold text-indigo-600 block tabular-nums">{{ c.member_points || 0 }} Poin</span>
             <span class="text-[10px] text-slate-400 font-normal">Saldo Member</span>
           </div>
         </div>

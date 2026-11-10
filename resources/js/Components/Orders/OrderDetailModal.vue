@@ -5,7 +5,8 @@ import OrderPaymentHistory from './OrderPaymentHistory.vue';
 import OrderStatusTimeline from './OrderStatusTimeline.vue';
 import { 
   X, MessageCircle, Printer, CreditCard, Calendar, Clock, 
-  AlertCircle, Phone, MapPin, Sparkles, Layers, ListFilter, History
+  AlertCircle, Phone, MapPin, Sparkles, Layers, ListFilter, History,
+  Flower2, Shirt
 } from '@lucide/vue';
 
 const props = defineProps({
@@ -108,11 +109,13 @@ const formatDate = (dateStr) => {
           <!-- Badges Bar: Perfume, Pieces, Rack Location -->
           <div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 flex-wrap">
-              <span v-if="order.perfume_name" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 font-medium">
-                🌸 {{ order.perfume_name }}
+              <span v-if="order.perfume_name" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 font-medium">
+                <Flower2 class="w-3.5 h-3.5 text-purple-600" />
+                <span>{{ order.perfume_name }}</span>
               </span>
-              <span v-if="order.total_pieces > 0" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-medium">
-                👕 {{ order.total_pieces }} Pcs
+              <span v-if="order.total_pieces > 0" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 font-medium">
+                <Shirt class="w-3.5 h-3.5 text-sky-600" />
+                <span>{{ order.total_pieces }} Pcs</span>
               </span>
             </div>
 

@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { useToast } from '@/composables/useToast';
 
 const bluetoothDevice = ref(null);
 const printCharacteristic = ref(null);
@@ -110,7 +111,7 @@ export function useBluetoothPrinter() {
       }
     } catch (err) {
       console.error('Bluetooth Print error:', err);
-      alert('Gagal mengirim ke printer Bluetooth: ' + err.message + '. Mengalihkan ke cetak thermal...');
+      useToast().warning('Gagal mengirim ke printer Bluetooth: ' + err.message + '. Mengalihkan ke cetak thermal...');
       doFallback();
     } finally {
       isPrinting.value = false;

@@ -2,6 +2,9 @@
 import { ref } from 'vue';
 import { X, Printer, Bluetooth, CheckCircle2, AlertCircle, Play, Loader2 } from '@lucide/vue';
 import { useBluetoothPrinter } from '@/utils/escpos';
+import { useToast } from '@/composables/useToast';
+
+const toast = useToast();
 
 defineProps({
   show: Boolean,
@@ -19,7 +22,7 @@ const handleConnect = async () => {
     await connect();
   } catch (err) {
     if (err.name !== 'NotFoundError') {
-      alert('Gagal menghubungkan printer: ' + err.message);
+      toast.error('Gagal menghubungkan printer: ' + err.message);
     }
   } finally {
     isConnecting.value = false;

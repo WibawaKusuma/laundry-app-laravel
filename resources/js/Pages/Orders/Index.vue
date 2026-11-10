@@ -8,13 +8,11 @@ import OrderDetailModal from '@/Components/Orders/OrderDetailModal.vue';
 import PaymentModal from '@/Components/POS/PaymentModal.vue';
 import { useBluetoothPrinter } from '@/utils/escpos.js';
 import { printThermalReceipt } from '@/utils/thermalPrinter';
+import { useToast } from '@/composables/useToast';
 import { Search, ShoppingBag, Kanban, ListFilter } from '@lucide/vue';
 
-const props = defineProps({
-  orders: Object,
-  counts: Object,
-  filters: Object,
-});
+const props = defineProps({ orders: Object, counts: Object, filters: Object });
+const toast = useToast();
 
 const searchQuery = ref(props.filters.search || ''), activeStatus = ref(props.filters.status || 'semua');
 const activePaymentStatus = ref(props.filters.payment_status || ''), viewMode = ref('kanban');
@@ -82,7 +80,7 @@ const handleThermalPrint = async (order) => {
       printThermalReceipt(data, page.props.configs, page.props.active_branch, page.props.auth?.user?.name);
     });
   } catch (e) {
-    alert(e.message || 'Gagal cetak struk');
+    toast.error(e.message || 'Gagal cetak struk');
   }
 };
 

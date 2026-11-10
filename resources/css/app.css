@@ -30,8 +30,21 @@
     background: #94a3b8;
 }
 
-/* Touch active feedback */
-.touch-press:active {
-    transform: scale(0.97);
+/* Touch active feedback & Big-Tech UI primitives */
+.touch-press:active,
+.btn-touch:active {
+    transform: scale(0.98);
     transition: transform 0.1s ease;
+}
+
+/* Financial Ledger Numbers (Stripe/Square Standard: Anti-Jitter) */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Touch-First Interactive Targets (Apple HIG Standard) */
+.btn-touch {
+    min-height: 44px;
+    touch-action: manipulation;
+    user-select: none;
 }

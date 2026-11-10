@@ -12,7 +12,10 @@ import ReceiptModal from '@/Components/POS/ReceiptModal.vue';
 import PrinterModal from '@/Components/POS/PrinterModal.vue';
 import { useCart } from '@/composables/useCart';
 import { useBluetoothPrinter } from '@/utils/escpos';
+import { useToast } from '@/composables/useToast';
 import { Search, ShoppingBag, Printer, Bluetooth } from '@lucide/vue';
+
+const toast = useToast();
 
 const props = defineProps({
   categories: { type: Array, default: () => [] },
@@ -82,7 +85,7 @@ const onConfirmKeypad = ({ package: pkg, qty, piece_count, notes }) => {
     } else {
       addItem(pkg, qty, notes, piece_count);
     }
-  } catch (err) { alert(err.message); }
+  } catch (err) { toast.error(err.message); }
 };
 
 const onSubmitPayment = async (paymentData) => {
@@ -118,9 +121,10 @@ const onSubmitPayment = async (paymentData) => {
     showPaymentModal.value = false;
     showReceiptModal.value = true;
     clearCart();
+    toast.success('Pesanan berhasil disimpan!');
   } catch (err) {
     console.error('Submit order error:', err);
-    alert(err.message);
+    toast.error(err.message || 'Gagal menyimpan transaksi');
   } finally { isSubmittingOrder.value = false; }
 };
 

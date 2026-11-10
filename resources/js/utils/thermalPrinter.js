@@ -1,3 +1,5 @@
+import { useToast } from '@/composables/useToast';
+
 /**
  * Dedicated Thermal Receipt Printer Helper
  * Uses an isolated hidden iframe to guarantee 100% reliable 1-page 58mm/80mm thermal receipt printing,
@@ -5,7 +7,7 @@
  */
 export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, cashierName = 'Kasir') {
   if (!orderData || !orderData.transaction) {
-    alert('Data transaksi tidak ditemukan untuk dicetak.');
+    useToast().error('Data transaksi tidak ditemukan untuk dicetak.');
     return;
   }
 

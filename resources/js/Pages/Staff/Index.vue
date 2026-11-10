@@ -4,10 +4,13 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import StaffKPICards from '@/Components/Staff/StaffKPICards.vue';
 import StaffModal from '@/Components/Staff/StaffModal.vue';
+import { useToast } from '@/composables/useToast';
 import { 
   Users, UserPlus, Search, Store, ShieldCheck, 
   KeyRound, Edit3, CheckCircle2 
 } from '@lucide/vue';
+
+const toast = useToast();
 
 const props = defineProps({
   staff: { type: Array, default: () => [] },
@@ -52,7 +55,7 @@ const openEditModal = (u) => { editingStaff.value = u; showModal.value = true; }
 
 const toggleActive = (id) => {
   if (currentUser.value.id === id) {
-    alert('Anda tidak dapat menonaktifkan akun yang sedang login.');
+    toast.warning('Anda tidak dapat menonaktifkan akun yang sedang login.');
     return;
   }
   router.post(`/staff/${id}/toggle-active`, {}, { preserveScroll: true });

@@ -129,6 +129,34 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
    - **Height Anchoring (Penguncian Tinggi Dinamis)**: Kontainer konten dinamis (tab switch / toggle method) WAJIB memiliki dimensi tinggi terkalibrasi (`min-h-[...]` atau `h-[...]` yang identik antar-state). Tombol aksi di bagian footer modal (*Batal*, *Proses Pelunasan*) WAJIB tetap diam di posisinya (*anchored/pinned*), tidak boleh bergeser bahkan 1 pixel pun saat kasir berganti-ganti metode pembayaran.
    - **Pemberian Bobot Visual Berimbang (Balanced Split Columns)**: Pada modal split (2 kolom), kolom kiri (ringkasan tagihan & rincian finansial) dan kolom kanan (tender & metode pembayaran) harus seimbang secara visual. Jangan biarkan satu sisi kosong melompong sementara sisi lain penuh, agar modal terlihat kokoh, proporsional, dan berkelas enterprise.
    - **Pencegahan Re-render Glitch pada Modal**: Watcher state modal yang menggunakan `v-if` wajib menyertakan `{ immediate: true }` atau inisialisasi state awal yang sinkron agar tidak ada jeda perhitungan angka atau nilai default yang tertinggal saat modal baru saja terbuka.
+8. **Standar Angka Finansial Tabular & Formatter Terpusat (Stripe Standard: Anti-Jitter)**:
+   - Seluruh nominal rupiah, sisa tagihan, timbangan kg, pcs, dan nomor nota WAJIB menyertakan kelas CSS `tabular-nums` atau `font-mono`.
+   - **Tujuan**: Mencegah angka bergoyang (*number jitter*) saat keranjang kasir bertambah atau saat mengetik nominal tender pelunasan.
+   - **Format Nomor Telepon Kasir**: Nomor telepon/WhatsApp wajib diformat menggunakan `formatPhone()` dari `@/utils/formatters.js` (contoh: `0857-9244-3445`) agar mudah dicocokkan kasir dalam 1 detik.
+9. **Larangan Mutlak Dialog Browser Native (Zero alert & confirm)**:
+   - DILARANG KERAS menggunakan `window.alert()` atau `window.confirm()` bawaan browser. Native dialog membekukan thread JavaScript, merusak estetika SaaS, dan berisiko diblokir oleh browser tablet kasir.
+   - Seluruh notifikasi sukses, peringatan, atau error WAJIB menggunakan composable `useToast()` (`toast.success()`, `toast.error()`, `toast.warning()`).
+   - Aksi destruktif (hapus/batalkan) WAJIB menggunakan komponen dialog modal konfirmasi (`ConfirmModal.vue`).
+10. **Standar Ikonografi & Strategi Penempatan Ikon (Big-Tech Iconography Pattern & Anti-Visual Noise)**:
+   - **Hierarki 4-Skala Ukuran Mutlak**:
+     - *Micro (14–16px / `w-3.5 h-3.5` - `w-4 h-4`)*: Khusus metadata chip, label status, inline indicator (parfum, rak, timbangan).
+     - *Base (20px / `w-5 h-5`)*: Tombol aksi utama, menu navigasi sidebar, prefix input.
+     - *Header (24px / `w-6 h-6`)*: Header modal, KPI cards ringkasan.
+     - *Hero (40–48px / `w-10 h-10` - `w-12 h-12`)*: Empty state tengah layar, QRIS icon box.
+   - **Harmonisasi Ketebalan Garis (Stroke-Width)**:
+     - Gunakan stroke konsisten `1.75px` atau `2px` (standar Lucide). Dilarang mencampur outline tipis lidi dengan solid blok tebal di layar yang sama.
+   - **Strategi Penempatan Ikon (Kapan Harus & Kapan DILARANG Menggunakan Ikon)**:
+     - **WAJIB Menggunakan Ikon**:
+       1. *Navigasi & Menu*: Mempercepat pemindaian visual instan (`ShoppingBag`, `Layers`, `Users`).
+       2. *Metadata Chip*: Membedakan atribut barang laundry secara instan (`Flower2` untuk Parfum, `MapPin` untuk Rak, `Shirt` untuk Pcs pakaian, `Phone` untuk kontak).
+       3. *Aksi Kritis & Tombol Cepat*: (`MessageCircle` untuk WA, `Printer` untuk Cetak, `CreditCard` untuk Bayar).
+       4. *State Kosong (Empty State)*: Ikon representatif di tengah area kosong (`UserX`, `PackageOpen`).
+     - **DILARANG Menggunakan Ikon (Anti-Clutter / Anti-Visual Noise)**:
+       1. *Nama Pelanggan & Judul Tabel*: DILARANG menaruh ikon orang (`User`) di depan setiap baris nama di tabel/kartu jika nama pelanggan sudah memiliki hierarki font yang jelas. Menumpuk ikon nama menimbulkan polusi visual (*icon soup*).
+       2. *Nominal Finansial & Harga*: DILARANG menaruh ikon koin/dompet di samping nominal rupiah (`Rp 45.000` sudah sangat jelas teksnya). Nominal finansial harus bersih dengan tipografi tabular.
+       3. *Tombol Panjang*: Dilarang memasang ikon dekoratif yang tidak menambah makna jika teks tombol sudah sangat padat.
+   - **Larangan Mutlak Emoji Sistem Operasi**:
+     - DILARANG KERAS menggunakan emoji bawaan OS (seperti 🌸, 📍, 👕) untuk indikator data. Gunakan selalu komponen SVG vektor `@lucide/vue` yang tajam, terstandar, dan konsisten di semua sistem operasi (iOS, Android, Windows, Mac).
 
 ---
 
@@ -147,3 +175,6 @@ Setiap AI Agent sebelum menganggap sebuah task selesai, wajib memvalidasi hal be
 - [ ] **Standar Status & Aksi Teruji**: Kolom status menggunakan Toggle Switch terpisah dari kolom aksi, bebas dari risiko misclick di tablet.
 - [ ] **Lebar Kontainer Seragam**: Seluruh halaman menggunakan `w-full max-w-7xl mx-auto` agar tidak terjadi penyusutan lebar (*width collapse*).
 - [ ] **Stabilitas Modal Teruji (Zero Layout Shift)**: Pergantian opsi/tab di modal (seperti Tunai vs QRIS) tidak menyebabkan pergeseran tinggi modal (*zero layout jump/blink*), posisi tombol footer tetap terkunci (*anchored*).
+- [ ] **Bebas Native Dialog**: Seluruh notifikasi menggunakan `useToast()`, tidak ada sisa `alert()` atau `confirm()` di kode.
+- [ ] **Angka Finansial Tabular**: Nominal uang dan timbangan menggunakan `tabular-nums` untuk mencegah angka bergoyang.
+- [ ] **Standar Ikonografi & Bebas Emoji OS**: Semua indikator menggunakan SVG vektor Lucide terstandar, tidak ada emoji mentah OS.
