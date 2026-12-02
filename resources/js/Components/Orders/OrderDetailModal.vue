@@ -204,7 +204,7 @@ const formatDate = (dateStr) => {
               <span>Rp {{ Number(order.subtotal_normal || 0).toLocaleString('id-ID') }}</span>
             </div>
             <div v-if="Number(order.discount_total) > 0" class="flex justify-between text-emerald-600 font-medium">
-              <span>Diskon Promo / Reward</span>
+              <span>Diskon</span>
               <span>- Rp {{ Number(order.discount_total).toLocaleString('id-ID') }}</span>
             </div>
             <div class="flex justify-between text-base font-semibold text-slate-900 pt-1 border-t border-slate-200">

@@ -8,6 +8,7 @@ use App\Actions\Tenant\ProcessPaymentAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreTransactionRequest;
 use App\Services\BenefitCalculatorService;
+use App\Services\BranchContextService;
 use App\Services\ReceiptBuilderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class POSController extends Controller
 {
     public function index(Request $request): Response
     {
+        $branchId = BranchContextService::resolveBranchId($request->user());
         $categories = DB::table('categories')->get();
         $packages = DB::table('packages')
             ->leftJoin('categories', 'packages.category_id', '=', 'categories.id')
@@ -28,7 +30,14 @@ class POSController extends Controller
             ->select('packages.*', 'categories.name as category_name', 'units.name as unit_name')
             ->orderBy('packages.id')
             ->get();
-        $customers = DB::table('customers')->where('is_active', true)->orderBy('name')->get();
+
+        // Pelanggan terkunci per cabang aktif (dibatasi 100 untuk performa awal; sisanya via searchCustomers)
+        $customers = DB::table('customers')
+            ->where('branch_id', $branchId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(100)
+            ->get();
         $paymentMethods = DB::table('payment_methods')->where('is_active', true)->get();
 
         return Inertia::render('POS/Index', [
@@ -41,8 +50,11 @@ class POSController extends Controller
 
     public function searchCustomers(Request $request): JsonResponse
     {
+        $branchId = BranchContextService::resolveBranchId($request->user());
         $q = trim((string) $request->input('q', ''));
-        $query = DB::table('customers')->where('is_active', true);
+        $query = DB::table('customers')
+            ->where('branch_id', $branchId)
+            ->where('is_active', true);
 
         if (!empty($q)) {
             $query->where(function ($sub) use ($q) {
@@ -56,12 +68,14 @@ class POSController extends Controller
 
     public function calculate(Request $request, BenefitCalculatorService $calculator): JsonResponse
     {
+        $branchId = BranchContextService::resolveBranchId($request->user());
         $items = $request->input('items', []);
         $customerId = $request->input('customer_id');
-        $useReward = (bool) $request->input('use_reward', false);
 
-        $customer = $customerId ? DB::table('customers')->where('id', $customerId)->first() : null;
-        $result = $calculator->calculate($items, $customer, $useReward);
+        $customer = $customerId
+            ? DB::table('customers')->where('id', $customerId)->where('branch_id', $branchId)->first()
+            : null;
+        $result = $calculator->calculate($items, $customer);
 
         return response()->json($result);
     }
@@ -95,9 +109,10 @@ class POSController extends Controller
         ]);
     }
 
-    public function printReceipt(int $id, ReceiptBuilderService $receiptBuilder): JsonResponse
+    public function printReceipt(Request $request, int $id, ReceiptBuilderService $receiptBuilder): JsonResponse
     {
-        $trx = DB::table('transactions')->where('id', $id)->first();
+        $branchId = BranchContextService::resolveBranchId($request->user());
+        $trx = DB::table('transactions')->where('id', $id)->where('branch_id', $branchId)->first();
         if (!$trx) {
             return response()->json(['message' => 'Transaksi tidak ditemukan'], 404);
         }
@@ -107,15 +122,17 @@ class POSController extends Controller
             ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
             ->where('transaction_details.transaction_id', $id)
             ->where('transaction_details.is_cancelled', false)
-            ->select('transaction_details.*', 'packages.name as package_name', 'units.name as unit_name')
+            ->select(
+                'transaction_details.*',
+                DB::raw('COALESCE(transaction_details.package_name_snapshot, packages.name) as package_name'),
+                DB::raw('COALESCE(transaction_details.unit_name_snapshot, units.name) as unit_name')
+            )
             ->get()
             ->toArray();
 
         $customer = $trx->customer_id ? DB::table('customers')->where('id', $trx->customer_id)->first() : null;
-        if ($customer) {
-            $trx->customer_name = $customer->name;
-            $trx->customer_phone = $customer->phone;
-        }
+        $trx->customer_name = $trx->customer_name_snapshot ?? $customer?->name ?? 'Pelanggan Umum';
+        $trx->customer_phone = $trx->customer_phone_snapshot ?? $customer?->phone;
 
         $configs = DB::table('configs')->pluck('value', 'key')->toArray();
         return response()->json([
@@ -130,16 +147,26 @@ class POSController extends Controller
 
     public function pay(Request $request, int $id, ProcessPaymentAction $action): JsonResponse|RedirectResponse
     {
+        $branchId = BranchContextService::resolveBranchId($request->user());
+        if (!DB::table('transactions')->where('id', $id)->where('branch_id', $branchId)->exists()) {
+            return $request->wantsJson()
+                ? response()->json(['message' => 'Transaksi tidak ditemukan pada cabang ini'], 404)
+                : back()->with('error', 'Transaksi tidak ditemukan pada cabang ini.');
+        }
+
         $validated = $request->validate([
-            'payment_method_id' => 'required|integer',
+            'payment_method_id' => 'required|integer|exists:payment_methods,id',
             'amount_paid' => 'required|numeric|min:0',
+            'idempotency_key' => 'nullable|string|max:64',
         ]);
 
         $result = $action->execute(
             $id,
             $validated['payment_method_id'],
             $validated['amount_paid'],
-            $request->user()?->id
+            $request->user()?->id,
+            $branchId,
+            $validated['idempotency_key'] ?? null
         );
 
         if ($request->wantsJson()) {
@@ -151,15 +178,18 @@ class POSController extends Controller
 
     public function cancel(Request $request, int $id, CancelTransactionAction $action): JsonResponse|RedirectResponse
     {
+        $branchId = BranchContextService::resolveBranchId($request->user());
+        if (!DB::table('transactions')->where('id', $id)->where('branch_id', $branchId)->exists()) {
+            return $request->wantsJson()
+                ? response()->json(['message' => 'Transaksi tidak ditemukan pada cabang ini'], 404)
+                : back()->with('error', 'Transaksi tidak ditemukan pada cabang ini.');
+        }
+
         $validated = $request->validate([
             'reason' => 'required|string|min:3',
         ]);
 
-        $result = $action->execute(
-            $id,
-            $validated['reason'],
-            $request->user()?->id
-        );
+        $result = $action->execute($id, $validated['reason'], $request->user()?->id, $branchId);
 
         if ($request->wantsJson()) {
             return response()->json($result);

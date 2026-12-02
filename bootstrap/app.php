@@ -26,10 +26,6 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             return route('login');
         });
-        $middleware->validateCsrfTokens(except: [
-            'pos/calculate',
-            'orders/*/status',
-        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

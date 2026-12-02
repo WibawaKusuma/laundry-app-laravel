@@ -8,6 +8,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  paymentMethods: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const emit = defineEmits(['close']);
@@ -15,6 +19,7 @@ const emit = defineEmits(['close']);
 const form = useForm({
   expense_date: new Date().toISOString().slice(0, 10),
   category: props.categories[0] || 'Operasional',
+  payment_method_id: props.paymentMethods[0]?.id || 1,
   description: '',
   amount: '',
   notes: '',
@@ -132,7 +137,7 @@ const submit = () => {
               min="1" 
               required 
               placeholder="0" 
-              class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-base font-black text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden min-h-[48px]"
+              class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 text-base font-semibold tabular-nums text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden min-h-[48px]"
             />
           </div>
           <div v-if="form.errors.amount" class="text-rose-500 text-[11px] mt-1">{{ form.errors.amount }}</div>
@@ -145,11 +150,24 @@ const submit = () => {
               :key="amt" 
               type="button" 
               @click="setAmount(amt)"
-              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-bold transition-colors cursor-pointer"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-xs font-medium tabular-nums transition-colors cursor-pointer"
             >
               {{ amt >= 1000 ? (amt / 1000) + 'k' : amt }}
             </button>
           </div>
+        </div>
+
+        <!-- Sumber Dana (Kas Laci vs Transfer) -->
+        <div v-if="paymentMethods.length > 0">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Sumber Dana
+          </label>
+          <select 
+            v-model="form.payment_method_id" 
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white min-h-[44px] focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer"
+          >
+            <option v-for="pm in paymentMethods" :key="pm.id" :value="pm.id">{{ pm.name }}</option>
+          </select>
         </div>
 
         <!-- Catatan Tambahan (Opsional) -->

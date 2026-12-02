@@ -1,5 +1,5 @@
 <script setup>
-import { Users, Building2, Award } from '@lucide/vue';
+import { Users, Building2, CheckCircle2 } from '@lucide/vue';
 
 defineProps({
   summary: {
@@ -42,12 +42,12 @@ defineProps({
     </div>
 
     <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-3.5 hover:border-slate-300 transition-all">
-      <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-        <Award class="w-5 h-5" />
+      <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+        <CheckCircle2 class="w-5 h-5" />
       </div>
       <div class="min-w-0">
-        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Total Poin Loyalty</span>
-        <span class="text-base sm:text-lg font-semibold text-rose-700 leading-tight block truncate">{{ summary.total_points }}</span>
+        <span class="text-[10px] font-medium text-slate-400 uppercase tracking-wider block truncate">Pelanggan Aktif</span>
+        <span class="text-base sm:text-lg font-semibold text-sky-700 leading-tight block truncate tabular-nums">{{ summary.active ?? 0 }}</span>
       </div>
     </div>
   </div>

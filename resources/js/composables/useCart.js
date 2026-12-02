@@ -6,7 +6,6 @@ const customer = ref({
   name: 'Pelanggan Umum',
   phone: '',
   type: 'umum',
-  member_points: 0,
 });
 const useReward = ref(false);
 const notes = ref('');
@@ -66,7 +65,7 @@ const runLiveCalculation = async () => {
       body: JSON.stringify({
         items: payloadItems,
         customer_id: customer.value.id,
-        use_reward: useReward.value,
+        use_reward: false,
       }),
     });
 
@@ -88,14 +87,9 @@ const triggerDebouncedCalculation = () => {
   }, 150);
 };
 
-// Auto-recalculate whenever items or useReward or customer changes
+// Auto-recalculate whenever items or customer changes
 watch(items, () => triggerDebouncedCalculation(), { deep: true });
-watch(useReward, () => triggerDebouncedCalculation());
 watch(() => customer.value.id, () => {
-  // If customer doesn't have enough points, reset useReward
-  if ((customer.value.member_points || 0) < 8) {
-    useReward.value = false;
-  }
   triggerDebouncedCalculation();
 });
 
@@ -131,16 +125,7 @@ export function useCart() {
   const totalQty = computed(() => items.value.reduce((acc, item) => acc + Number(item.qty), 0));
   const totalPieces = computed(() => items.value.reduce((acc, item) => acc + (parseInt(item.piece_count, 10) || 0), 0));
 
-  const canClaimReward = computed(() => {
-    const isMitra = (customer.value.type || 'umum') === 'mitra';
-    const hasEnoughPoints = (customer.value.member_points || 0) >= 8;
-    const hasKiloan = items.value.some(i => {
-      const u = (i.package.unit?.name || i.package.unit_name || '').toLowerCase();
-      const n = (i.package.name || '').toLowerCase();
-      return u.includes('kg') && n.includes('cuci komplit') && !n.includes('express');
-    });
-    return !isMitra && hasEnoughPoints && hasKiloan;
-  });
+  const canClaimReward = computed(() => false);
 
   const addItem = (pkg, qty = 1, itemNotes = '', pieceCount = 0) => {
     const isNewFootwear = isFootwearItem(pkg);
@@ -199,7 +184,6 @@ export function useCart() {
       name: custData.name || 'Pelanggan Umum',
       phone: custData.phone || '',
       type: custData.customer_type || custData.type || 'umum',
-      member_points: Number(custData.member_points || 0),
     };
   };
 
@@ -209,7 +193,6 @@ export function useCart() {
       name: 'Pelanggan Umum',
       phone: '',
       type: 'umum',
-      member_points: 0,
     };
     useReward.value = false;
   };

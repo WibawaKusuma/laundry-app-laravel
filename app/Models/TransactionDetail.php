@@ -12,10 +12,9 @@ class TransactionDetail extends Model
     protected $fillable = [
         'transaction_id',
         'package_id',
+        'package_name_snapshot',
+        'unit_name_snapshot',
         'qty',
-        'qty_actual',
-        'qty_free',
-        'qty_charged',
         'price',
         'discount_amount',
         'subtotal',
@@ -26,9 +25,6 @@ class TransactionDetail extends Model
 
     protected $casts = [
         'qty' => 'decimal:2',
-        'qty_actual' => 'decimal:2',
-        'qty_free' => 'decimal:2',
-        'qty_charged' => 'decimal:2',
         'price' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'subtotal' => 'decimal:2',

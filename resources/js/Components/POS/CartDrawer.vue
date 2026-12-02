@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useCart } from '@/composables/useCart';
 import ConfirmModal from '@/Components/POS/ConfirmModal.vue';
-import { User, Trash2, Edit3, ShoppingBag, Sparkles, AlertTriangle, Gift, Loader2, CreditCard } from '@lucide/vue';
+import { User, Trash2, Edit3, ShoppingBag, Sparkles, AlertTriangle, Loader2, CreditCard } from '@lucide/vue';
 
 const { 
   items, customer, useReward, isCalculating, subtotalNormal, discountTotal,
@@ -67,9 +67,9 @@ const formatCurrency = (val) => {
               {{ customer.type }}
             </span>
           </div>
-          <div class="text-[11px] text-slate-500 font-normal truncate">
-            <span v-if="customer.phone">{{ customer.phone }} • </span>
-            <span class="text-indigo-600 font-semibold">{{ customer.member_points }} Poin Member</span>
+          <div class="text-[11px] text-slate-500 font-normal truncate font-mono tabular-nums">
+            <span v-if="customer.phone">{{ customer.phone }}</span>
+            <span v-else>{{ customer.type === 'mitra' ? 'Mitra B2B / Villa' : 'Pelanggan Umum' }}</span>
           </div>
         </div>
       </div>
@@ -156,24 +156,6 @@ const formatCurrency = (val) => {
           </div>
         </div>
       </div>
-    </div>
-
-    <!-- Reward Member Claim Toggle Card -->
-    <div v-if="canClaimReward" class="px-4 py-2 bg-indigo-50/70 border-t border-indigo-100">
-      <label class="flex items-center justify-between cursor-pointer">
-        <div class="flex items-center gap-2">
-          <Gift class="w-4 h-4 text-indigo-600" />
-          <div>
-            <span class="text-xs font-bold text-indigo-900 block">Klaim Reward Member</span>
-            <span class="text-[11px] text-indigo-600 font-medium">Tukar 8 Poin = Gratis 3 Kg Cuci Komplit</span>
-          </div>
-        </div>
-        <input 
-          v-model="useReward" 
-          type="checkbox" 
-          class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500 border-indigo-300 cursor-pointer"
-        />
-      </label>
     </div>
 
     <!-- Order Footer Summary -->

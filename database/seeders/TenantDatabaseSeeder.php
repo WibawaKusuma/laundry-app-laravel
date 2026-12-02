@@ -33,24 +33,8 @@ class TenantDatabaseSeeder extends Seeder
             'company_phone' => '0859-2557-7677',
             'company_address' => 'Jln. Antasura Darmasaba, Badung',
             // Feature Toggles (Modular switches)
-            'enable_point_system' => '1',
             'enable_expenses' => '1',
-            'enable_auto_discounts' => '1',
             'enable_whatsapp_gateway' => '0', // 0 = Direct WA Web link (gratis)
-            // Promo & Reward Defaults
-            'reward_member_batas_poin' => '8',
-            'reward_member_gratis_qty' => '3',
-            'promo_opening_aktif' => '0',
-            'promo_opening_gratis_qty' => '3',
-            'promo_opening_label' => 'Promo Opening',
-            'promo_daily_aktif' => '1',
-            'promo_daily_min_kg' => '7',
-            'promo_daily_gratis_qty' => '1',
-            'promo_daily_label' => 'Promo Min. 7 Kg',
-            'promo_sepatu_aktif' => '1',
-            'promo_sepatu_min_pasang' => '5',
-            'promo_sepatu_gratis_qty' => '1',
-            'promo_sepatu_label' => 'Promo Sepatu 5 Pasang',
         ];
 
         foreach ($configs as $key => $val) {

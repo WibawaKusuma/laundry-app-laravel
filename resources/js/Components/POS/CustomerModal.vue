@@ -60,7 +60,7 @@ const handleSelect = (cust) => {
 };
 
 const handleSelectGuest = () => {
-  handleSelect({ id: null, name: 'Pelanggan Umum', phone: '', customer_type: 'umum', member_points: 0 });
+  handleSelect({ id: null, name: 'Pelanggan Umum', phone: '', customer_type: 'umum' });
 };
 
 const openCreateWithSearch = () => {
@@ -79,7 +79,6 @@ const handleCreateAndSelect = () => {
     phone: newCustomer.value.phone.trim(),
     address: newCustomer.value.address.trim(),
     customer_type: newCustomer.value.customer_type,
-    member_points: 0,
   });
   newCustomer.value = { name: '', phone: '', address: '', customer_type: 'umum' };
 };
@@ -216,8 +215,7 @@ const handleCreateAndSelect = () => {
           </div>
 
           <div class="text-right shrink-0">
-            <span class="text-xs font-bold text-indigo-600 block tabular-nums">{{ c.member_points || 0 }} Poin</span>
-            <span class="text-[10px] text-slate-400 font-normal">Saldo Member</span>
+            <span class="text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Pilih</span>
           </div>
         </div>
       </div>

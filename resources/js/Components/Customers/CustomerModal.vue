@@ -139,7 +139,7 @@ const submit = () => {
               </div>
               <div>
                 <span class="block text-xs font-semibold">Pelanggan Umum</span>
-                <span class="text-[10px] text-slate-500 font-normal">Berhak promo & poin</span>
+                <span class="text-[10px] text-slate-500 font-normal">Pelanggan Retail</span>
               </div>
             </label>
 

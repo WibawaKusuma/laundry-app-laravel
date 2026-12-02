@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CashShift extends Model
 {
+    use BelongsToBranch;
+
     protected $table = 'cash_shifts';
 
     protected $fillable = [

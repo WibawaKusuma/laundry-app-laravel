@@ -7,12 +7,15 @@ $kernel->bootstrap();
 
 tenancy()->initialize(\App\Models\Tenant::find('islaundry'));
 
+use App\Models\Customer;
+use App\Models\User;
 use App\Services\BenefitCalculatorService;
-use App\Services\PointLedgerService;
+use App\Services\BranchContextService;
 use App\Services\ReceiptBuilderService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 $calc = new BenefitCalculatorService();
-$ledger = new PointLedgerService();
 $receipt = new ReceiptBuilderService();
 
 $passed = 0;
@@ -31,7 +34,6 @@ function assertCondition($name, $condition) {
 
 echo "=== 1. BENEFIT CALCULATOR TESTS ===\n";
 
-// TEST 1: Footwear separation block
 $garmentItem = ['name' => 'Cuci Komplit Reguler', 'price' => 7000, 'qty' => 5, 'unit_name' => 'kg'];
 $footwearItem = ['name' => 'Cuci Sepatu Standard', 'price' => 25000, 'qty' => 2, 'unit_name' => 'pasang'];
 
@@ -43,115 +45,59 @@ try {
 }
 assertCondition("Footwear and garment mixing is strictly blocked", $blocked);
 
-// TEST 2: Mitra Isolation
-$mitraCustomer = (object) ['id' => 99, 'name' => 'Villa Cantik', 'customer_type' => 'mitra', 'member_points' => 100];
+$mitraCustomer = (object) ['id' => 99, 'name' => 'Villa Cantik', 'customer_type' => 'mitra'];
 $mitraRes = $calc->calculate([$garmentItem], $mitraCustomer);
 assertCondition("Mitra customer gets 0 discount and 0 points", $mitraRes['discount_total'] == 0 && !$mitraRes['can_earn_points']);
 
-// TEST 3: Promo Daily (7 Kg -> Gratis 1 Kg)
-$regularCustomer = (object) ['id' => 1, 'name' => 'Budi', 'customer_type' => 'umum', 'member_points' => 0];
+$regularCustomer = (object) ['id' => 1, 'name' => 'Budi', 'customer_type' => 'umum'];
 $daily7Kg = ['name' => 'Cuci Komplit Reguler', 'price' => 7000, 'qty' => 7, 'unit_name' => 'kg'];
-$resDaily = $calc->calculate([$daily7Kg], $regularCustomer);
-assertCondition("Promo Daily 7 Kg grants Rp 7.000 discount", $resDaily['discount_total'] == 7000 && $resDaily['benefit_type'] === 'promo_daily');
+$resClean = $calc->calculate([$daily7Kg], $regularCustomer);
+assertCondition("Clean calculation grants 0 discount and exact subtotal", $resClean['discount_total'] == 0 && $resClean['grand_total'] == 49000);
 
-// TEST 4: Allocation to Cheapest Item First
 $cheapItem = ['id' => 1, 'name' => 'Cuci Komplit Reguler', 'price' => 7000, 'qty' => 4, 'unit_name' => 'kg'];
 $expensiveItem = ['id' => 2, 'name' => 'Cuci Komplit Satu Hari', 'price' => 10000, 'qty' => 3, 'unit_name' => 'kg'];
-$resCheapest = $calc->calculate([$cheapItem, $expensiveItem], $regularCustomer);
-assertCondition("Free kg allocated to cheaper Rp 7.000 item first", $resCheapest['discount_total'] == 7000);
+$resMulti = $calc->calculate([$cheapItem, $expensiveItem], $regularCustomer);
+assertCondition("Multiple items calculation equals exact sum of products", $resMulti['subtotal_normal'] == 58000 && $resMulti['grand_total'] == 58000 && $resMulti['discount_total'] == 0);
+assertCondition("Benefit type is null in clean calculation", $resMulti['benefit_type'] === null && empty($resMulti['item_allocations']));
 
-// TEST 5: Reward Member Priority over Promo Daily
-$memberCustomer = (object) ['id' => 2, 'name' => 'Agus Member', 'customer_type' => 'umum', 'member_points' => 8];
-$resReward = $calc->calculate([$cheapItem, $expensiveItem], $memberCustomer, true);
-assertCondition("Reward Member takes priority and grants 3 kg free", $resReward['benefit_type'] === 'reward_member' && $resReward['discount_total'] == 21000);
+echo "\n=== 2. DATABASE INFRASTRUCTURE & BRANCH ISOLATION TESTS ===\n";
 
-echo "\n=== 2. POINT LEDGER TESTS ===\n";
-
-DB::table('point_ledger')->where('customer_id', 9999)->delete();
-DB::table('transactions')->whereIn('id', [99991, 99992])->delete();
-DB::table('customers')->where('id', 9999)->delete();
-
-DB::table('customers')->insert([
-    'id' => 9999,
-    'name' => 'Test Unit Tester',
-    'phone' => '081234567890',
-    'customer_type' => 'umum',
-    'member_points' => 10,
-    'created_at' => now(),
-    'updated_at' => now(),
+// Verify BelongsToBranch isolates customers for non-owner users
+$kasirTabanan = User::make([
+    'id' => 9998,
+    'name' => 'Kasir Tabanan Sim',
+    'username' => 'kasir_tabanan_sim',
+    'role' => 'kasir',
+    'branch_id' => 3,
+    'is_active' => true,
 ]);
+Auth::setUser($kasirTabanan);
+$tabananCustomerCount = Customer::count();
+assertCondition("BelongsToBranch isolates Tabanan kasir from Darmasaba customers (count: {$tabananCustomerCount})", $tabananCustomerCount === 0);
+assertCondition("BranchContextService enforces user branch_id (3) even if requestedBranchId=1", BranchContextService::resolveBranchId($kasirTabanan, 1) === 3);
+Auth::logout();
 
-DB::table('transactions')->insert([
-    'id' => 99991,
-    'branch_id' => 1,
-    'invoice_code' => 'TEST-001',
-    'customer_id' => 9999,
-    'customer_type' => 'umum',
-    'entry_date' => now(),
-    'deadline' => now()->addDays(2),
-    'payment_status' => 'lunas',
-    'status' => 'selesai',
-    'subtotal_normal' => 21000,
-    'discount_total' => 21000,
-    'grand_total' => 0,
-    'created_at' => now(),
-    'updated_at' => now(),
-]);
-
-DB::table('transactions')->insert([
-    'id' => 99992,
-    'branch_id' => 1,
-    'invoice_code' => 'TEST-002',
-    'customer_id' => 9999,
-    'customer_type' => 'umum',
-    'entry_date' => now(),
-    'deadline' => now()->addDays(2),
-    'payment_status' => 'lunas',
-    'status' => 'selesai',
-    'subtotal_normal' => 49000,
-    'discount_total' => 0,
-    'grand_total' => 49000,
-    'created_at' => now(),
-    'updated_at' => now(),
-]);
-
-// Ledger entry 1: redeem 8 points
-$ledger->redeemPointsForReward(9999, 99991, 8);
-$custAfterRedeem = DB::table('customers')->where('id', 9999)->value('member_points');
-assertCondition("Redeem 8 points decreases balance from 10 to 2", $custAfterRedeem == 2);
-
-// Ledger entry 2: earn 1 point
-$ledger->earnPointForOrder(9999, 99992, 1);
-$custAfterEarn = DB::table('customers')->where('id', 9999)->value('member_points');
-assertCondition("Earn 1 point increases balance from 2 to 3", $custAfterEarn == 3);
-
-// Ledger entry 3: revert order 99992
-$ledger->revertTransactionPoints(99992, 'Batal Order');
-$custAfterRevert = DB::table('customers')->where('id', 9999)->value('member_points');
-assertCondition("Revert order 99992 brings balance back to 2", $custAfterRevert == 2);
-
-// Reconcile consistency test
-$ledger->reconcileCustomerBalance(9999);
-$audit = $ledger->auditCustomerBalance(9999);
-assertCondition("Reconciliation ensures ledger_sum == member_points", $audit['is_consistent']);
-
-// Clean up
-DB::table('point_ledger')->where('customer_id', 9999)->delete();
-DB::table('transactions')->whereIn('id', [99991, 99992])->delete();
-DB::table('customers')->where('id', 9999)->delete();
+// Verify point_ledger and member_points are completely removed
+assertCondition("point_ledger table has been dropped cleanly", !Illuminate\Support\Facades\Schema::hasTable('point_ledger'));
+assertCondition("customers.member_points column has been dropped cleanly", !Illuminate\Support\Facades\Schema::hasColumn('customers', 'member_points'));
 
 echo "\n=== 3. RECEIPT BUILDER TESTS ===\n";
 
+$mockCust = DB::table('customers')->where('id', '<=', 172)->where('phone', 'LIKE', '08%')->orderBy('id')->first();
+$mockName = $mockCust?->name ?? 'Jung po';
+$mockPhone = $mockCust?->phone ?? '085792443445';
+$expectedWaDigits = '62' . substr(preg_replace('/\D/', '', $mockPhone), 1);
+
 $mockTrx = (object) [
     'invoice_code' => 'INV-20261017-0001',
-    'customer_name' => 'Wibawa Kusuma',
-    'customer_phone' => '085925577677',
+    'customer_name' => $mockName,
+    'customer_phone' => $mockPhone,
     'entry_date' => '2026-10-17 16:50:00',
     'deadline' => '2026-10-19 16:50:00',
     'subtotal_normal' => 49000,
     'discount_total' => 7000,
     'grand_total' => 42000,
-    'benefit_description' => 'Promo Daily Minimal 7 Kg Gratis 1 Kg',
+    'benefit_description' => 'Diskon',
     'payment_status' => 'lunas',
     'payment_method_name' => 'Tunai',
 ];
@@ -175,7 +121,7 @@ $configs = [
 ];
 
 $waUrl = $receipt->buildWhatsAppUrl($mockTrx, $mockDetails, $configs);
-assertCondition("WhatsApp URL targets 6285925577677", str_contains($waUrl, '6285925577677'));
+assertCondition("WhatsApp URL targets {$expectedWaDigits}", str_contains($waUrl, $expectedWaDigits));
 assertCondition("WhatsApp text contains invoice code", str_contains($waUrl, 'INV-20261017-0001'));
 assertCondition("WhatsApp text contains snapshot grand total 42.000", str_contains($waUrl, '42.000'));
 
@@ -185,3 +131,4 @@ assertCondition("ESC/POS buffer contains cut paper command", str_contains($escpo
 
 echo "\n----------------------------------------\n";
 echo "FINAL RESULTS: {$passed} PASSED, {$failed} FAILED\n";
+exit($failed > 0 || $passed === 0 ? 1 : 0);

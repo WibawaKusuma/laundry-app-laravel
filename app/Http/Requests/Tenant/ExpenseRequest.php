@@ -18,6 +18,7 @@ class ExpenseRequest extends FormRequest
         return [
             'expense_date' => 'required|date',
             'category' => 'required|string|max:100',
+            'payment_method_id' => 'nullable|integer|exists:payment_methods,id',
             'description' => 'required|string|max:255',
             'amount' => 'required|numeric|min:1',
             'notes' => 'nullable|string|max:500',

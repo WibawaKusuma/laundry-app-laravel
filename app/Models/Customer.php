@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
+    use BelongsToBranch;
+
     protected $table = 'customers';
 
     protected $fillable = [
@@ -16,13 +19,11 @@ class Customer extends Model
         'phone',
         'address',
         'customer_type',
-        'member_points',
         'is_active',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
-        'member_points' => 'integer',
     ];
 
     public function branch(): BelongsTo
@@ -33,11 +34,6 @@ class Customer extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
-    }
-
-    public function pointLedgers(): HasMany
-    {
-        return $this->hasMany(PointLedger::class);
     }
 
     /**

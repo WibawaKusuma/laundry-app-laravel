@@ -120,7 +120,6 @@ class TenantMasterDataSeeder extends Seeder
                 }
                 $address = !empty($c['alamat']) ? trim($c['alamat']) : null;
                 $type = !empty($c['jenis_pelanggan']) ? strtolower(trim($c['jenis_pelanggan'])) : 'umum';
-                $points = (int)($c['poin_member'] ?? 0);
                 $active = (bool)($c['aktif'] ?? 1);
 
                 DB::table('customers')->updateOrInsert(
@@ -128,33 +127,14 @@ class TenantMasterDataSeeder extends Seeder
                     [
                         'branch_id' => $branchId,
                         'name' => $name,
-                        'phone' => $phone ?: '0',
+                        'phone' => $phone ?: null,
                         'address' => $address,
                         'customer_type' => $type,
-                        'member_points' => $points,
                         'is_active' => $active,
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]
                 );
-
-                // Audit saldo awal poin member jika ada poin
-                if ($points > 0) {
-                    $existingSum = (int) DB::table('point_ledger')->where('customer_id', $id)->sum('delta');
-                    if ($existingSum !== $points) {
-                        $diff = $points - $existingSum;
-                        DB::table('point_ledger')->insert([
-                            'customer_id' => $id,
-                            'transaction_id' => null,
-                            'type' => 'saldo_awal',
-                            'delta' => $diff,
-                            'balance_after' => $points,
-                            'description' => 'Saldo awal migrasi master sistem lama',
-                            'created_by' => null,
-                            'created_at' => now(),
-                        ]);
-                    }
-                }
             }
         }
 
@@ -166,7 +146,6 @@ class TenantMasterDataSeeder extends Seeder
             'payment_methods',
             'packages',
             'customers',
-            'point_ledger',
         ];
         foreach ($seqTables as $st) {
             DB::statement("SELECT setval(pg_get_serial_sequence('{$st}', 'id'), (SELECT COALESCE(MAX(id), 1) FROM {$st}));");

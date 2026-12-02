@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\ExpenseRequest;
 use App\Models\Expense;
+use App\Services\BranchContextService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,12 +32,16 @@ class ExpenseController extends Controller
      */
     public function index(Request $request): Response
     {
-        $branchId = (int) (session('active_branch_id') ?: $request->user()?->branch_id ?: DB::table('branches')->first()?->id);
+        $branchId = BranchContextService::resolveBranchId($request->user());
         $month = (string) $request->query('month', date('Y-m'));
         $category = $request->query('category');
         $search = $request->query('q');
 
-        $query = Expense::with('user')->where('branch_id', $branchId)->where('expense_date', 'LIKE', "{$month}%");
+        [$startDate, $endDate] = $this->resolveMonthRange($month);
+
+        $query = Expense::with(['user', 'paymentMethod'])
+            ->forBranch($branchId)
+            ->whereBetween('expense_date', [$startDate, $endDate]);
 
         if ($category && in_array($category, self::CATEGORIES, true)) {
             $query->where('category', $category);
@@ -49,24 +55,38 @@ class ExpenseController extends Controller
         return Inertia::render('Expenses/Index', [
             'expenses' => $query->orderByDesc('expense_date')->orderByDesc('id')->paginate(15)->withQueryString(),
             'categories' => self::CATEGORIES,
+            'payment_methods' => DB::table('payment_methods')->where('is_active', true)->get(),
             'summary' => $this->calculateSummary($branchId, $month),
             'filters' => ['month' => $month, 'category' => $category, 'q' => $search],
         ]);
     }
 
     /**
-     * Catat pengeluaran baru.
+     * Catat pengeluaran baru dan ikat otomatis ke shift kasir terbuka jika ada.
      */
     public function store(Request $request): RedirectResponse
     {
-        $branchId = (int) (session('active_branch_id') ?: $request->user()?->branch_id ?: DB::table('branches')->first()?->id);
-        $rules = (new ExpenseRequest())->rules();
-        $messages = (new ExpenseRequest())->messages();
-        $validated = $request instanceof ExpenseRequest ? $request->validated() : $request->validate($rules, $messages);
+        $branchId = BranchContextService::resolveBranchId($request->user());
+        $validated = $request instanceof ExpenseRequest
+            ? $request->validated()
+            : $request->validate((new ExpenseRequest())->rules(), (new ExpenseRequest())->messages());
+
+        $userId = $request->user()?->id ?? DB::table('users')->where('branch_id', $branchId)->orderBy('id')->value('id');
+        $activeShift = DB::table('cash_shifts')
+            ->where('branch_id', $branchId)
+            ->where('status', 'open')
+            ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$userId])
+            ->first();
+
+        $defaultMethodId = DB::table('payment_methods')
+            ->whereIn(DB::raw('LOWER(name)'), ['cash', 'tunai'])
+            ->value('id') ?? DB::table('payment_methods')->orderBy('id')->value('id');
 
         Expense::create([
             'branch_id' => $branchId,
-            'user_id' => $request->user()?->id ?? 1,
+            'user_id' => $userId,
+            'cash_shift_id' => $activeShift?->id,
+            'payment_method_id' => $validated['payment_method_id'] ?? $defaultMethodId,
             'expense_date' => $validated['expense_date'],
             'category' => $validated['category'],
             'description' => trim($validated['description']),
@@ -78,26 +98,29 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Hapus data pengeluaran.
+     * Hapus data pengeluaran (hanya milik cabang aktif).
      */
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
-        $expense = Expense::findOrFail($id);
+        $branchId = BranchContextService::resolveBranchId($request->user());
+        $expense = Expense::forBranch($branchId)->findOrFail($id);
         $expense->delete();
 
         return back()->with('success', 'Data pengeluaran berhasil dihapus.');
     }
 
     /**
-     * Kalkulasi metrik ringkasan pengeluaran operasional.
+     * Kalkulasi metrik ringkasan pengeluaran operasional (pure PostgreSQL date range).
      */
     private function calculateSummary(int $branchId, string $month): array
     {
+        [$startDate, $endDate] = $this->resolveMonthRange($month);
         $todayStr = date('Y-m-d');
-        $monthQuery = Expense::where('branch_id', $branchId)->where('expense_date', 'LIKE', "{$month}%");
+
+        $monthQuery = Expense::forBranch($branchId)->whereBetween('expense_date', [$startDate, $endDate]);
         $totalMonth = (float) (clone $monthQuery)->sum('amount');
         $countMonth = (int) (clone $monthQuery)->count();
-        $totalToday = (float) Expense::where('branch_id', $branchId)->where('expense_date', $todayStr)->sum('amount');
+        $totalToday = (float) Expense::forBranch($branchId)->where('expense_date', $todayStr)->sum('amount');
         $avgMonth = $countMonth > 0 ? round($totalMonth / $countMonth) : 0;
 
         return [
@@ -107,5 +130,16 @@ class ExpenseController extends Controller
             'avg_month' => $avgMonth,
             'current_month' => $month,
         ];
+    }
+
+    private function resolveMonthRange(string $month): array
+    {
+        try {
+            $parsed = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+        } catch (\Throwable $e) {
+            $parsed = Carbon::now()->startOfMonth();
+        }
+
+        return [$parsed->toDateString(), $parsed->copy()->endOfMonth()->toDateString()];
     }
 }

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TransactionPayment extends Model
 {
+    use BelongsToBranch;
+
     protected $table = 'transaction_payments';
 
     protected $fillable = [
@@ -21,6 +24,9 @@ class TransactionPayment extends Model
         'payment_method_id',
         'reference_number',
         'notes',
+        'is_void',
+        'voided_at',
+        'void_reason',
         'paid_at',
     ];
 
@@ -28,6 +34,8 @@ class TransactionPayment extends Model
         'amount' => 'decimal:2',
         'tendered' => 'decimal:2',
         'change_due' => 'decimal:2',
+        'is_void' => 'boolean',
+        'voided_at' => 'datetime',
         'paid_at' => 'datetime',
     ];
 

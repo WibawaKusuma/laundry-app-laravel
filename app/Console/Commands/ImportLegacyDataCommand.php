@@ -66,7 +66,6 @@ class ImportLegacyDataCommand extends Command
         $this->importCustomers($sqlContent, $branchId);
         $this->importExpenses($sqlContent, $branchId);
         $this->importTransactions($sqlContent, $branchId);
-        $this->importPointLedger($sqlContent);
 
         $this->info("\n=== IMPORT DATA LEGACY SELESAI DENGAN SUKSES! ===");
         $this->printSummary($branchId);
@@ -253,7 +252,6 @@ class ImportLegacyDataCommand extends Command
                     'phone' => $phone,
                     'is_active' => $active,
                     'customer_type' => $type,
-                    'member_points' => $points,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]
@@ -262,47 +260,6 @@ class ImportLegacyDataCommand extends Command
         }
         DB::statement("SELECT setval(pg_get_serial_sequence('customers', 'id'), COALESCE(MAX(id), 1)) FROM customers;");
         $this->line("-> Customers diimpor: {$count} baris");
-    }
-
-    private function importPointLedger(string $sql): void
-    {
-        $rows = $this->parseInsertRows($sql, 'poin_member_log');
-        $count = 0;
-        foreach ($rows as $r) {
-            if (count($r) < 7) continue;
-            $id = (int)$this->cleanVal($r[0]);
-            $customerId = (int)$this->cleanVal($r[1]);
-            $txId = $this->cleanVal($r[2]) ? (int)$this->cleanVal($r[2]) : null;
-            $type = $this->cleanVal($r[3]);
-            $delta = (int)$this->cleanVal($r[4]);
-            $balanceAfter = (int)$this->cleanVal($r[5]);
-            $desc = $this->cleanVal($r[6]);
-            $createdAt = $this->cleanVal($r[8] ?? now()->toDateTimeString());
-
-            if ($customerId && !DB::table('customers')->where('id', $customerId)->exists()) {
-                continue;
-            }
-
-            if ($txId && !DB::table('transactions')->where('id', $txId)->exists()) {
-                $txId = null;
-            }
-
-            DB::table('point_ledger')->updateOrInsert(
-                ['id' => $id],
-                [
-                    'customer_id' => $customerId,
-                    'transaction_id' => $txId,
-                    'type' => $type,
-                    'delta' => $delta,
-                    'balance_after' => $balanceAfter,
-                    'description' => $desc,
-                    'created_at' => $createdAt,
-                ]
-            );
-            $count++;
-        }
-        DB::statement("SELECT setval(pg_get_serial_sequence('point_ledger', 'id'), COALESCE(MAX(id), 1)) FROM point_ledger;");
-        $this->line("-> Point Ledger diimpor: {$count} baris");
     }
 
     private function importExpenses(string $sql, int $branchId): void
@@ -470,9 +427,6 @@ class ImportLegacyDataCommand extends Command
                     'qty' => $qty,
                     'price' => $price,
                     'subtotal' => $subtotal,
-                    'qty_actual' => $actualQty,
-                    'qty_free' => $freeQty,
-                    'qty_charged' => $chargedQty,
                     'discount_amount' => $discountAmount,
                     'customer_notes' => $customerNotes,
                     'is_cancelled' => $batal,
@@ -496,7 +450,6 @@ class ImportLegacyDataCommand extends Command
                 ['Packages', DB::table('packages')->count()],
                 ['Transactions', DB::table('transactions')->count()],
                 ['Transaction Details', DB::table('transaction_details')->count()],
-                ['Point Ledger Entries', DB::table('point_ledger')->count()],
                 ['Expenses', DB::table('expenses')->count()],
             ]
         );

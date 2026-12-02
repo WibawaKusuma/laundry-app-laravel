@@ -82,163 +82,191 @@ $superadminGuardAttempt = Auth::guard('superadmin')->attempt([
 ]);
 assertTest($superadminGuardAttempt === false, "Tenant cashier credentials rejected on Central 'superadmin' guard");
 
-// 4. Cross-Tenant Physical Database Isolation
-echo "\n4. Testing Cross-Tenant Physical Database Isolation...\n";
-$action = new ProvisionTenantAction();
-$isoSlug = 'iso' . rand(100, 999);
-$isoTenant = $action->execute([
-    'brand_name' => 'Isolation Test Brand',
-    'slug' => $isoSlug,
-    'domain' => $isoSlug . '.localhost:8000',
-    'plan' => 'starter',
-    'owner_name' => 'Owner Iso',
-    'owner_username' => 'owneriso',
-    'owner_password' => 'password123',
-]);
+$isoTenant = null;
+$isoDbName = null;
+$shiftId = null;
+$trxId = null;
+$expId = null;
+$cust = null;
 
-// Switch to isoTenant
-tenancy()->initialize($isoTenant);
-$isoCustCount = DB::table('customers')->count();
-$isoBranchCount = DB::table('branches')->count();
-$isoTrxCount = DB::table('transactions')->count();
+try {
+    // 4. Cross-Tenant Physical Database Isolation
+    echo "\n4. Testing Cross-Tenant Physical Database Isolation...\n";
+    $action = new ProvisionTenantAction();
+    $isoSlug = 'iso' . rand(100, 999);
+    $isoDbName = 'tenant_' . $isoSlug;
+    $isoTenant = $action->execute([
+        'brand_name' => 'Isolation Test Brand',
+        'slug' => $isoSlug,
+        'domain' => $isoSlug . '.localhost:8000',
+        'plan' => 'starter',
+        'owner_name' => 'Owner Iso',
+        'owner_username' => 'owneriso',
+        'owner_password' => 'password123',
+    ]);
 
-// Switch to primary tenant (islaundry)
-tenancy()->initialize($tenantTenant);
-$islaundryCustCount = DB::table('customers')->count();
-$islaundryBranchCount = DB::table('branches')->count();
+    // Switch to isoTenant
+    tenancy()->initialize($isoTenant);
+    $isoCustCount = DB::table('customers')->count();
+    $isoBranchCount = DB::table('branches')->count();
+    $isoTrxCount = DB::table('transactions')->count();
 
-assertTest($isoCustCount === 0, "New tenant starts with 0 customers (isolated from other brands)");
-assertTest($isoTrxCount === 0, "New tenant starts with 0 transactions");
-assertTest($islaundryCustCount > 0, "Primary tenant data preserved independently ({$islaundryCustCount} customers)");
+    // Switch to primary tenant (islaundry)
+    tenancy()->initialize($tenantTenant);
+    $islaundryCustCount = DB::table('customers')->count();
+    $islaundryBranchCount = DB::table('branches')->count();
 
-// Cleanup isolation tenant
-tenancy()->end();
-$isoDbName = 'tenant_' . $isoSlug;
-$isoTenant->domains()->delete();
-$isoTenant->delete();
-DB::statement("DROP DATABASE IF EXISTS \"{$isoDbName}\" WITH (FORCE)");
-assertTest(true, "Isolation test database safely cleaned up");
+    assertTest($isoCustCount === 0, "New tenant starts with 0 customers (isolated from other brands)");
+    assertTest($isoTrxCount === 0, "New tenant starts with 0 transactions");
+    assertTest($islaundryCustCount > 0, "Primary tenant data preserved independently ({$islaundryCustCount} customers)");
 
-// 5. Complete End-to-End Business Flow Simulation
-echo "\n5. Testing Complete End-to-End POS, Workflow & Financial Lifecycle...\n";
-tenancy()->initialize($tenantTenant);
+    // Cleanup isolation tenant
+    tenancy()->end();
+    $isoTenant->domains()->delete();
+    $isoTenant->delete();
+    $isoTenant = null;
+    DB::statement("DROP DATABASE IF EXISTS \"{$isoDbName}\" WITH (FORCE)");
+    $isoDbName = null;
+    assertTest(true, "Isolation test database safely cleaned up");
 
-// A. Cashier Opens Shift
-$shiftId = DB::table('cash_shifts')->insertGetId([
-    'user_id' => 1,
-    'branch_id' => 1,
-    'starting_cash' => 150000,
-    'expected_cash' => 150000,
-    'actual_cash' => null,
-    'cash_difference' => 0,
-    'status' => 'open',
-    'opened_at' => now(),
-    'created_at' => now(),
-    'updated_at' => now(),
-]);
-assertTest($shiftId > 0, "E2E: Cashier successfully opened shift with Rp 150.000 starting cash");
+    // 5. Complete End-to-End Business Flow Simulation
+    echo "\n5. Testing Complete End-to-End POS, Workflow & Financial Lifecycle...\n";
+    tenancy()->initialize($tenantTenant);
 
-// B. Customer Walk-in & POS Transaction Creation (Cuci Komplit Reguler)
-$cust = DB::table('customers')->first();
-$pkg = DB::table('packages')->first();
+    // A. Cashier Opens Shift
+    $shiftId = DB::table('cash_shifts')->insertGetId([
+        'user_id' => 1,
+        'branch_id' => 1,
+        'starting_cash' => 150000,
+        'expected_cash' => 150000,
+        'actual_cash' => null,
+        'cash_difference' => 0,
+        'status' => 'open',
+        'opened_at' => now(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    assertTest($shiftId > 0, "E2E: Cashier successfully opened shift with Rp 150.000 starting cash");
 
-$createAction = app(CreateTransactionAction::class);
-$trxResult = $createAction->execute([
-    'branch_id' => 1,
-    'customer_id' => $cust->id,
-    'cashier_id' => 1,
-    'is_delivery' => false,
-    'items' => [
-        [
-            'package_id' => $pkg->id,
-            'qty' => 5,
-        ]
-    ],
-    'payment_status' => 'belum_lunas',
-    'payment_method_id' => 1,
-    'amount_paid' => 0,
-    'use_reward' => false,
-]);
+    // B. Customer Walk-in & POS Transaction Creation (Master Customer & Master Package)
+    $cust = DB::table('customers')->where('id', '<=', 172)->where('branch_id', 1)->where('customer_type', 'umum')->orderBy('id')->first();
+    $pkg = DB::table('packages')->where('name', 'Cuci Komplit Reguler')->where('price', 7000)->first() ?? DB::table('packages')->first();
 
-$trx = $trxResult['transaction'];
-assertTest($trx->payment_status === 'belum_lunas', "E2E: Transaction created with payment status 'belum_lunas'");
-assertTest($trx->status === 'antrian', "E2E: Laundry workflow initialized at 'antrian' stage");
-$grandTotal = (float) $trx->grand_total;
+    $createAction = app(CreateTransactionAction::class);
+    $trxResult = $createAction->execute([
+        'branch_id' => 1,
+        'customer_id' => $cust->id,
+        'cashier_id' => 1,
+        'is_delivery' => false,
+        'items' => [
+            [
+                'package_id' => $pkg->id,
+                'qty' => 5,
+            ]
+        ],
+        'payment_status' => 'belum_lunas',
+        'payment_method_id' => 1,
+        'amount_paid' => 0,
+        'use_reward' => false,
+    ]);
 
-// C. Customer Pays
-$payAction = app(ProcessPaymentAction::class);
-$payResult = $payAction->execute($trx->id, 1, $grandTotal + 10000, 1);
-$paidTrx = $payResult['transaction'];
+    $trx = $trxResult['transaction'];
+    $trxId = $trx->id;
+    assertTest($trx->payment_status === 'belum_lunas', "E2E: Transaction created with payment status 'belum_lunas'");
+    assertTest($trx->status === 'antrian', "E2E: Laundry workflow initialized at 'antrian' stage");
+    $grandTotal = (float) $trx->grand_total;
 
-assertTest($paidTrx->payment_status === 'lunas', "E2E: Payment processed, status updated to 'lunas'");
-assertTest($payResult['change'] == 10000, "E2E: Change correctly calculated: Rp 10.000");
+    // C. Customer Pays
+    $payAction = app(ProcessPaymentAction::class);
+    $payResult = $payAction->execute($trx->id, 1, $grandTotal + 10000, 1);
+    $paidTrx = $payResult['transaction'];
 
-// D. Workshop Workflow Progression
-$statusAction = app(UpdateOrderStatusAction::class);
-$statusAction->execute($trx->id, 'cuci', 1);
-$statusAction->execute($trx->id, 'kering', 1);
-$statusAction->execute($trx->id, 'setrika', 1);
-$readyResult = $statusAction->execute($trx->id, 'siap_ambil', 1);
-$readyTrx = $readyResult['transaction'];
-assertTest($readyTrx->status === 'siap_ambil', "E2E: Laundry progressed to 'siap_ambil'");
-assertTest(!empty($readyTrx->completion_date), "E2E: Completion date stamped when ready");
-assertTest(!empty($readyResult['ready_wa_url']), "E2E: Instant WhatsApp ready URL generated");
+    assertTest($paidTrx->payment_status === 'lunas', "E2E: Payment processed, status updated to 'lunas'");
+    assertTest($payResult['change'] == 10000, "E2E: Change correctly calculated: Rp 10.000");
 
-// E. Customer Pickup
-$pointsBefore = (int) DB::table('customers')->where('id', $cust->id)->value('member_points');
-$pickupResult = $statusAction->execute($trx->id, 'selesai', 1);
-$pickedUpTrx = $pickupResult['transaction'];
-$pointsAfter = (int) DB::table('customers')->where('id', $cust->id)->value('member_points');
+    // D. Workshop Workflow Progression
+    $statusAction = app(UpdateOrderStatusAction::class);
+    $statusAction->execute($trx->id, 'cuci', 1);
+    $statusAction->execute($trx->id, 'kering', 1);
+    $statusAction->execute($trx->id, 'setrika', 1);
+    $readyResult = $statusAction->execute($trx->id, 'siap_ambil', 1);
+    $readyTrx = $readyResult['transaction'];
+    assertTest($readyTrx->status === 'siap_ambil', "E2E: Laundry progressed to 'siap_ambil'");
+    assertTest(!empty($readyTrx->completion_date), "E2E: Completion date stamped when ready");
+    assertTest(!empty($readyResult['ready_wa_url']), "E2E: Instant WhatsApp ready URL generated");
 
-assertTest($pickedUpTrx->status === 'selesai', "E2E: Order marked as picked up ('selesai')");
-assertTest($pointsAfter >= $pointsBefore, "E2E: Member points awarded to customer upon pickup (Points: {$pointsBefore} -> {$pointsAfter})");
+    // E. Customer Pickup
+    $pickupResult = $statusAction->execute($trx->id, 'selesai', 1);
+    $pickedUpTrx = $pickupResult['transaction'];
 
-// F. Operational Expense Recorded
-$expId = DB::table('expenses')->insertGetId([
-    'branch_id' => 1,
-    'user_id' => 1,
-    'category' => 'Deterjen & Plastik',
-    'description' => 'Beli 2 jerigen deterjen cair 5L',
-    'amount' => 45000,
-    'expense_date' => now()->toDateString(),
-    'created_at' => now(),
-    'updated_at' => now(),
-]);
-assertTest($expId > 0, "E2E: Operational expense of Rp 45.000 recorded");
+    assertTest($pickedUpTrx->status === 'selesai', "E2E: Order marked as picked up ('selesai')");
+    assertTest(!empty($pickedUpTrx->pickup_date), "E2E: Pickup date stamped upon pickup");
 
-// G. Cashier Shift Closes with Exact Reconciliation
-$expectedCash = 150000 + $grandTotal - 45000;
-DB::table('cash_shifts')->where('id', $shiftId)->update([
-    'expected_cash' => $expectedCash,
-    'actual_cash' => $expectedCash,
-    'cash_difference' => 0,
-    'status' => 'closed',
-    'closed_at' => now(),
-    'updated_at' => now(),
-]);
-$closedShift = DB::table('cash_shifts')->find($shiftId);
-assertTest($closedShift->status === 'closed', "E2E: Shift closed successfully");
-assertTest($closedShift->cash_difference == 0, "E2E: Cash drawer reconciled with zero variance");
+    // F. Operational Expense Recorded
+    $expId = DB::table('expenses')->insertGetId([
+        'branch_id' => 1,
+        'user_id' => 1,
+        'category' => 'Deterjen & Plastik',
+        'description' => 'Beli 2 jerigen deterjen cair 5L',
+        'amount' => 45000,
+        'expense_date' => now()->toDateString(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    assertTest($expId > 0, "E2E: Operational expense of Rp 45.000 recorded");
 
-// Clean up E2E test data to maintain database purity
-DB::table('order_status_logs')->where('transaction_id', $trx->id)->delete();
-DB::table('point_ledger')->where('transaction_id', $trx->id)->delete();
-DB::table('transaction_details')->where('transaction_id', $trx->id)->delete();
-DB::table('transactions')->where('id', $trx->id)->delete();
-DB::table('customers')->where('id', $cust->id)->update(['member_points' => $pointsBefore]);
-DB::table('expenses')->where('id', $expId)->delete();
-DB::table('cash_shifts')->where('id', $shiftId)->delete();
-DB::statement("SELECT setval(pg_get_serial_sequence('transactions', 'id'), (SELECT COALESCE(MAX(id), 1) FROM transactions));");
-DB::statement("SELECT setval(pg_get_serial_sequence('transaction_details', 'id'), (SELECT COALESCE(MAX(id), 1) FROM transaction_details));");
-DB::statement("SELECT setval(pg_get_serial_sequence('point_ledger', 'id'), (SELECT COALESCE(MAX(id), 1) FROM point_ledger));");
-
-tenancy()->end();
+    // G. Cashier Shift Closes with Exact Reconciliation
+    $expectedCash = 150000 + $grandTotal - 45000;
+    DB::table('cash_shifts')->where('id', $shiftId)->update([
+        'expected_cash' => $expectedCash,
+        'actual_cash' => $expectedCash,
+        'cash_difference' => 0,
+        'status' => 'closed',
+        'closed_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $closedShift = DB::table('cash_shifts')->find($shiftId);
+    assertTest($closedShift->status === 'closed', "E2E: Shift closed successfully");
+    assertTest($closedShift->cash_difference == 0, "E2E: Cash drawer reconciled with zero variance");
+} catch (\Throwable $e) {
+    echo "  [FAIL] Uncaught error: " . $e->getMessage() . "\n";
+    $total++;
+} finally {
+    try {
+        tenancy()->initialize($tenantTenant);
+        if ($trxId) {
+            DB::table('order_status_logs')->where('transaction_id', $trxId)->delete();
+            DB::table('transaction_payments')->where('transaction_id', $trxId)->delete();
+            DB::table('transaction_details')->where('transaction_id', $trxId)->delete();
+            DB::table('transactions')->where('id', $trxId)->delete();
+        }
+        if ($expId) {
+            DB::table('expenses')->where('id', $expId)->delete();
+        }
+        if ($shiftId) {
+            DB::table('cash_shifts')->where('id', $shiftId)->delete();
+        }
+        foreach (['transactions', 'transaction_details', 'transaction_payments', 'order_status_logs', 'expenses', 'cash_shifts'] as $tbl) {
+            DB::statement("SELECT setval(pg_get_serial_sequence('{$tbl}', 'id'), (SELECT COALESCE(MAX(id), 1) FROM {$tbl}));");
+        }
+        tenancy()->end();
+        if ($isoTenant) {
+            $isoTenant->domains()->delete();
+            $isoTenant->delete();
+        }
+        if ($isoDbName) {
+            DB::statement("DROP DATABASE IF EXISTS \"{$isoDbName}\" WITH (FORCE)");
+        }
+    } catch (\Exception $e) {
+        echo "  [WARN] Cleanup warning: " . $e->getMessage() . "\n";
+    }
+}
 
 echo "\n===========================================\n";
-echo "SUMMARY: {$passed} / {$total} tests passed (" . round(($passed / $total) * 100, 1) . "%)\n";
+echo "SUMMARY: {$passed} / {$total} tests passed (" . round(($passed / max(1, $total)) * 100, 1) . "%)\n";
 echo "===========================================\n";
 
-if ($passed === $total) {
+if ($total > 0 && $passed === $total) {
     exit(0);
 } else {
     exit(1);

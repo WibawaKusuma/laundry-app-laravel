@@ -17,29 +17,56 @@ echo "====================================================================\n\n";
 
 $allPassed = true;
 $results = [];
+$totalAssertions = 0;
 
 foreach ($files as $file => $label) {
     echo ">> Executing {$label}...\n";
     $output = [];
     $returnCode = 0;
-    exec("php {$file}", $output, $returnCode);
+    exec("php {$file} 2>&1", $output, $returnCode);
 
-    $passed = ($returnCode === 0);
+    // Extract valid summary line and verify zero [FAIL] / uncaught errors
+    $summary = '';
+    $hasFailLine = false;
+    $suitePassedCount = 0;
+
+    foreach ($output as $line) {
+        if (str_contains($line, '[FAIL]')) {
+            $hasFailLine = true;
+        }
+    }
+
+    foreach (array_reverse($output) as $line) {
+        $trimmed = trim($line);
+        if (preg_match('/(\d+)\s+PASSED,\s+(\d+)\s+FAILED/i', $trimmed, $m)) {
+            $suitePassedCount = (int) $m[1];
+            if ((int) $m[2] > 0 || $suitePassedCount === 0) {
+                $hasFailLine = true;
+            }
+            $summary = $trimmed;
+            break;
+        }
+        if (preg_match('/SUMMARY:\s+(\d+)\s+\/\s+(\d+)\s+tests passed/i', $trimmed, $m)) {
+            $suitePassedCount = (int) $m[1];
+            if ((int) $m[1] !== (int) $m[2] || (int) $m[2] === 0) {
+                $hasFailLine = true;
+            }
+            $summary = $trimmed;
+            break;
+        }
+    }
+
+    $passed = ($returnCode === 0 && !$hasFailLine && $summary !== '');
     $results[$label] = $passed;
+    if ($passed) {
+        $totalAssertions += $suitePassedCount;
+    }
 
     if (!$passed) {
         $allPassed = false;
         echo "   [FAILED] Error output:\n";
-        echo implode("\n", array_slice($output, -10)) . "\n\n";
+        echo implode("\n", array_slice($output, -15)) . "\n\n";
     } else {
-        // Find summary line
-        $summary = '';
-        foreach (array_reverse($output) as $line) {
-            if (str_contains($line, 'tests passed') || str_contains($line, 'PASSED')) {
-                $summary = trim($line);
-                break;
-            }
-        }
         echo "   [SUCCESS] {$summary}\n\n";
     }
 }
@@ -52,7 +79,7 @@ foreach ($results as $label => $passed) {
 echo "====================================================================\n";
 
 if ($allPassed) {
-    echo "\n>>> ALL 123 AUTOMATED REGRESSION & INTEGRATION TESTS PASSED! <<<\n";
+    echo "\n>>> ALL {$totalAssertions} AUTOMATED REGRESSION & INTEGRATION TESTS PASSED! <<<\n";
     exit(0);
 } else {
     echo "\n>>> SOME TEST SUITES FAILED! <<<\n";

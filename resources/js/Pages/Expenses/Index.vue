@@ -11,6 +11,7 @@ import { Receipt, Plus, Search, Calendar, Tag, RotateCcw } from '@lucide/vue';
 const props = defineProps({
   expenses: { type: Object, default: () => ({ data: [], links: [] }) },
   categories: { type: Array, default: () => [] },
+  payment_methods: { type: Array, default: () => [] },
   summary: { type: Object, default: () => ({}) },
   filters: { type: Object, default: () => ({}) },
 });
@@ -156,6 +157,7 @@ const executeDelete = () => {
     <ExpenseModal 
       :show="showCreateModal" 
       :categories="categories" 
+      :payment-methods="payment_methods"
       @close="showCreateModal = false" 
     />
 

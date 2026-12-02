@@ -65,7 +65,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
 
   const discountHtml = Number(trx.discount_total) > 0 ? `
     <div style="display: flex; justify-content: space-between; font-weight: bold;">
-      <span>${trx.benefit_description || 'Diskon / Promo'}:</span>
+      <span>${trx.benefit_description || 'Diskon'}:</span>
       <span>-Rp ${formatNumber(trx.discount_total)}</span>
     </div>
   ` : '';
@@ -169,7 +169,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
     <div class="row"><span>Pelanggan:</span><span class="bold">${customer.name || trx.customer_name || 'Pelanggan Umum'}</span></div>
     ${(customer.phone || trx.customer_phone) ? `<div class="row"><span>No. Telp:</span><span>${customer.phone || trx.customer_phone}</span></div>` : ''}
     <div class="row"><span>Kasir:</span><span>${cashierName}</span></div>
-    ${trx.perfume_name ? `<div class="row"><span>Parfum:</span><span>🌸 ${trx.perfume_name}</span></div>` : ''}
+    ${trx.perfume_name ? `<div class="row"><span>Parfum:</span><span>${trx.perfume_name}</span></div>` : ''}
     ${trx.total_pieces > 0 ? `<div class="row"><span>Total Pcs:</span><span>${trx.total_pieces} Pcs</span></div>` : ''}
     ${trx.rack_location ? `<div class="row"><span>Lokasi Rak:</span><span>${trx.rack_location}</span></div>` : ''}
   </div>

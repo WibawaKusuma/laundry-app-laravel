@@ -6,7 +6,7 @@ import CustomerKPICards from '@/Components/Customers/CustomerKPICards.vue';
 import CustomerModal from '@/Components/Customers/CustomerModal.vue';
 import CustomerDetailModal from '@/Components/Customers/CustomerDetailModal.vue';
 import WhatsAppIcon from '@/Components/Icons/WhatsAppIcon.vue';
-import { Users, UserPlus, Search, Award, Edit3, Eye } from '@lucide/vue';
+import { Users, UserPlus, Search, Edit3, Eye } from '@lucide/vue';
 
 const props = defineProps({
   customers: Object,
@@ -95,7 +95,6 @@ const getWaLink = (phone) => {
                 <th class="p-4">No. WhatsApp</th>
                 <th class="p-4">Alamat</th>
                 <th class="p-4 text-center">Tipe</th>
-                <th class="p-4 text-center">Poin</th>
                 <th class="p-4 text-center">Status</th>
                 <th class="p-4 text-right">Aksi</th>
               </tr>
@@ -136,14 +135,6 @@ const getWaLink = (phone) => {
                     :class="c.customer_type === 'mitra' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100/90 text-slate-600 border border-slate-200/80'"
                   >
                     {{ c.customer_type }}
-                  </span>
-                </td>
-
-                <!-- Points -->
-                <td class="p-4 text-center">
-                  <span class="inline-flex items-center gap-1 font-medium text-amber-700 text-xs px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200/60">
-                    <Award class="w-3.5 h-3.5" />
-                    {{ c.member_points }}
                   </span>
                 </td>
 
