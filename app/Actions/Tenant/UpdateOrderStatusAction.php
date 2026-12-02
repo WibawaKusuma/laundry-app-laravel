@@ -15,7 +15,6 @@ class UpdateOrderStatusAction
         'setrika',
         'siap_ambil',
         'selesai',
-        'batal',
     ];
 
     public function __construct(
@@ -27,14 +26,18 @@ class UpdateOrderStatusAction
         string $newStatus,
         ?int $userId = null,
         ?string $rackLocation = null,
-        ?string $notes = null
+        ?string $notes = null,
+        ?int $branchId = null
     ): array {
         $newStatus = strtolower(trim($newStatus));
+        if ($newStatus === 'batal') {
+            throw new DomainException('Pembatalan order harus dilakukan melalui menu Batalkan Transaksi agar pembayaran & audit tercatat.');
+        }
         if (!in_array($newStatus, self::ALLOWED_STATUSES, true)) {
             throw new DomainException("Status laundry '{$newStatus}' tidak valid!");
         }
 
-        return DB::transaction(function () use ($transactionId, $newStatus, $userId, $rackLocation, $notes) {
+        return DB::transaction(function () use ($transactionId, $newStatus, $userId, $rackLocation, $notes, $branchId) {
             $trx = DB::table('transactions')
                 ->where('id', $transactionId)
                 ->lockForUpdate()
@@ -42,6 +45,10 @@ class UpdateOrderStatusAction
 
             if (!$trx) {
                 throw new DomainException("Transaksi #{$transactionId} tidak ditemukan!");
+            }
+
+            if ($branchId !== null && (int) $trx->branch_id !== $branchId) {
+                throw new DomainException("Transaksi #{$transactionId} tidak ditemukan pada cabang aktif!");
             }
 
             if ($trx->status === 'batal') {

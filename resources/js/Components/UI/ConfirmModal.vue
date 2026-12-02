@@ -24,9 +24,10 @@ defineEmits(['close', 'confirm']);
         <!-- Icon Container -->
         <div
           class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center"
-          :class="variant === 'danger' ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-amber-50 text-amber-600 border border-amber-100'"
+          :class="variant === 'danger' ? 'bg-rose-50 text-rose-600 border border-rose-100' : (variant === 'primary' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-amber-50 text-amber-600 border border-amber-100')"
         >
-          <AlertTriangle class="w-7 h-7" />
+          <Info v-if="variant === 'primary'" class="w-7 h-7" />
+          <AlertTriangle v-else class="w-7 h-7" />
         </div>
 
         <div>

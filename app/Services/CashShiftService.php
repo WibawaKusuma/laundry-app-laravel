@@ -6,11 +6,40 @@ namespace App\Services;
 
 use App\Models\CashShift;
 use App\Models\PaymentMethod;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class CashShiftService
 {
+    /**
+     * Cek status shift aktif pada cabang beserta deteksi shift menggantung dari hari sebelumnya.
+     */
+    public function getShiftBannerStatus(int $branchId): array
+    {
+        $openShift = DB::table('cash_shifts')
+            ->where('branch_id', $branchId)
+            ->where('status', 'open')
+            ->orderByDesc('opened_at')
+            ->first();
+
+        if (!$openShift) {
+            return [
+                'has_open_shift' => false,
+                'is_stale_shift' => false,
+                'stale_opened_date' => null,
+            ];
+        }
+
+        $openedAt = Carbon::parse($openShift->opened_at)->timezone(config('app.timezone'));
+        $isStale = $openedAt->lt(Carbon::today(config('app.timezone')));
+
+        return [
+            'has_open_shift' => true,
+            'is_stale_shift' => $isStale,
+            'stale_opened_date' => $isStale ? $openedAt->translatedFormat('d M Y') : null,
+        ];
+    }
     /**
      * Hitung statistik arus kas masuk & keluar secara akurat dari ledger transaction_payments & expenses.
      */
@@ -18,10 +47,11 @@ class CashShiftService
     {
         $cashMethodIds = PaymentMethod::cashMethodIds();
 
-        // Single Source of Truth: Arus kas tunai nyata yang diterima dalam shift ini (exclude void)
+        // Single Source of Truth: Arus kas tunai nyata yang diterima dalam shift ini (exclude void & refund)
         $cashIn = (float) DB::table('transaction_payments')
             ->where('branch_id', $branchId)
             ->where('is_void', false)
+            ->where('payment_type', '!=', 'refund')
             ->whereIn('payment_method_id', $cashMethodIds)
             ->where(function ($q) use ($openShift) {
                 $q->where('cash_shift_id', $openShift->id)
@@ -32,9 +62,10 @@ class CashShiftService
             })
             ->sum('amount');
 
-        // Pengeluaran kas tunai laci dalam shift ini (exclude transfer/non-tunai jika dipilih)
-        $cashOut = (float) DB::table('expenses')
+        // Pengeluaran kas tunai laci dalam shift ini (exclude void & non-tunai)
+        $expenseCashOut = (float) DB::table('expenses')
             ->where('branch_id', $branchId)
+            ->where('is_void', false)
             ->where(function ($q) use ($cashMethodIds) {
                 $q->whereNull('payment_method_id')
                     ->orWhereIn('payment_method_id', $cashMethodIds);
@@ -47,6 +78,17 @@ class CashShiftService
                     });
             })
             ->sum('amount');
+
+        // Refund tunai atas pembatalan order dari shift sebelumnya
+        $refundCashOut = (float) DB::table('transaction_payments')
+            ->where('branch_id', $branchId)
+            ->where('is_void', false)
+            ->where('payment_type', 'refund')
+            ->whereIn('payment_method_id', $cashMethodIds)
+            ->where('cash_shift_id', $openShift->id)
+            ->sum('amount');
+
+        $cashOut = $expenseCashOut + $refundCashOut;
 
         $startingCash = (float) $openShift->starting_cash;
 
@@ -121,6 +163,8 @@ class CashShiftService
             $shift->update([
                 'closed_at' => now(),
                 'closed_by' => $closedByUserId,
+                'total_cash_in' => $live['cash_in'],
+                'total_cash_out' => $live['cash_out'],
                 'expected_cash' => $live['expected_cash'],
                 'actual_cash' => $actualCash,
                 'cash_difference' => $diff,

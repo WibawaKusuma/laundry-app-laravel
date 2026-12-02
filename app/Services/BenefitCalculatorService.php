@@ -9,43 +9,7 @@ class BenefitCalculatorService
     const EPSILON = 0.0000001;
 
     /**
-     * Memeriksa apakah item merupakan alas kaki (sepatu/sandal).
-     */
-    public function isFootwearItem(array|object $item): bool
-    {
-        $unit = strtolower(trim((string) ($item['unit_name'] ?? $item->unit_name ?? $item['unit'] ?? '')));
-        $pkgName = strtolower(trim((string) ($item['name'] ?? $item->name ?? $item['package_name'] ?? '')));
-        $catName = strtolower(trim((string) ($item['category_name'] ?? $item->category_name ?? '')));
-
-        return in_array($unit, ['pasang', 'pair', 'pairs'], true) 
-            || str_contains($pkgName, 'sepatu') 
-            || str_contains($pkgName, 'sandal')
-            || str_contains($catName, 'sepatu');
-    }
-
-    /**
-     * Validasi Invariant: Alas kaki / sepatu HARUS dipisah dari pakaian/kiloan.
-     */
-    public function validateFootwearSeparation(array $items): void
-    {
-        $hasFootwear = false;
-        $hasGarment = false;
-
-        foreach ($items as $item) {
-            if ($this->isFootwearItem($item)) {
-                $hasFootwear = true;
-            } else {
-                $hasGarment = true;
-            }
-        }
-
-        if ($hasFootwear && $hasGarment) {
-            throw new DomainException('Nota alas kaki/sepatu wajib dibuat terpisah dan tidak boleh dicampur dengan pakaian/kiloan!');
-        }
-    }
-
-    /**
-     * Kalkulasi transaksi laundry murni (tanpa promo lama & tanpa poin member).
+     * Kalkulasi transaksi laundry murni (tanpa promo lama, tanpa poin member, dan bebas campur item).
      */
     public function calculate(
         array $items,
@@ -53,8 +17,6 @@ class BenefitCalculatorService
         bool $useReward = false,
         ?array $configs = null
     ): array {
-        $this->validateFootwearSeparation($items);
-
         $subtotalNormal = 0.0;
         foreach ($items as $item) {
             $qty = (float) ($item['qty'] ?? $item->qty ?? 0);

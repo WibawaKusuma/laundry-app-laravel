@@ -22,11 +22,17 @@ class Expense extends Model
         'description',
         'amount',
         'notes',
+        'is_void',
+        'voided_at',
+        'voided_by',
+        'void_reason',
     ];
 
     protected $casts = [
         'expense_date' => 'date',
         'amount' => 'decimal:2',
+        'is_void' => 'boolean',
+        'voided_at' => 'datetime',
     ];
 
     public function branch(): BelongsTo

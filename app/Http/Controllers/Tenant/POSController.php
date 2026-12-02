@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreTransactionRequest;
 use App\Services\BenefitCalculatorService;
 use App\Services\BranchContextService;
+use App\Services\CashShiftService;
 use App\Services\ReceiptBuilderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,12 +40,16 @@ class POSController extends Controller
             ->limit(100)
             ->get();
         $paymentMethods = DB::table('payment_methods')->where('is_active', true)->get();
+        $shiftStatus = app(CashShiftService::class)->getShiftBannerStatus($branchId);
 
         return Inertia::render('POS/Index', [
             'categories' => $categories,
             'packages' => $packages,
             'customers' => $customers,
             'payment_methods' => $paymentMethods,
+            'has_open_shift' => $shiftStatus['has_open_shift'],
+            'is_stale_shift' => $shiftStatus['is_stale_shift'],
+            'stale_opened_date' => $shiftStatus['stale_opened_date'],
         ]);
     }
 

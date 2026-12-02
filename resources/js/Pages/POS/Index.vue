@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import CategoryTabs from '@/Components/POS/CategoryTabs.vue';
 import PackageGrid from '@/Components/POS/PackageGrid.vue';
@@ -13,7 +13,7 @@ import PrinterModal from '@/Components/POS/PrinterModal.vue';
 import { useCart } from '@/composables/useCart';
 import { useBluetoothPrinter } from '@/utils/escpos';
 import { useToast } from '@/composables/useToast';
-import { Search, ShoppingBag, Printer, Bluetooth } from '@lucide/vue';
+import { Search, ShoppingBag, Printer, Bluetooth, AlertCircle } from '@lucide/vue';
 
 const toast = useToast();
 
@@ -22,6 +22,9 @@ const props = defineProps({
   packages: { type: Array, default: () => [] },
   customers: { type: Array, default: () => [] },
   payment_methods: { type: Array, default: () => [] },
+  has_open_shift: { type: Boolean, default: true },
+  is_stale_shift: { type: Boolean, default: false },
+  stale_opened_date: { type: String, default: null },
 });
 
 const page = usePage();
@@ -38,6 +41,8 @@ const activePackageForInput = ref(null), editingItemIndex = ref(null);
 const initialInputQty = ref(0), initialInputNotes = ref(''), initialInputPieceCount = ref(0);
 const speedFilters = [{ label: 'Semua Durasi', value: 'all' }, { label: 'Express', value: 'express' }, { label: '1 Hari', value: 'oneday' }, { label: 'Reguler', value: 'regular' }];
 const showKeypadModal = ref(false), showPaymentModal = ref(false), showCustomerModal = ref(false), showReceiptModal = ref(false), showPrinterModal = ref(false), showMobileCart = ref(false), isSubmittingOrder = ref(false), lastOrderData = ref(null);
+const checkoutIdempotencyKey = ref(null);
+const generateUuid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pos-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
 
 const filteredPackages = computed(() => {
@@ -89,6 +94,9 @@ const onConfirmKeypad = ({ package: pkg, qty, piece_count, notes }) => {
 };
 
 const onSubmitPayment = async (paymentData) => {
+  if (!checkoutIdempotencyKey.value) {
+    checkoutIdempotencyKey.value = generateUuid();
+  }
   isSubmittingOrder.value = true;
   try {
     const payload = {
@@ -103,6 +111,7 @@ const onSubmitPayment = async (paymentData) => {
       payment_status: paymentData.payment_status,
       amount_paid: paymentData.amount_paid,
       estimated_days: paymentData.estimated_days,
+      idempotency_key: checkoutIdempotencyKey.value,
     };
 
     console.log('Submitting order payload:', payload);
@@ -120,6 +129,7 @@ const onSubmitPayment = async (paymentData) => {
     lastOrderData.value = result;
     showPaymentModal.value = false;
     showReceiptModal.value = true;
+    checkoutIdempotencyKey.value = null;
     clearCart();
     toast.success('Pesanan berhasil disimpan!');
   } catch (err) {
@@ -138,6 +148,26 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
     <div class="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-4 lg:h-full lg:overflow-hidden relative min-h-0">
       <!-- Left Column: Catalog & Service Cards -->
       <div class="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden space-y-2.5">
+        <!-- Shift Kasir Reminder Banner -->
+        <div v-if="!has_open_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-amber-800 text-xs font-medium min-w-0">
+            <AlertCircle class="w-4 h-4 text-amber-600 shrink-0" />
+            <span class="truncate">Shift kasir belum dibuka. Buka shift agar uang masuk tercatat di laci kasir.</span>
+          </div>
+          <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition-colors">
+            Buka Shift
+          </Link>
+        </div>
+        <div v-else-if="is_stale_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-rose-800 text-xs font-medium min-w-0">
+            <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
+            <span class="truncate">Shift tanggal {{ stale_opened_date }} belum ditutup. Tutup shift kemarin sebelum memulai transaksi hari ini.</span>
+          </div>
+          <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition-colors">
+            Tutup Shift
+          </Link>
+        </div>
+
         <!-- Top Fixed Toolbar: Search, Printer status, Categories & Quick Speed Filter -->
         <div class="shrink-0 space-y-2 bg-slate-100/60 pb-1">
           <div class="flex items-center gap-2">
@@ -176,7 +206,7 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
               @click="selectedSpeed = filter.value"
               class="h-8 px-2 w-[112px] sm:w-[120px] rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all flex items-center justify-center text-center gap-1 border shrink-0 cursor-pointer select-none"
               :class="selectedSpeed === filter.value 
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' 
+                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs' 
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
             >
               <span class="truncate">{{ filter.label }}</span>

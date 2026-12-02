@@ -14,6 +14,8 @@ const props = defineProps({
   live_stats: Object,
   history: { type: Array, default: () => [] },
   summary: { type: Object, default: () => ({ total_closed: 0, perfect_count: 0, avg_starting: 0, net_difference: 0 }) },
+  is_stale_shift: { type: Boolean, default: false },
+  stale_opened_date: { type: String, default: null },
 });
 
 const showOpenModal = ref(false);
@@ -54,6 +56,20 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
             <span>Tutup Shift & Rekonsiliasi Kas</span>
           </button>
         </div>
+      </div>
+
+      <!-- Stale Shift Warning Banner (Lupa Closing Kemarin) -->
+      <div v-if="open_shift && is_stale_shift" class="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs sm:text-sm text-rose-800 font-medium">
+          <span class="font-bold">Shift tanggal {{ stale_opened_date }} masih terbuka!</span>
+          Hitung uang fisik di laci sekarang, tutup shift kemarin, lalu buka shift baru untuk hari ini.
+        </div>
+        <button
+          @click="showCloseModal = true"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+        >
+          Tutup Shift Sekarang
+        </button>
       </div>
 
       <!-- If Shift is Active: Sleek Live Card -->

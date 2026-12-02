@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\ExpenseRequest;
 use App\Models\Expense;
+use App\Models\PaymentMethod;
 use App\Services\BranchContextService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -41,6 +42,7 @@ class ExpenseController extends Controller
 
         $query = Expense::with(['user', 'paymentMethod'])
             ->forBranch($branchId)
+            ->where('is_void', false)
             ->whereBetween('expense_date', [$startDate, $endDate]);
 
         if ($category && in_array($category, self::CATEGORIES, true)) {
@@ -78,9 +80,7 @@ class ExpenseController extends Controller
             ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$userId])
             ->first();
 
-        $defaultMethodId = DB::table('payment_methods')
-            ->whereIn(DB::raw('LOWER(name)'), ['cash', 'tunai'])
-            ->value('id') ?? DB::table('payment_methods')->orderBy('id')->value('id');
+        $defaultMethodId = PaymentMethod::cashMethodIds()[0] ?? DB::table('payment_methods')->orderBy('id')->value('id');
 
         Expense::create([
             'branch_id' => $branchId,
@@ -98,15 +98,25 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Hapus data pengeluaran (hanya milik cabang aktif).
+     * Void data pengeluaran (audit-safe, dilarang jika shift terkait sudah tutup).
      */
     public function destroy(Request $request, int $id): RedirectResponse
     {
         $branchId = BranchContextService::resolveBranchId($request->user());
-        $expense = Expense::forBranch($branchId)->findOrFail($id);
-        $expense->delete();
+        $expense = Expense::with('cashShift')->forBranch($branchId)->where('is_void', false)->findOrFail($id);
 
-        return back()->with('success', 'Data pengeluaran berhasil dihapus.');
+        if ($expense->cashShift && $expense->cashShift->status === 'closed') {
+            return back()->with('error', 'Pengeluaran pada shift yang sudah ditutup tidak dapat dihapus.');
+        }
+
+        $expense->update([
+            'is_void' => true,
+            'voided_at' => now(),
+            'voided_by' => $request->user()?->id,
+            'void_reason' => trim((string) $request->input('reason', 'Dibatalkan oleh operator')),
+        ]);
+
+        return back()->with('success', 'Data pengeluaran berhasil dibatalkan (void).');
     }
 
     /**
@@ -117,10 +127,10 @@ class ExpenseController extends Controller
         [$startDate, $endDate] = $this->resolveMonthRange($month);
         $todayStr = date('Y-m-d');
 
-        $monthQuery = Expense::forBranch($branchId)->whereBetween('expense_date', [$startDate, $endDate]);
+        $monthQuery = Expense::forBranch($branchId)->where('is_void', false)->whereBetween('expense_date', [$startDate, $endDate]);
         $totalMonth = (float) (clone $monthQuery)->sum('amount');
         $countMonth = (int) (clone $monthQuery)->count();
-        $totalToday = (float) Expense::forBranch($branchId)->where('expense_date', $todayStr)->sum('amount');
+        $totalToday = (float) Expense::forBranch($branchId)->where('is_void', false)->where('expense_date', $todayStr)->sum('amount');
         $avgMonth = $countMonth > 0 ? round($totalMonth / $countMonth) : 0;
 
         return [

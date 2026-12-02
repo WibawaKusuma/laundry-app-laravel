@@ -77,7 +77,7 @@ class CreateTransactionAction
             ];
         }
 
-        // 3. Benefit Calculation (Clean + Footwear Separation Guard)
+        // 3. Benefit Calculation
         $benefitResult = $this->calculator->calculate($enrichedItems, $customer);
 
         // 4. Payment Preparation
@@ -233,17 +233,31 @@ class CreateTransactionAction
                 'updated_at' => $entryDate,
             ]);
 
-            foreach ($enrichedItems as $item) {
+            $remainingDiscount = round((float) ($benefitResult['discount_total'] ?? 0), 2);
+            $subtotalNormal = (float) ($benefitResult['subtotal_normal'] ?? 0);
+            $itemCount = count($enrichedItems);
+
+            foreach ($enrichedItems as $index => $item) {
                 $grossSubtotal = round((float) $item['qty'] * (float) $item['price'], 2);
+                $itemDiscount = 0.0;
+                if ($remainingDiscount > 0 && $subtotalNormal > 0) {
+                    if ($index === $itemCount - 1) {
+                        $itemDiscount = min($grossSubtotal, $remainingDiscount);
+                    } else {
+                        $itemDiscount = min($grossSubtotal, round(($grossSubtotal / $subtotalNormal) * (float) $benefitResult['discount_total'], 2));
+                        $remainingDiscount = round($remainingDiscount - $itemDiscount, 2);
+                    }
+                }
 
                 DB::table('transaction_details')->insert([
                     'transaction_id' => $trxId,
                     'package_id' => $item['package_id'],
                     'package_name_snapshot' => $item['name'],
+                    'category_name_snapshot' => $item['category_name'] ?? 'Lainnya',
                     'unit_name_snapshot' => $item['unit_name'],
                     'qty' => $item['qty'],
                     'price' => $item['price'],
-                    'discount_amount' => 0,
+                    'discount_amount' => $itemDiscount,
                     'subtotal' => $grossSubtotal,
                     'piece_count' => $item['piece_count'],
                     'customer_notes' => $item['customer_notes'],
@@ -261,6 +275,8 @@ class CreateTransactionAction
                     ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$cashierId])
                     ->first();
 
+                $pmSnapshot = DB::table('payment_methods')->where('id', $paymentMethodId)->value('name') ?? 'Tunai';
+
                 DB::table('transaction_payments')->insert([
                     'transaction_id' => $trxId,
                     'branch_id' => $branchId,
@@ -271,6 +287,7 @@ class CreateTransactionAction
                     'tendered' => $amountTendered,
                     'change_due' => $change,
                     'payment_method_id' => $paymentMethodId,
+                    'payment_method_name_snapshot' => $pmSnapshot,
                     'reference_number' => $data['reference_number'] ?? null,
                     'notes' => $data['payment_notes'] ?? null,
                     'is_void' => false,

@@ -19,7 +19,12 @@ class ReportController extends Controller
     public function index(Request $request, ?ReportService $reportService = null): Response
     {
         $reportService = $reportService ?? app(ReportService::class);
-        $branchId = BranchContextService::resolveBranchId($request->user());
+        $user = $request->user();
+        $scope = $request->query('scope', 'branch');
+        $branchId = ($user && $user->isOwner() && $scope === 'all')
+            ? null
+            : BranchContextService::resolveBranchId($user);
+
         $startDate = $request->query('start_date', date('Y-m-01'));
         $endDate = $request->query('end_date', date('Y-m-d'));
 
@@ -28,7 +33,9 @@ class ReportController extends Controller
         return Inertia::render('Reports/Index', [
             'metrics' => $reportData['metrics'],
             'service_breakdown' => $reportData['service_breakdown'],
-            'filters' => ['start_date' => $startDate, 'end_date' => $endDate],
+            'payment_method_breakdown' => $reportData['payment_method_breakdown'],
+            'branch_breakdown' => $reportData['branch_breakdown'],
+            'filters' => ['start_date' => $startDate, 'end_date' => $endDate, 'scope' => $scope],
         ]);
     }
 }

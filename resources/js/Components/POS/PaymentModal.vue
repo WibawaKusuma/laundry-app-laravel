@@ -16,10 +16,14 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'submit', 'success']);
 const selectedMethodId = ref(1), amountPaid = ref(0), paymentStatus = ref('belum_lunas');
-const perfumeName = ref('Lavender'), isProcessingSettlement = ref(false);
+const perfumeName = ref('Lavender'), isProcessingSettlement = ref(false), settlementIdempotencyKey = ref(null);
 const perfumes = ['Lavender', 'Akasia', 'Ocean Fresh', 'Sakura', 'Tanpa Parfum'];
 
 const isExistingOrder = computed(() => !!props.transaction);
+const isSelectedMethodCash = computed(() => {
+  const method = props.paymentMethods.find(m => m.id === selectedMethodId.value);
+  return method && typeof method.is_cash === 'boolean' ? method.is_cash : selectedMethodId.value === 1;
+});
 const effectiveGrandTotal = computed(() => props.transaction ? Number(props.transaction.remaining_balance ?? props.transaction.grand_total ?? 0) : props.grandTotal);
 const effectiveCustomerName = computed(() => props.transaction ? (props.transaction.customer_name || 'Pelanggan Umum') : (props.customer?.name || 'Pelanggan Umum'));
 const isSplitLayout = computed(() => paymentStatus.value !== 'belum_lunas' || isExistingOrder.value);
@@ -30,6 +34,9 @@ watch([() => props.show, () => props.transaction], ([showVal, trxVal]) => {
     paymentStatus.value = trxVal ? 'lunas' : 'belum_lunas';
     selectedMethodId.value = props.paymentMethods[0]?.id || 1;
     perfumeName.value = 'Lavender';
+    settlementIdempotencyKey.value = trxVal
+      ? (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pay-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
+      : null;
   }
 }, { immediate: true });
 
@@ -51,17 +58,22 @@ const submitButtonLabel = computed(() => {
 
 const handleSubmit = async () => {
   if (isExistingOrder.value) {
-    if (selectedMethodId.value === 1 && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang tunai kurang dari sisa tagihan!');
+    if (isSelectedMethodCash.value && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang tunai kurang dari sisa tagihan!');
     isProcessingSettlement.value = true;
     try {
       const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
       const res = await fetch(`/pos/transactions/${props.transaction.id}/pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-        body: JSON.stringify({ payment_method_id: selectedMethodId.value, amount_paid: amountPaid.value }),
+        body: JSON.stringify({
+          payment_method_id: selectedMethodId.value,
+          amount_paid: amountPaid.value,
+          idempotency_key: settlementIdempotencyKey.value,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Gagal memproses pelunasan');
+      settlementIdempotencyKey.value = null;
       emit('success', data);
       emit('close');
     } catch (e) {
@@ -72,7 +84,7 @@ const handleSubmit = async () => {
     return;
   }
 
-  if (paymentStatus.value === 'lunas' && selectedMethodId.value === 1 && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang yang diterima kurang dari total tagihan!');
+  if (paymentStatus.value === 'lunas' && isSelectedMethodCash.value && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang yang diterima kurang dari total tagihan!');
   if (paymentStatus.value === 'dp' && amountPaid.value <= 0) return toast.warning('Nominal DP harus lebih dari Rp 0!');
 
   emit('submit', {

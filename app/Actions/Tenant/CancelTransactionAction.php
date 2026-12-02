@@ -49,16 +49,56 @@ class CancelTransactionAction
                 'updated_at' => $now,
             ]);
 
-            // 3. Void all payment ledger rows (preserves audit trail, excludes from Shift & Reports)
-            DB::table('transaction_payments')
-                ->where('transaction_id', $transactionId)
-                ->where('is_void', false)
-                ->update([
-                    'is_void' => true,
-                    'voided_at' => $now,
-                    'void_reason' => "Transaksi dibatalkan: {$cleanReason}",
-                    'updated_at' => $now,
-                ]);
+            // 3. Void open-shift payments OR record refund entries for already-closed shifts
+            $payments = DB::table('transaction_payments')
+                ->leftJoin('cash_shifts', 'transaction_payments.cash_shift_id', '=', 'cash_shifts.id')
+                ->where('transaction_payments.transaction_id', $transactionId)
+                ->where('transaction_payments.is_void', false)
+                ->where('transaction_payments.payment_type', '!=', 'refund')
+                ->select('transaction_payments.*', 'cash_shifts.status as shift_status')
+                ->get();
+
+            $activeShift = null;
+            if ($payments->contains(fn ($p) => $p->shift_status === 'closed')) {
+                $activeShift = DB::table('cash_shifts')
+                    ->where('branch_id', (int) $trx->branch_id)
+                    ->where('status', 'open')
+                    ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$cancelledBy ?? $trx->cashier_id])
+                    ->first();
+            }
+
+            foreach ($payments as $payment) {
+                if ($payment->shift_status === 'closed') {
+                    // Preserve closed shift audit; record an explicit refund entry on active shift
+                    DB::table('transaction_payments')->insert([
+                        'transaction_id' => $transactionId,
+                        'branch_id' => (int) $trx->branch_id,
+                        'cash_shift_id' => $activeShift?->id,
+                        'cashier_id' => $cancelledBy ?? $trx->cashier_id,
+                        'payment_type' => 'refund',
+                        'amount' => $payment->amount,
+                        'tendered' => $payment->amount,
+                        'change_due' => 0,
+                        'payment_method_id' => $payment->payment_method_id,
+                        'payment_method_name_snapshot' => $payment->payment_method_name_snapshot,
+                        'notes' => "Refund pembatalan {$trx->invoice_code}: {$cleanReason}",
+                        'is_void' => false,
+                        'paid_at' => $now,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+                } else {
+                    DB::table('transaction_payments')
+                        ->where('id', $payment->id)
+                        ->update([
+                            'is_void' => true,
+                            'voided_at' => $now,
+                            'voided_by' => $cancelledBy,
+                            'void_reason' => "Transaksi dibatalkan: {$cleanReason}",
+                            'updated_at' => $now,
+                        ]);
+                }
+            }
 
             // 4. Record audit status timeline
             DB::table('order_status_logs')->insert([

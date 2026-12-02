@@ -2,11 +2,11 @@
 import { ref, computed } from 'vue';
 import { useCart } from '@/composables/useCart';
 import ConfirmModal from '@/Components/POS/ConfirmModal.vue';
-import { User, Trash2, Edit3, ShoppingBag, Sparkles, AlertTriangle, Loader2, CreditCard } from '@lucide/vue';
+import { User, Trash2, Edit3, ShoppingBag, Sparkles, Loader2, CreditCard } from '@lucide/vue';
 
 const { 
   items, customer, useReward, isCalculating, subtotalNormal, discountTotal,
-  grandTotal, benefitDescription, totalQty, totalPieces, canClaimReward, hasFootwearConflict,
+  grandTotal, benefitDescription, totalQty, totalPieces, canClaimReward,
   removeItem, restoreItem, clearCart 
 } = useCart();
 
@@ -80,12 +80,6 @@ const formatCurrency = (val) => {
       >
         Ganti
       </button>
-    </div>
-
-    <!-- Footwear Conflict Invariant Alert -->
-    <div v-if="hasFootwearConflict" class="p-3 bg-rose-50 border-b border-rose-200 flex items-center gap-2 text-rose-800 text-xs font-bold">
-      <AlertTriangle class="w-5 h-5 text-rose-600 shrink-0" />
-      <span>Perhatian: Sepatu dan Pakaian tidak boleh digabung dalam 1 nota!</span>
     </div>
 
     <!-- Cart Item List -->
@@ -206,8 +200,8 @@ const formatCurrency = (val) => {
           id="btn-checkout"
           type="button"
           @click="$emit('checkout')"
-          :disabled="items.length === 0 || hasFootwearConflict"
-          class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
+          :disabled="items.length === 0"
+          class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed font-semibold text-xs sm:text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
         >
           <CreditCard class="w-4 h-4 shrink-0" />
           <span>Proses Pembayaran</span>

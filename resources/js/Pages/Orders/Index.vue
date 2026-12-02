@@ -6,6 +6,7 @@ import OrderCard from '@/Components/Orders/OrderCard.vue';
 import OrderTableView from '@/Components/Orders/OrderTableView.vue';
 import OrderDetailModal from '@/Components/Orders/OrderDetailModal.vue';
 import PaymentModal from '@/Components/POS/PaymentModal.vue';
+import ConfirmModal from '@/Components/UI/ConfirmModal.vue';
 import { useBluetoothPrinter } from '@/utils/escpos.js';
 import { printThermalReceipt } from '@/utils/thermalPrinter';
 import { useToast } from '@/composables/useToast';
@@ -18,6 +19,7 @@ const searchQuery = ref(props.filters.search || ''), activeStatus = ref(props.fi
 const activePaymentStatus = ref(props.filters.payment_status || ''), viewMode = ref('kanban');
 const selectedOrder = ref(null), showDetailModal = ref(false), showPayModal = ref(false);
 const modalReadyWaUrl = ref(null), modalReceiptWaUrl = ref(null), page = usePage();
+const pendingStatus = ref(null), isUpdatingStatus = ref(false);
 
 const applyFilters = () => {
   router.get('/orders', {
@@ -32,7 +34,7 @@ const handleStatusTab = (st) => {
   applyFilters();
 };
 
-const handleUpdateStatus = (order, newStatus, extraData = {}) => {
+const handleUpdateStatus = (order, newStatus, extraData = {}, onDone = null) => {
   router.post(`/orders/${order.id}/status`, { status: newStatus, ...extraData }, {
     preserveScroll: true,
     onSuccess: (page) => {
@@ -42,6 +44,25 @@ const handleUpdateStatus = (order, newStatus, extraData = {}) => {
         modalReadyWaUrl.value = page.props.flash?.ready_wa_url || null;
       }
     },
+    onFinish: () => { if (onDone) onDone(); },
+  });
+};
+
+const requestStatusChange = (order, newStatus, extraData = {}) => {
+  if (newStatus === 'siap_ambil' || newStatus === 'selesai') {
+    pendingStatus.value = { order, newStatus, extraData };
+    return;
+  }
+  handleUpdateStatus(order, newStatus, extraData);
+};
+
+const confirmStatusChange = () => {
+  if (!pendingStatus.value || isUpdatingStatus.value) return;
+  isUpdatingStatus.value = true;
+  const { order, newStatus, extraData } = pendingStatus.value;
+  handleUpdateStatus(order, newStatus, extraData, () => {
+    isUpdatingStatus.value = false;
+    pendingStatus.value = null;
   });
 };
 
@@ -206,7 +227,7 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
               :key="order.id" 
               :order="order"
               @openDetail="openOrderDetail"
-              @updateStatus="handleUpdateStatus"
+              @updateStatus="requestStatusChange"
               @openWhatsAppReady="openOrderDetail"
               @openPayModal="openPayModalForOrder"
             />
@@ -243,6 +264,19 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
       :transaction="selectedOrder"
       @close="showPayModal = false"
       @success="handlePaymentSuccess"
+    />
+
+    <ConfirmModal
+      :show="!!pendingStatus"
+      :variant="pendingStatus?.newStatus === 'selesai' ? 'warning' : 'primary'"
+      :title="pendingStatus?.newStatus === 'selesai' ? 'Konfirmasi Penyerahan Cucian' : 'Tandai Cucian Siap Diambil?'"
+      :message="pendingStatus?.newStatus === 'selesai'
+        ? `Pastikan pakaian pada nota ${pendingStatus?.order?.invoice_code} (${pendingStatus?.order?.customer_name || 'Pelanggan Umum'}) sudah diserahkan ke pelanggan. Status akan dikunci menjadi Selesai.`
+        : `Pastikan cucian pada nota ${pendingStatus?.order?.invoice_code} (${pendingStatus?.order?.customer_name || 'Pelanggan Umum'}) sudah selesai diproses dan siap diambil.`"
+      :confirm-text="pendingStatus?.newStatus === 'selesai' ? 'Ya, Serahkan' : 'Ya, Siap Diambil'"
+      :is-confirming="isUpdatingStatus"
+      @close="pendingStatus = null"
+      @confirm="confirmStatusChange"
     />
   </TenantLayout>
 </template>

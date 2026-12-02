@@ -106,6 +106,7 @@ class ProcessPaymentAction
                 'tendered' => $amountTendered,
                 'change_due' => $change,
                 'payment_method_id' => $paymentMethodId,
+                'payment_method_name_snapshot' => $paymentMethod->name,
                 'notes' => $previouslyPaid > 0 ? 'Pelunasan sisa tagihan laundry' : 'Pembayaran laundry',
                 'is_void' => false,
                 'paid_at' => $now,

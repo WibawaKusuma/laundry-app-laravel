@@ -38,11 +38,15 @@ class CashShiftController extends Controller
             ->limit(15)
             ->get();
 
+        $shiftStatus = $this->shiftService->getShiftBannerStatus($branchId);
+
         return Inertia::render('CashShifts/Index', [
             'open_shift' => $openShift,
             'live_stats' => $openShift ? $this->shiftService->calculateLiveStats($openShift, $branchId) : null,
             'history' => $history,
             'summary' => $this->shiftService->calculateSummary($branchId),
+            'is_stale_shift' => $shiftStatus['is_stale_shift'],
+            'stale_opened_date' => $shiftStatus['stale_opened_date'],
         ]);
     }
 

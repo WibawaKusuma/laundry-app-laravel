@@ -23,13 +23,6 @@ const liveCalculation = ref({
 
 let debounceTimer = null;
 
-const isFootwearItem = (pkg) => {
-  const catName = (pkg.category?.name || pkg.category_name || '').toLowerCase();
-  const pkgName = (pkg.name || '').toLowerCase();
-  const unitName = (pkg.unit?.name || pkg.unit_name || '').toLowerCase();
-  return catName.includes('sepatu') || pkgName.includes('sepatu') || unitName.includes('pasang');
-};
-
 const runLiveCalculation = async () => {
   if (items.value.length === 0) {
     liveCalculation.value = {
@@ -94,9 +87,9 @@ watch(() => customer.value.id, () => {
 });
 
 export function useCart() {
-  const hasFootwear = computed(() => items.value.some(i => isFootwearItem(i.package)));
-  const hasGarment = computed(() => items.value.some(i => !isFootwearItem(i.package)));
-  const hasFootwearConflict = computed(() => hasFootwear.value && hasGarment.value);
+  const hasFootwear = computed(() => false);
+  const hasGarment = computed(() => false);
+  const hasFootwearConflict = computed(() => false);
 
   const localSubtotal = computed(() => {
     return items.value.reduce((acc, item) => acc + (Number(item.price) * Number(item.qty)), 0);
@@ -128,15 +121,6 @@ export function useCart() {
   const canClaimReward = computed(() => false);
 
   const addItem = (pkg, qty = 1, itemNotes = '', pieceCount = 0) => {
-    const isNewFootwear = isFootwearItem(pkg);
-
-    if (isNewFootwear && hasGarment.value) {
-      throw new Error('Nota alas kaki/sepatu wajib dibuat terpisah dan tidak boleh dicampur dengan pakaian/kiloan!');
-    }
-    if (!isNewFootwear && hasFootwear.value) {
-      throw new Error('Nota pakaian/kiloan tidak boleh dicampur dengan sepatu!');
-    }
-
     const existingIndex = items.value.findIndex(i => i.package.id === pkg.id);
     if (existingIndex > -1) {
       items.value[existingIndex].qty = Number(items.value[existingIndex].qty) + Number(qty);
@@ -148,7 +132,6 @@ export function useCart() {
         piece_count: parseInt(pieceCount, 10) || 0,
         price: Number(pkg.price),
         notes: itemNotes,
-        is_footwear: isNewFootwear,
       });
     }
   };

@@ -98,7 +98,7 @@ class OrderController extends Controller
         }
 
         try {
-            $result = $action->execute($id, $validated['status'], $request->user()?->id, $validated['rack_location'] ?? null, $validated['notes'] ?? null);
+            $result = $action->execute($id, $validated['status'], $request->user()?->id, $validated['rack_location'] ?? null, $validated['notes'] ?? null, $branchId);
             if ($request->wantsJson()) return response()->json($result);
             return redirect()->back()->with(['success' => $result['message'], 'ready_wa_url' => $result['ready_wa_url']]);
         } catch (DomainException $e) {
@@ -123,7 +123,7 @@ class OrderController extends Controller
 
         if ($status === 'proses') {
             $query->whereIn('transactions.status', ['antrian', 'cuci', 'kering', 'setrika']);
-        } elseif ($status !== 'semua' && in_array($status, UpdateOrderStatusAction::ALLOWED_STATUSES, true)) {
+        } elseif ($status !== 'semua' && in_array($status, ['batal', ...UpdateOrderStatusAction::ALLOWED_STATUSES], true)) {
             $query->where('transactions.status', $status);
         }
         if ($paymentStatus && in_array($paymentStatus, ['lunas', 'belum_lunas'], true)) {
