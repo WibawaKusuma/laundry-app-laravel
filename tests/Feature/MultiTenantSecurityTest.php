@@ -35,6 +35,7 @@ class MultiTenantSecurityTest extends TestCase
         DB::beginTransaction();
 
         try {
+            app(CashShiftService::class)->setOpenShiftRequired(false);
             $callback();
         } finally {
             DB::rollBack();

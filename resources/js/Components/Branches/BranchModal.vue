@@ -159,7 +159,7 @@ const submit = () => {
           <button 
             type="submit" 
             :disabled="form.processing" 
-            class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold min-h-[44px] shadow-sm shadow-indigo-200 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+            class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold min-h-[44px] shadow-xs shadow-indigo-200 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             <span v-if="form.processing">Menyimpan...</span>
             <span v-else>{{ branch ? 'Simpan Perubahan' : 'Tambah Cabang' }}</span>

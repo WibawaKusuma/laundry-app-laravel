@@ -18,8 +18,8 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
         <Coins class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Shift Selesai</span>
-        <span class="text-base font-bold text-slate-800 leading-tight">{{ summary.total_closed }} Shift</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Shift Selesai</span>
+        <span class="text-lg font-semibold text-slate-800 leading-tight tabular-nums">{{ summary.total_closed }} Shift</span>
       </div>
     </div>
 
@@ -28,8 +28,8 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
         <CheckCircle2 class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rekonsiliasi Pas</span>
-        <span class="text-base font-bold text-emerald-600 leading-tight">{{ summary.perfect_count }} Sempurna</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Rekonsiliasi Pas</span>
+        <span class="text-lg font-semibold text-emerald-600 leading-tight tabular-nums">{{ summary.perfect_count }} Sempurna</span>
       </div>
     </div>
 
@@ -38,8 +38,8 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
         <Wallet class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rata-rata Modal Awal</span>
-        <span class="text-base font-bold text-amber-600 leading-tight">Rp {{ formatRupiah(summary.avg_starting) }}</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Rata-rata Modal Awal</span>
+        <span class="text-lg font-semibold text-amber-600 leading-tight tabular-nums">Rp {{ formatRupiah(summary.avg_starting) }}</span>
       </div>
     </div>
 
@@ -48,9 +48,9 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
         <Scale class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Net Akumulasi Selisih</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Net Akumulasi Selisih</span>
         <span 
-          class="text-base font-bold leading-tight"
+          class="text-lg font-semibold leading-tight tabular-nums"
           :class="summary.net_difference === 0 ? 'text-slate-800' : summary.net_difference > 0 ? 'text-sky-600' : 'text-rose-600'"
         >
           {{ summary.net_difference >= 0 ? '+' : '' }}Rp {{ formatRupiah(summary.net_difference) }}

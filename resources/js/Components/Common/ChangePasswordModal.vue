@@ -63,7 +63,7 @@ const handleClose = () => {
             <KeyRound class="w-5 h-5 stroke-[2.2]" />
           </div>
           <div>
-            <h3 class="text-sm font-black text-slate-800">Ubah Password</h3>
+            <h3 class="text-sm sm:text-base font-semibold text-slate-800">Ubah Password</h3>
             <p class="text-xs text-slate-500 font-medium">Perbarui kata sandi akun Anda</p>
           </div>
         </div>

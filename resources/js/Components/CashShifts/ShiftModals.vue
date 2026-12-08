@@ -17,11 +17,15 @@ const emit = defineEmits(['closeOpen', 'closeClose']);
 
 // Open Form
 const openForm = useForm({
-  starting_cash: 100000,
+  starting_cash: '',
   notes: '',
 });
 
-const quickPresets = [50000, 100000, 150000, 200000];
+const quickPresets = [0, 50000, 100000, 150000, 200000];
+
+watch(() => props.showOpen, (val) => {
+  if (val) openForm.reset();
+});
 
 const submitOpen = () => {
   openForm.post('/shifts/open', {
@@ -88,7 +92,7 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">
             Modal Kas Awal di Laci <span class="text-rose-500">*</span>
-            <span class="text-[10px] text-indigo-600 font-bold ml-1.5">(Rp {{ formatRupiah(openForm.starting_cash) }})</span>
+            <span v-if="openForm.starting_cash !== ''" class="text-[10px] text-indigo-600 font-bold ml-1.5 tabular-nums">(Rp {{ formatRupiah(openForm.starting_cash) }})</span>
           </label>
           <div class="relative">
             <span class="absolute left-3.5 top-2.5 text-xs font-bold text-slate-400">Rp</span>
@@ -96,9 +100,10 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
               v-model="openForm.starting_cash"
               type="number" 
               min="0"
-              step="5000"
+              step="1"
+              placeholder="Hitung & masukkan uang fisik di laci..."
               required
-              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:bg-white focus:border-indigo-500 min-h-[44px]"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 tabular-nums focus:bg-white focus:border-indigo-500 min-h-[44px]"
             />
           </div>
           <!-- Quick presets -->
@@ -108,8 +113,8 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
               :key="p"
               type="button" 
               @click="openForm.starting_cash = p"
-              class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer"
-              :class="openForm.starting_cash == p ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+              class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer tabular-nums"
+              :class="openForm.starting_cash !== '' && Number(openForm.starting_cash) === p ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
             >
               Rp {{ formatRupiah(p) }}
             </button>
@@ -169,7 +174,7 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Uang Kas Wajib Ada di Laci</span>
             <span class="text-xs text-slate-500">Modal Awal + Tunai Masuk - Pengeluaran</span>
           </div>
-          <span class="text-base font-black text-slate-900">
+          <span class="text-base font-semibold text-slate-900 tabular-nums">
             Rp {{ formatRupiah(liveStats?.expected_cash) }}
           </span>
         </div>

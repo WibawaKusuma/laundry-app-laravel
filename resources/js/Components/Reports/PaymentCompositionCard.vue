@@ -25,15 +25,15 @@ const nonCashPercent = computed(() => total.value > 0 ? Math.round((nonCash.valu
           <Wallet class="w-4.5 h-4.5" />
         </div>
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Komposisi Metode Pembayaran</h3>
+          <h3 class="font-semibold text-slate-800 text-sm">Komposisi Metode Pembayaran</h3>
           <p class="text-[11px] text-slate-400">Distribusi kas masuk tunai vs transfer/QRIS</p>
         </div>
       </div>
       <div class="text-right">
-        <span class="text-xs font-black text-slate-800">
+        <span class="text-xs sm:text-sm font-semibold text-slate-800 tabular-nums">
           Rp {{ total.toLocaleString('id-ID') }}
         </span>
-        <span class="text-[10px] text-slate-400 block font-semibold">Total Kas Diterima</span>
+        <span class="text-[10px] text-slate-400 block font-medium">Total Kas Diterima</span>
       </div>
     </div>
 
@@ -57,11 +57,11 @@ const nonCashPercent = computed(() => total.value > 0 ? Math.round((nonCash.valu
         <div class="flex items-center gap-2.5">
           <Banknote class="w-4 h-4 text-indigo-600 shrink-0" />
           <div>
-            <div class="text-[10px] font-bold text-indigo-900 uppercase tracking-wider">Uang Tunai (Cash)</div>
-            <div class="text-xs font-black text-indigo-700">Rp {{ cash.toLocaleString('id-ID') }}</div>
+            <div class="text-[10px] font-semibold text-indigo-900 uppercase tracking-wider">Uang Tunai (Cash)</div>
+            <div class="text-xs sm:text-sm font-semibold text-indigo-700 tabular-nums">Rp {{ cash.toLocaleString('id-ID') }}</div>
           </div>
         </div>
-        <span class="text-xs font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-lg border border-indigo-100">
+        <span class="text-xs font-semibold text-indigo-600 bg-white px-2 py-0.5 rounded-lg border border-indigo-100 tabular-nums">
           {{ cashPercent }}%
         </span>
       </div>
@@ -70,11 +70,11 @@ const nonCashPercent = computed(() => total.value > 0 ? Math.round((nonCash.valu
         <div class="flex items-center gap-2.5">
           <CreditCard class="w-4 h-4 text-sky-600 shrink-0" />
           <div>
-            <div class="text-[10px] font-bold text-sky-900 uppercase tracking-wider">Transfer & QRIS</div>
-            <div class="text-xs font-black text-sky-700">Rp {{ nonCash.toLocaleString('id-ID') }}</div>
+            <div class="text-[10px] font-semibold text-sky-900 uppercase tracking-wider">Transfer & QRIS</div>
+            <div class="text-xs sm:text-sm font-semibold text-sky-700 tabular-nums">Rp {{ nonCash.toLocaleString('id-ID') }}</div>
           </div>
         </div>
-        <span class="text-xs font-bold text-sky-600 bg-white px-2 py-0.5 rounded-lg border border-sky-100">
+        <span class="text-xs font-semibold text-sky-600 bg-white px-2 py-0.5 rounded-lg border border-sky-100 tabular-nums">
           {{ nonCashPercent }}%
         </span>
       </div>

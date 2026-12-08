@@ -47,7 +47,28 @@ class CashShiftController extends Controller
             'summary' => $this->shiftService->calculateSummary($branchId),
             'is_stale_shift' => $shiftStatus['is_stale_shift'],
             'stale_opened_date' => $shiftStatus['stale_opened_date'],
+            'require_open_shift' => $shiftStatus['require_open_shift'],
         ]);
+    }
+
+    /**
+     * Saklar ON/OFF wajib buka shift sebelum transaksi (1 kendali per perusahaan, khusus Owner).
+     */
+    public function toggleRequireOpen(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'require_open_shift' => 'required|boolean',
+        ]);
+
+        $enabled = (bool) $validated['require_open_shift'];
+        $this->shiftService->setOpenShiftRequired($enabled);
+
+        return back()->with(
+            'success',
+            $enabled
+                ? 'Aturan Wajib Buka Shift diaktifkan untuk seluruh cabang.'
+                : 'Aturan Wajib Buka Shift dinonaktifkan.'
+        );
     }
 
     /**

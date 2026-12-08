@@ -21,7 +21,7 @@ defineProps({
           <PieChart class="w-4.5 h-4.5" />
         </div>
         <div>
-          <h3 class="font-bold text-slate-800 text-sm">Kontribusi Omzet Berdasarkan Kategori Layanan</h3>
+          <h3 class="font-semibold text-slate-800 text-sm">Kontribusi Omzet Berdasarkan Kategori Layanan</h3>
           <p class="text-[11px] text-slate-400">Proporsi penjualan per kategori cucian</p>
         </div>
       </div>
@@ -35,8 +35,8 @@ defineProps({
       >
         <div class="space-y-1.5 flex-1 pr-4">
           <div class="flex items-center gap-2">
-            <span class="font-bold text-slate-900 text-xs">{{ cat.category_name }}</span>
-            <span class="px-2 py-0.2 rounded-full text-[9px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="font-semibold text-slate-800 text-xs">{{ cat.category_name }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
               {{ cat.item_count }} order
             </span>
           </div>
@@ -50,10 +50,10 @@ defineProps({
         </div>
 
         <div class="text-right shrink-0">
-          <div class="font-black text-slate-800 text-sm">
+          <div class="font-semibold text-slate-800 text-sm tabular-nums">
             Rp {{ Number(cat.total_revenue).toLocaleString('id-ID') }}
           </div>
-          <span class="text-[10px] text-indigo-600 font-bold">
+          <span class="text-[10px] text-indigo-600 font-medium tabular-nums">
             {{ totalOmset > 0 ? Math.round((Number(cat.total_revenue) / totalOmset) * 100) : 0 }}% dari Total Omzet
           </span>
         </div>

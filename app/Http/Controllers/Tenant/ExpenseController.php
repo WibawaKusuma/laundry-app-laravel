@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\ExpenseRequest;
 use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\PaymentMethod;
 use App\Services\BranchContextService;
 use Carbon\Carbon;
@@ -45,7 +46,9 @@ class ExpenseController extends Controller
             ->where('is_void', false)
             ->whereBetween('expense_date', [$startDate, $endDate]);
 
-        if ($category && in_array($category, self::CATEGORIES, true)) {
+        $categories = $this->getActiveCategories();
+
+        if ($category && in_array($category, $categories, true)) {
             $query->where('category', $category);
         }
         if ($search) {
@@ -56,7 +59,7 @@ class ExpenseController extends Controller
 
         return Inertia::render('Expenses/Index', [
             'expenses' => $query->orderByDesc('expense_date')->orderByDesc('id')->paginate(15)->withQueryString(),
-            'categories' => self::CATEGORIES,
+            'categories' => $categories,
             'payment_methods' => DB::table('payment_methods')->where('is_active', true)->get(),
             'summary' => $this->calculateSummary($branchId, $month),
             'filters' => ['month' => $month, 'category' => $category, 'q' => $search],
@@ -151,5 +154,11 @@ class ExpenseController extends Controller
         }
 
         return [$parsed->toDateString(), $parsed->copy()->endOfMonth()->toDateString()];
+    }
+
+    private function getActiveCategories(): array
+    {
+        $fromDb = ExpenseCategory::where('is_active', true)->orderBy('id')->pluck('name')->all();
+        return !empty($fromDb) ? $fromDb : self::CATEGORIES;
     }
 }

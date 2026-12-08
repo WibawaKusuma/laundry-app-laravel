@@ -1,9 +1,10 @@
 import { ref, computed, watch } from 'vue';
+import axios from 'axios';
 
 const items = ref([]);
 const customer = ref({
   id: null,
-  name: 'Pelanggan Umum',
+  name: '',
   phone: '',
   type: 'umum',
 });
@@ -48,24 +49,12 @@ const runLiveCalculation = async () => {
       category_name: i.package.category?.name || i.package.category_name || 'Layanan',
     }));
 
-    const response = await fetch('/pos/calculate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-      },
-      body: JSON.stringify({
-        items: payloadItems,
-        customer_id: customer.value.id,
-        use_reward: false,
-      }),
+    const { data } = await axios.post('/pos/calculate', {
+      items: payloadItems,
+      customer_id: customer.value.id,
+      use_reward: false,
     });
-
-    if (response.ok) {
-      const data = await response.json();
-      liveCalculation.value = data;
-    }
+    liveCalculation.value = data;
   } catch (err) {
     console.error('Error in live calculation:', err);
   } finally {
@@ -164,7 +153,7 @@ export function useCart() {
   const setCustomer = (custData) => {
     customer.value = {
       id: custData.id || null,
-      name: custData.name || 'Pelanggan Umum',
+      name: custData.name || '',
       phone: custData.phone || '',
       type: custData.customer_type || custData.type || 'umum',
     };
@@ -173,7 +162,7 @@ export function useCart() {
   const resetCustomer = () => {
     customer.value = {
       id: null,
-      name: 'Pelanggan Umum',
+      name: '',
       phone: '',
       type: 'umum',
     };

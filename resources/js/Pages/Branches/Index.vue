@@ -62,7 +62,7 @@ const handleSwitchBranch = (branchId) => {
       <!-- Header & Action Button -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 class="text-xl font-bold text-slate-800 tracking-tight flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-semibold text-slate-800 tracking-tight flex items-center gap-2">
             <Store class="w-5 h-5 text-indigo-600" />
             <span>Manajemen Cabang</span>
           </h1>
@@ -71,7 +71,7 @@ const handleSwitchBranch = (branchId) => {
         <div class="flex items-center gap-2.5">
           <button 
             @click="showUpgradeModal = true"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition-all min-h-[46px] cursor-pointer"
+            class="h-11 px-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs sm:text-sm rounded-xl transition-all inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <Sparkles class="w-4 h-4 text-indigo-600" />
             <span>Upgrade Kuota</span>
@@ -80,7 +80,7 @@ const handleSwitchBranch = (branchId) => {
           <button 
             v-if="plan_info.can_add"
             @click="openCreateModal"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-200 transition-all min-h-[46px] cursor-pointer"
+            class="h-11 px-4 sm:px-5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs shadow-indigo-200 transition-all inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <Plus class="w-4 h-4" />
             <span>Tambah Cabang Baru</span>
@@ -88,7 +88,7 @@ const handleSwitchBranch = (branchId) => {
           <button 
             v-else
             @click="showUpgradeModal = true"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-slate-200 transition-all min-h-[46px] cursor-pointer"
+            class="h-11 px-4 sm:px-5 bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <Plus class="w-4 h-4 text-amber-400" />
             <span>Tambah Cabang Baru</span>

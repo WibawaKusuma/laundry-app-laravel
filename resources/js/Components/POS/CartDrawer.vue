@@ -1,14 +1,18 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useCart } from '@/composables/useCart';
-import ConfirmModal from '@/Components/POS/ConfirmModal.vue';
-import { User, Trash2, Edit3, ShoppingBag, Sparkles, Loader2, CreditCard } from '@lucide/vue';
+import { AppAlertDialog } from '@/Components/UI';
+import { User, Plus, Trash2, Edit3, ShoppingBag, Sparkles, Loader2, CreditCard } from '@lucide/vue';
 
 const { 
   items, customer, useReward, isCalculating, subtotalNormal, discountTotal,
   grandTotal, benefitDescription, totalQty, totalPieces, canClaimReward,
   removeItem, restoreItem, clearCart 
 } = useCart();
+
+defineProps({
+  shiftBlocked: { type: Boolean, default: false },
+});
 
 defineEmits(['select-customer', 'checkout', 'edit-item']);
 
@@ -52,34 +56,56 @@ const formatCurrency = (val) => {
 <template>
   <div class="bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
     <!-- Header: Customer Bar -->
-    <div class="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-          <User class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="font-semibold text-slate-800 text-sm truncate">{{ customer.name }}</span>
-            <span 
-              class="text-[9px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0"
-              :class="customer.type === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
-            >
-              {{ customer.type }}
-            </span>
-          </div>
-          <div class="text-[11px] text-slate-500 font-normal truncate font-mono tabular-nums">
-            <span v-if="customer.phone">{{ customer.phone }}</span>
-            <span v-else>{{ customer.type === 'mitra' ? 'Mitra B2B / Villa' : 'Pelanggan Umum' }}</span>
-          </div>
-        </div>
-      </div>
-
-      <button 
+    <div class="p-3.5 sm:p-4 border-b border-slate-100 bg-slate-50/70">
+      <button
+        v-if="!customer.name"
+        type="button"
         @click="$emit('select-customer')"
-        class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center shrink-0 ml-2 cursor-pointer"
+        class="w-full py-2.5 px-3.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-50 text-indigo-700 flex items-center justify-between gap-2 transition-colors min-h-[44px] cursor-pointer"
       >
-        Ganti
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <User class="w-4 h-4" />
+          </div>
+          <div class="text-left min-w-0">
+            <div class="text-xs font-semibold text-indigo-800 truncate">Pilih / Tambah Pelanggan <span class="text-rose-500">*</span></div>
+            <div class="text-[11px] text-indigo-500 font-normal truncate">Wajib diisi sebelum pembayaran</div>
+          </div>
+        </div>
+        <span class="w-8 h-8 rounded-lg bg-white text-indigo-700 border border-indigo-200 shadow-2xs flex items-center justify-center shrink-0">
+          <Plus class="w-4 h-4" />
+        </span>
       </button>
+
+      <div v-else class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <User class="w-4 h-4" />
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-semibold text-slate-800 text-sm truncate">{{ customer.name }}</span>
+              <span 
+                class="text-[9px] font-medium uppercase tracking-wider px-1.5 py-0.5 rounded-md shrink-0"
+                :class="customer.type === 'mitra' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
+              >
+                {{ customer.type }}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-500 font-normal truncate font-mono tabular-nums">
+              <span v-if="customer.phone">{{ customer.phone }}</span>
+              <span v-else>{{ customer.type === 'mitra' ? 'Mitra B2B / Villa' : 'Tanpa No. HP' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <button 
+          @click="$emit('select-customer')"
+          class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center shrink-0 ml-2 cursor-pointer"
+        >
+          Ganti
+        </button>
+      </div>
     </div>
 
     <!-- Cart Item List -->
@@ -172,7 +198,7 @@ const formatCurrency = (val) => {
           <Sparkles class="w-4 h-4 text-emerald-600 shrink-0" />
           <span class="text-[11px] font-bold text-emerald-800 truncate">{{ benefitDescription }}</span>
         </div>
-        <span class="text-xs font-black text-emerald-700 shrink-0 ml-2">-{{ formatCurrency(discountTotal) }}</span>
+        <span class="text-xs font-semibold text-emerald-700 shrink-0 ml-2 tabular-nums">-{{ formatCurrency(discountTotal) }}</span>
       </div>
 
       <!-- Grand Total -->
@@ -200,23 +226,23 @@ const formatCurrency = (val) => {
           id="btn-checkout"
           type="button"
           @click="$emit('checkout')"
-          :disabled="items.length === 0"
+          :disabled="items.length === 0 || shiftBlocked"
           class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed font-semibold text-xs sm:text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
         >
           <CreditCard class="w-4 h-4 shrink-0" />
-          <span>Proses Pembayaran</span>
+          <span>{{ shiftBlocked ? 'Buka Shift Terlebih Dahulu' : 'Proses Pembayaran' }}</span>
         </button>
       </div>
     </div>
 
-    <!-- Confirmation Modal for Clearing Entire Cart -->
-    <ConfirmModal
-      :show="showClearConfirm"
+    <!-- Confirmation Dialog for Clearing Entire Cart -->
+    <AppAlertDialog
+      :open="showClearConfirm"
       title="Kosongkan Keranjang?"
-      message="Seluruh item layanan di dalam keranjang kasir akan dihapus."
+      description="Seluruh item layanan di dalam keranjang kasir akan dihapus."
       confirm-text="Ya, Kosongkan"
       cancel-text="Batal"
-      type="danger"
+      variant="danger"
       @close="showClearConfirm = false"
       @confirm="handleConfirmClear"
     />

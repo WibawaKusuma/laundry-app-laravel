@@ -5,6 +5,7 @@ namespace App\Actions\Tenant;
 use App\Models\PaymentMethod;
 use App\Services\BenefitCalculatorService;
 use App\Services\BranchContextService;
+use App\Services\CashShiftService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +26,8 @@ class CreateTransactionAction
             $currentUser instanceof \App\Models\User ? $currentUser : null,
             $requestedBranchId
         );
+
+        app(CashShiftService::class)->ensureActiveShiftIfRequired($branchId);
 
         $cashierId = $currentUser?->id
             ?? DB::table('users')->where('branch_id', $branchId)->orderBy('id')->value('id')
@@ -349,7 +352,15 @@ class CreateTransactionAction
             if (!$customer) {
                 throw new DomainException('Pelanggan tidak ditemukan pada cabang aktif!');
             }
+            if (strcasecmp(trim((string) $customer->name), 'Pelanggan Umum') === 0) {
+                throw new DomainException('Nota wajib mencantumkan nama pelanggan asli, bukan Pelanggan Umum!');
+            }
             return $customer;
+        }
+
+        $cleanName = trim((string) ($data['customer_name'] ?? ''));
+        if ($cleanName === '' || strcasecmp($cleanName, 'Pelanggan Umum') === 0) {
+            throw new DomainException('Nama pelanggan wajib diisi (tidak boleh kosong atau Pelanggan Umum)!');
         }
 
         if (!empty($data['customer_phone'])) {
@@ -363,35 +374,10 @@ class CreateTransactionAction
                 return $customer;
             }
 
-            if (!empty($data['customer_name'])) {
-                $newId = DB::table('customers')->insertGetId([
-                    'branch_id' => $branchId,
-                    'name' => trim((string) $data['customer_name']),
-                    'phone' => $phone,
-                    'customer_type' => 'umum',
-                    'is_active' => true,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                return DB::table('customers')->where('id', $newId)->first();
-            }
-        }
-
-        if (!empty($data['customer_name']) && trim((string) $data['customer_name']) !== 'Pelanggan Umum') {
-            $name = trim((string) $data['customer_name']);
-            $customer = DB::table('customers')
-                ->where('branch_id', $branchId)
-                ->where('name', $name)
-                ->first();
-
-            if ($customer) {
-                return $customer;
-            }
-
             $newId = DB::table('customers')->insertGetId([
                 'branch_id' => $branchId,
-                'name' => $name,
-                'phone' => null,
+                'name' => $cleanName,
+                'phone' => $phone,
                 'customer_type' => 'umum',
                 'is_active' => true,
                 'created_at' => now(),
@@ -400,25 +386,24 @@ class CreateTransactionAction
             return DB::table('customers')->where('id', $newId)->first();
         }
 
-        // Strict per-branch walk-in guest customer (never crosses branch boundaries)
-        $guest = DB::table('customers')
+        $customer = DB::table('customers')
             ->where('branch_id', $branchId)
-            ->where('name', 'Pelanggan Umum')
+            ->where('name', $cleanName)
             ->first();
 
-        if (!$guest) {
-            $guestId = DB::table('customers')->insertGetId([
-                'branch_id' => $branchId,
-                'name' => 'Pelanggan Umum',
-                'phone' => null,
-                'customer_type' => 'umum',
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            $guest = DB::table('customers')->where('id', $guestId)->first();
+        if ($customer) {
+            return $customer;
         }
 
-        return $guest;
+        $newId = DB::table('customers')->insertGetId([
+            'branch_id' => $branchId,
+            'name' => $cleanName,
+            'phone' => null,
+            'customer_type' => 'umum',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        return DB::table('customers')->where('id', $newId)->first();
     }
 }

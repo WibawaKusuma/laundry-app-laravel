@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\ServiceAttributeRequest;
 use App\Models\Category;
+use App\Models\ExpenseCategory;
 use App\Models\ServiceType;
 use App\Models\Unit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,10 +20,22 @@ class ServiceAttributeController extends Controller
      */
     public function index(): Response
     {
+        $expenseUsage = DB::table('expenses')
+            ->where('is_void', false)
+            ->select('category', DB::raw('COUNT(*) as total'))
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        $expenseCategories = ExpenseCategory::orderBy('id')->get()->map(function ($cat) use ($expenseUsage) {
+            $cat->packages_count = (int) ($expenseUsage[$cat->name] ?? 0);
+            return $cat;
+        });
+
         return Inertia::render('Settings/ServiceAttributes', [
             'categories' => Category::withCount('packages')->orderBy('id')->get(),
             'serviceTypes' => ServiceType::withCount('packages')->orderBy('id')->get(),
             'units' => Unit::withCount('packages')->orderBy('id')->get(),
+            'expenseCategories' => $expenseCategories,
         ]);
     }
 
@@ -101,5 +115,43 @@ class ServiceAttributeController extends Controller
         }
         $unit->delete();
         return back()->with('success', "Satuan '{$unit->name}' berhasil dihapus.");
+    }
+
+    /**
+     * Kategori Pengeluaran
+     */
+    public function storeExpenseCategory(ServiceAttributeRequest $request): RedirectResponse
+    {
+        $name = trim($request->validated()['name']);
+        if (ExpenseCategory::whereRaw('LOWER(name) = ?', [strtolower($name)])->exists()) {
+            return back()->withErrors(['name' => "Kategori pengeluaran '{$name}' sudah ada."]);
+        }
+
+        ExpenseCategory::create(['name' => $name, 'is_active' => true]);
+        return back()->with('success', "Kategori pengeluaran '{$name}' berhasil ditambahkan.");
+    }
+
+    public function updateExpenseCategory(ServiceAttributeRequest $request, int $id): RedirectResponse
+    {
+        $cat = ExpenseCategory::findOrFail($id);
+        $name = trim($request->validated()['name']);
+        if (ExpenseCategory::where('id', '!=', $id)->whereRaw('LOWER(name) = ?', [strtolower($name)])->exists()) {
+            return back()->withErrors(['name' => "Kategori pengeluaran '{$name}' sudah ada."]);
+        }
+
+        $cat->update(['name' => $name]);
+        return back()->with('success', "Kategori pengeluaran '{$cat->name}' berhasil diperbarui.");
+    }
+
+    public function destroyExpenseCategory(int $id): RedirectResponse
+    {
+        $cat = ExpenseCategory::findOrFail($id);
+        $usageCount = DB::table('expenses')->where('is_void', false)->where('category', $cat->name)->count();
+        if ($usageCount > 0) {
+            return back()->with('error', "Kategori '{$cat->name}' tidak dapat dihapus karena masih digunakan oleh {$usageCount} catatan pengeluaran.");
+        }
+
+        $cat->delete();
+        return back()->with('success', "Kategori pengeluaran '{$cat->name}' berhasil dihapus.");
     }
 }

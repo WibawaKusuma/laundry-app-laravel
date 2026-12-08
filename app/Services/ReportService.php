@@ -128,6 +128,53 @@ class ReportService
             ->orderByDesc('total_omset')
             ->get();
 
+        // 7. Tren Pendapatan Harian (Omzet Tagihan vs Kas Masuk Riil)
+        $dailyOmsetRows = DB::table('transactions')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where('status', '!=', 'batal')
+            ->where('entry_date', '>=', $startDt)
+            ->where('entry_date', '<', $endExclusiveDt)
+            ->select(
+                DB::raw('DATE(entry_date) as day'),
+                DB::raw('SUM(grand_total) as omset'),
+                DB::raw('COUNT(*) as orders')
+            )
+            ->groupBy(DB::raw('DATE(entry_date)'))
+            ->get()
+            ->keyBy('day');
+
+        $dailyCashRows = DB::table('transaction_payments')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where('is_void', false)
+            ->where('paid_at', '>=', $startDt)
+            ->where('paid_at', '<', $endExclusiveDt)
+            ->select(
+                DB::raw('DATE(paid_at) as day'),
+                DB::raw("SUM(CASE WHEN payment_type = 'refund' THEN -amount ELSE amount END) as cash_in")
+            )
+            ->groupBy(DB::raw('DATE(paid_at)'))
+            ->get()
+            ->keyBy('day');
+
+        $dailyTrend = [];
+        $cursor = $startDt->copy();
+        $daysGuard = 0;
+        while ($cursor->lt($endExclusiveDt) && $daysGuard < 90) {
+            $dayKey = $cursor->toDateString();
+            $omsetRow = $dailyOmsetRows->get($dayKey);
+            $cashRow = $dailyCashRows->get($dayKey);
+
+            $dailyTrend[] = [
+                'date' => $dayKey,
+                'label' => $cursor->translatedFormat('d M'),
+                'omset' => (float) ($omsetRow->omset ?? 0),
+                'cash_in' => (float) ($cashRow->cash_in ?? 0),
+                'orders' => (int) ($omsetRow->orders ?? 0),
+            ];
+            $cursor->addDay();
+            $daysGuard++;
+        }
+
         return [
             'metrics' => [
                 'total_orders' => $totalOrders,
@@ -145,6 +192,66 @@ class ReportService
             'service_breakdown' => $serviceBreakdown,
             'payment_method_breakdown' => $paymentMethodBreakdown,
             'branch_breakdown' => $branchBreakdown,
+            'daily_trend' => $dailyTrend,
+            'monthly_trend' => $this->getMonthlyTrend($branchId),
         ];
+    }
+
+    /**
+     * Tren omzet order bersih vs pengeluaran selama 12 bulan terakhir.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function getMonthlyTrend(?int $branchId): array
+    {
+        $now = Carbon::now(config('app.timezone'));
+        $startMonth = $now->copy()->startOfMonth()->subMonths(11);
+        $endExclusive = $now->copy()->endOfMonth()->addDay()->startOfDay();
+
+        $omsetRows = DB::table('transactions')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where('status', '!=', 'batal')
+            ->where('entry_date', '>=', $startMonth)
+            ->where('entry_date', '<', $endExclusive)
+            ->select(
+                DB::raw("TO_CHAR(entry_date, 'YYYY-MM') as ym"),
+                DB::raw('SUM(grand_total) as omset'),
+                DB::raw('COUNT(*) as orders')
+            )
+            ->groupBy(DB::raw("TO_CHAR(entry_date, 'YYYY-MM')"))
+            ->get()
+            ->keyBy('ym');
+
+        $expenseRows = DB::table('expenses')
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where('is_void', false)
+            ->where('expense_date', '>=', $startMonth->toDateString())
+            ->where('expense_date', '<=', $now->copy()->endOfMonth()->toDateString())
+            ->select(
+                DB::raw("TO_CHAR(expense_date, 'YYYY-MM') as ym"),
+                DB::raw('SUM(amount) as expenses')
+            )
+            ->groupBy(DB::raw("TO_CHAR(expense_date, 'YYYY-MM')"))
+            ->get()
+            ->keyBy('ym');
+
+        $months = [];
+        for ($i = 0; $i < 12; $i++) {
+            $cursor = $startMonth->copy()->addMonths($i);
+            $ym = $cursor->format('Y-m');
+            $omset = (float) ($omsetRows->get($ym)->omset ?? 0);
+            $expenses = (float) ($expenseRows->get($ym)->expenses ?? 0);
+
+            $months[] = [
+                'ym' => $ym,
+                'label' => $cursor->translatedFormat('M y'),
+                'omset' => $omset,
+                'expenses' => $expenses,
+                'net_profit' => $omset - $expenses,
+                'orders' => (int) ($omsetRows->get($ym)->orders ?? 0),
+            ];
+        }
+
+        return $months;
     }
 }

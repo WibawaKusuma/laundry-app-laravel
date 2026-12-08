@@ -21,8 +21,8 @@ defineProps({
         <Store class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Cabang</span>
-        <span class="text-base font-bold text-slate-800 leading-tight">{{ branchesCount }} Outlet</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Cabang</span>
+        <span class="text-lg font-semibold text-slate-800 leading-tight tabular-nums">{{ branchesCount }} Outlet</span>
       </div>
     </div>
 
@@ -32,8 +32,8 @@ defineProps({
         <CheckCircle2 class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Cabang Aktif</span>
-        <span class="text-base font-bold text-emerald-600 leading-tight">{{ planInfo.active_count || 0 }} Aktif</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Cabang Aktif</span>
+        <span class="text-lg font-semibold text-emerald-600 leading-tight tabular-nums">{{ planInfo.active_count || 0 }} Aktif</span>
       </div>
     </div>
 
@@ -43,8 +43,8 @@ defineProps({
         <Sparkles class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kuota Paket SaaS</span>
-        <span class="text-base font-bold text-sky-600 leading-tight">
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Kuota Paket SaaS</span>
+        <span class="text-lg font-semibold text-sky-600 leading-tight tabular-nums">
           {{ planInfo.active_count || 0 }}/{{ planInfo.max_branches || 1 }} Cabang
         </span>
       </div>
@@ -56,8 +56,8 @@ defineProps({
         <Users class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Karyawan</span>
-        <span class="text-base font-bold text-amber-600 leading-tight">{{ planInfo.total_staff || 0 }} Orang</span>
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Karyawan</span>
+        <span class="text-lg font-semibold text-amber-600 leading-tight tabular-nums">{{ planInfo.total_staff || 0 }} Orang</span>
       </div>
     </div>
   </div>

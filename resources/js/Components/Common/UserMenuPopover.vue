@@ -109,7 +109,7 @@ onUnmounted(() => {
 
         <!-- Branch Section: Switcher for Owner, Info for Cashier -->
         <div class="my-3">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-1 mb-1.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-1 mb-1.5">
             {{ isOwner && availableBranches.length > 1 ? 'Pilih Cabang Aktif' : 'Cabang Bertugas' }}
           </div>
 

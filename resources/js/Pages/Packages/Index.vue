@@ -4,6 +4,7 @@ import { Head, router, Link } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import PackageModal from '@/Components/Packages/PackageModal.vue';
 import PackageKPICards from '@/Components/Packages/PackageKPICards.vue';
+import { AppBadge, AppSwitch } from '@/Components/UI';
 import { Tag, Plus, Search, Clock, Zap, Edit3 } from '@lucide/vue';
 
 const props = defineProps({
@@ -135,9 +136,9 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
 
                 <!-- Category -->
                 <td class="p-4">
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100/90 text-slate-600 border border-slate-200/80">
+                  <AppBadge variant="slate" size="sm">
                     {{ pkg.category?.name || 'Umum' }}
-                  </span>
+                  </AppBadge>
                 </td>
 
                 <!-- Price & Unit -->
@@ -150,28 +151,21 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
 
                 <!-- Duration Badge -->
                 <td class="p-4 text-center">
-                  <span 
-                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-medium"
-                    :class="pkg.duration_hours <= 4 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-50 text-slate-600 border border-slate-200'"
-                  >
+                  <AppBadge :variant="pkg.duration_hours <= 4 ? 'rose' : 'slate'" size="sm">
                     <Zap v-if="pkg.duration_hours <= 4" class="w-3 h-3 text-rose-500" />
                     <Clock v-else class="w-3 h-3 text-slate-400" />
                     {{ pkg.duration_hours }} Jam ({{ (pkg.duration_hours / 24).toFixed(pkg.duration_hours % 24 === 0 ? 0 : 1) }}h)
-                  </span>
+                  </AppBadge>
                 </td>
 
                 <!-- Status Switch -->
                 <td class="p-4 text-center">
                   <div class="inline-flex items-center justify-center gap-2">
-                    <button 
-                      @click="toggleStatus(pkg.id)"
-                      class="relative inline-flex items-center cursor-pointer focus:outline-hidden"
+                    <AppSwitch
+                      :model-value="Boolean(pkg.is_active)"
                       :title="pkg.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
-                    >
-                      <div class="w-9 h-5 rounded-full transition-colors relative" :class="pkg.is_active ? 'bg-indigo-600' : 'bg-slate-200'">
-                        <div class="w-3.5 h-3.5 bg-white rounded-full absolute top-[3px] transition-transform shadow-xs" :class="pkg.is_active ? 'left-[19px]' : 'left-[3px]'"></div>
-                      </div>
-                    </button>
+                      @update:model-value="toggleStatus(pkg.id)"
+                    />
                     <span 
                       class="text-[11px] font-medium hidden sm:inline-block w-14 text-left select-none"
                       :class="pkg.is_active ? 'text-slate-700' : 'text-slate-400'"

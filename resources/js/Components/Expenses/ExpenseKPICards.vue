@@ -17,8 +17,8 @@ defineProps({
         <TrendingDown class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Biaya Bulan Ini</span>
-        <span class="text-base font-bold text-rose-600 leading-tight">
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Biaya Bulan Ini</span>
+        <span class="text-lg font-semibold text-rose-600 leading-tight tabular-nums">
           Rp {{ Number(summary.total_month || 0).toLocaleString('id-ID') }}
         </span>
       </div>
@@ -30,8 +30,8 @@ defineProps({
         <Calendar class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Biaya Hari Ini</span>
-        <span class="text-base font-bold text-slate-800 leading-tight">
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Biaya Hari Ini</span>
+        <span class="text-lg font-semibold text-slate-800 leading-tight tabular-nums">
           Rp {{ Number(summary.total_today || 0).toLocaleString('id-ID') }}
         </span>
       </div>
@@ -43,8 +43,8 @@ defineProps({
         <Receipt class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Transaksi</span>
-        <span class="text-base font-bold text-slate-800 leading-tight">
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total Transaksi</span>
+        <span class="text-lg font-semibold text-slate-800 leading-tight tabular-nums">
           {{ summary.count_month || 0 }} Entri
         </span>
       </div>
@@ -56,8 +56,8 @@ defineProps({
         <CreditCard class="w-4.5 h-4.5" />
       </div>
       <div>
-        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Rata-Rata per Nota</span>
-        <span class="text-base font-bold text-sky-600 leading-tight">
+        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Rata-Rata per Nota</span>
+        <span class="text-lg font-semibold text-sky-600 leading-tight tabular-nums">
           Rp {{ Number(summary.avg_month || 0).toLocaleString('id-ID') }}
         </span>
       </div>

@@ -34,6 +34,7 @@ const getEndpoints = () => {
     case 'category': return '/settings/categories';
     case 'service-type': return '/settings/service-types';
     case 'unit': return '/settings/units';
+    case 'expense-category': return '/settings/expense-categories';
     default: return '/settings/categories';
   }
 };

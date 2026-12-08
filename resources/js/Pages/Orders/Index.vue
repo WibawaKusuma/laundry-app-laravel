@@ -5,28 +5,38 @@ import TenantLayout from '@/Layouts/TenantLayout.vue';
 import OrderCard from '@/Components/Orders/OrderCard.vue';
 import OrderTableView from '@/Components/Orders/OrderTableView.vue';
 import OrderDetailModal from '@/Components/Orders/OrderDetailModal.vue';
+import OrderFilterToolbar from '@/Components/Orders/OrderFilterToolbar.vue';
 import PaymentModal from '@/Components/POS/PaymentModal.vue';
-import ConfirmModal from '@/Components/UI/ConfirmModal.vue';
+import { AppAlertDialog } from '@/Components/UI';
 import { useBluetoothPrinter } from '@/utils/escpos.js';
 import { printThermalReceipt } from '@/utils/thermalPrinter';
 import { useToast } from '@/composables/useToast';
-import { Search, ShoppingBag, Kanban, ListFilter } from '@lucide/vue';
+import { ShoppingBag } from '@lucide/vue';
 
 const props = defineProps({ orders: Object, counts: Object, filters: Object });
 const toast = useToast();
 
 const searchQuery = ref(props.filters.search || ''), activeStatus = ref(props.filters.status || 'semua');
-const activePaymentStatus = ref(props.filters.payment_status || ''), viewMode = ref('kanban');
+const activePaymentStatus = ref(props.filters.payment_status || ''), startDate = ref(props.filters.start_date || ''), endDate = ref(props.filters.end_date || ''), viewMode = ref('table');
 const selectedOrder = ref(null), showDetailModal = ref(false), showPayModal = ref(false);
 const modalReadyWaUrl = ref(null), modalReceiptWaUrl = ref(null), page = usePage();
 const pendingStatus = ref(null), isUpdatingStatus = ref(false);
+const pendingWaReceipt = ref(null);
 
 const applyFilters = () => {
   router.get('/orders', {
     search: searchQuery.value || undefined,
     status: activeStatus.value !== 'semua' ? activeStatus.value : undefined,
     payment_status: activePaymentStatus.value || undefined,
+    start_date: startDate.value || undefined,
+    end_date: endDate.value || undefined,
   }, { preserveState: true, replace: true });
+};
+
+const resetDateFilters = () => {
+  startDate.value = '';
+  endDate.value = '';
+  applyFilters();
 };
 
 const handleStatusTab = (st) => {
@@ -68,6 +78,8 @@ const confirmStatusChange = () => {
 
 const openOrderDetail = async (order) => {
   selectedOrder.value = order;
+  modalReadyWaUrl.value = null;
+  modalReceiptWaUrl.value = null;
   showDetailModal.value = true;
   try {
     const res = await fetch(`/orders/${order.id}`, { headers: { 'Accept': 'application/json' } });
@@ -85,10 +97,44 @@ const openPayModalForOrder = (order) => {
   showPayModal.value = true;
 };
 
-const handlePaymentSuccess = () => {
+const handlePaymentSuccess = async (paymentResult = null) => {
   showPayModal.value = false;
-  if (selectedOrder.value) handleUpdateStatus(selectedOrder.value, 'selesai');
-  router.reload();
+  const order = selectedOrder.value;
+  if (!order) {
+    toast.success('Pembayaran berhasil dicatat!');
+    router.reload({ only: ['orders', 'counts'] });
+    return;
+  }
+
+  const isNowPaid = paymentResult?.payment_status === 'lunas' || paymentResult?.transaction?.payment_status === 'lunas';
+  toast.success(isNowPaid ? 'Tagihan berhasil dilunasi!' : 'Pembayaran DP berhasil dicatat!');
+
+  const refreshAndPromptWa = async () => {
+    await openOrderDetail(order);
+    if (isNowPaid && modalReceiptWaUrl.value) {
+      pendingWaReceipt.value = {
+        invoiceCode: order.invoice_code,
+        customerName: order.customer_name || 'Pelanggan',
+        url: modalReceiptWaUrl.value,
+      };
+    }
+  };
+
+  if (isNowPaid && order.status !== 'selesai') {
+    handleUpdateStatus(order, 'selesai', {}, () => {
+      refreshAndPromptWa();
+    });
+  } else {
+    await refreshAndPromptWa();
+    router.reload({ only: ['orders', 'counts'] });
+  }
+};
+
+const confirmSendWaReceipt = () => {
+  if (pendingWaReceipt.value?.url) {
+    window.open(pendingWaReceipt.value.url, '_blank', 'noopener');
+  }
+  pendingWaReceipt.value = null;
 };
 
 const handleThermalPrint = async (order) => {
@@ -157,56 +203,22 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
       </div>
 
       <!-- Filter & Search Bar -->
-      <div class="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div class="relative w-full md:max-w-md">
-          <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input 
-            v-model="searchQuery" 
-            @keyup.enter="applyFilters"
-            type="text" 
-            placeholder="Cari nota (INV...), pelanggan, atau No. HP..."
-            class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden min-h-[40px]"
-          />
-        </div>
-        <div class="flex items-center gap-2 w-full md:w-auto justify-end">
-          <select 
-            v-model="activePaymentStatus" 
-            @change="applyFilters" 
-            class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white min-h-[40px]"
-          >
-            <option value="">Semua Tagihan</option>
-            <option value="lunas">Lunas</option>
-            <option value="belum_lunas">Belum Lunas</option>
-          </select>
-
-          <!-- View Toggle -->
-          <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200/80">
-            <button 
-              @click="viewMode = 'kanban'" 
-              class="p-2 rounded-lg text-xs font-medium transition-all min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
-              :class="viewMode === 'kanban' ? 'bg-white text-indigo-600 shadow-2xs font-semibold' : 'text-slate-500 hover:text-slate-800'"
-              title="Kanban Board"
-            >
-              <Kanban class="w-4 h-4" />
-            </button>
-            <button 
-              @click="viewMode = 'list'" 
-              class="p-2 rounded-lg text-xs font-medium transition-all min-h-[34px] min-w-[34px] flex items-center justify-center cursor-pointer"
-              :class="viewMode === 'list' ? 'bg-white text-indigo-600 shadow-2xs font-semibold' : 'text-slate-500 hover:text-slate-800'"
-              title="Daftar Tabel"
-            >
-              <ListFilter class="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
+      <OrderFilterToolbar
+        v-model:searchQuery="searchQuery"
+        v-model:paymentStatus="activePaymentStatus"
+        v-model:startDate="startDate"
+        v-model:endDate="endDate"
+        v-model:viewMode="viewMode"
+        @apply="applyFilters"
+        @resetDates="resetDateFilters"
+      />
 
       <!-- Kanban Board View: 3 Columns Grid -->
       <div v-if="viewMode === 'kanban'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start pb-6">
         <div 
           v-for="col in kanbanColumns" 
           :key="col.key" 
-          class="w-full bg-slate-100/70 rounded-2xl p-3 sm:p-3.5 border border-slate-200/80 flex flex-col min-h-[520px]"
+          class="w-full bg-slate-200/45 rounded-2xl p-3 sm:p-3.5 border border-slate-200/90 flex flex-col min-h-[520px]"
         >
           <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80 px-1">
             <div class="flex items-center gap-2">
@@ -231,7 +243,7 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
               @openWhatsAppReady="openOrderDetail"
               @openPayModal="openPayModalForOrder"
             />
-            <div v-if="getColumnOrders(col.filter).length === 0" class="py-14 px-4 text-center rounded-xl border border-dashed border-slate-200 bg-white/40 flex flex-col items-center justify-center">
+            <div v-if="getColumnOrders(col.filter).length === 0" class="py-14 px-4 text-center rounded-xl border border-dashed border-slate-300/80 bg-white/60 flex flex-col items-center justify-center">
               <p class="text-xs font-normal text-slate-400">Tidak ada order</p>
             </div>
           </div>
@@ -266,17 +278,28 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
       @success="handlePaymentSuccess"
     />
 
-    <ConfirmModal
-      :show="!!pendingStatus"
+    <AppAlertDialog
+      :open="!!pendingStatus"
       :variant="pendingStatus?.newStatus === 'selesai' ? 'warning' : 'primary'"
       :title="pendingStatus?.newStatus === 'selesai' ? 'Konfirmasi Penyerahan Cucian' : 'Tandai Cucian Siap Diambil?'"
-      :message="pendingStatus?.newStatus === 'selesai'
+      :description="pendingStatus?.newStatus === 'selesai'
         ? `Pastikan pakaian pada nota ${pendingStatus?.order?.invoice_code} (${pendingStatus?.order?.customer_name || 'Pelanggan Umum'}) sudah diserahkan ke pelanggan. Status akan dikunci menjadi Selesai.`
         : `Pastikan cucian pada nota ${pendingStatus?.order?.invoice_code} (${pendingStatus?.order?.customer_name || 'Pelanggan Umum'}) sudah selesai diproses dan siap diambil.`"
       :confirm-text="pendingStatus?.newStatus === 'selesai' ? 'Ya, Serahkan' : 'Ya, Siap Diambil'"
-      :is-confirming="isUpdatingStatus"
+      :loading="isUpdatingStatus"
       @close="pendingStatus = null"
       @confirm="confirmStatusChange"
+    />
+
+    <AppAlertDialog
+      :open="!!pendingWaReceipt"
+      variant="primary"
+      title="Kirim Nota Pengambilan ke WhatsApp?"
+      :description="`Pelunasan nota ${pendingWaReceipt?.invoiceCode} (${pendingWaReceipt?.customerName}) berhasil! Ingin mengirim nota pengambilan ke WhatsApp pelanggan sekarang?`"
+      confirm-text="Ya, Kirim WA"
+      cancel-text="Nanti Saja"
+      @close="pendingWaReceipt = null"
+      @confirm="confirmSendWaReceipt"
     />
   </TenantLayout>
 </template>

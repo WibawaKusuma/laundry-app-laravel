@@ -27,7 +27,7 @@ defineEmits(['create', 'upgrade']);
         <Sparkles class="w-6 h-6 text-indigo-600" />
       </div>
       <div>
-        <h4 class="font-black text-slate-800 text-sm">Buka Cabang / Outlet Baru</h4>
+        <h4 class="font-semibold text-slate-800 text-sm">Buka Cabang / Outlet Baru</h4>
         <p class="text-xs text-slate-500 mt-1 max-w-[240px] leading-relaxed">
           Ekspansi usaha laundry Anda dengan multi-outlet, laporan kasir terpisah, & hak akses staf.
         </p>

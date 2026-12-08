@@ -85,6 +85,9 @@ Route::middleware([
         Route::get('/shifts', [CashShiftController::class, 'index'])->name('shifts.index');
         Route::post('/shifts/open', [CashShiftController::class, 'open'])->name('shifts.open');
         Route::post('/shifts/{id}/close', [CashShiftController::class, 'close'])->name('shifts.close');
+        Route::post('/shifts/toggle-require', [CashShiftController::class, 'toggleRequireOpen'])
+            ->name('shifts.toggle-require')
+            ->middleware('role:owner');
     });
 
     // Multi-Branch Management (Protected by module:branches)
@@ -107,6 +110,9 @@ Route::middleware([
         Route::post('/settings/units', [ServiceAttributeController::class, 'storeUnit'])->name('settings.units.store');
         Route::put('/settings/units/{id}', [ServiceAttributeController::class, 'updateUnit'])->name('settings.units.update');
         Route::delete('/settings/units/{id}', [ServiceAttributeController::class, 'destroyUnit'])->name('settings.units.destroy');
+        Route::post('/settings/expense-categories', [ServiceAttributeController::class, 'storeExpenseCategory'])->name('settings.expense-categories.store');
+        Route::put('/settings/expense-categories/{id}', [ServiceAttributeController::class, 'updateExpenseCategory'])->name('settings.expense-categories.update');
+        Route::delete('/settings/expense-categories/{id}', [ServiceAttributeController::class, 'destroyExpenseCategory'])->name('settings.expense-categories.destroy');
     });
 
     // Staff & User Management (Protected by module:staff)

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
+import { AppSelect, AppSwitch } from '@/Components/UI';
 import { X, Tag, Clock, Check, AlertCircle } from '@lucide/vue';
 
 const props = defineProps({
@@ -120,18 +121,25 @@ const submit = () => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori <span class="text-rose-500">*</span></label>
-            <select v-model="form.category_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:outline-hidden focus:border-indigo-500 min-h-[44px]">
-              <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
-            </select>
+            <AppSelect
+              v-model="form.category_id"
+              :options="categories"
+              option-value="id"
+              option-label="name"
+              trigger-class="w-full bg-slate-50"
+            />
             <span v-if="errors.category_id" class="text-[11px] font-medium text-rose-500 mt-1 block">{{ errors.category_id }}</span>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Proses Layanan</label>
-            <select v-model="form.service_type_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:outline-hidden focus:border-indigo-500 min-h-[44px]">
-              <option :value="null">-- Tanpa Jenis Khusus --</option>
-              <option v-for="st in serviceTypes" :key="st.id" :value="st.id">{{ st.name }}</option>
-            </select>
+            <AppSelect
+              v-model="form.service_type_id"
+              :options="[{ id: null, name: '-- Tanpa Jenis Khusus --' }, ...serviceTypes]"
+              option-value="id"
+              option-label="name"
+              trigger-class="w-full bg-slate-50"
+            />
           </div>
         </div>
 
@@ -159,9 +167,13 @@ const submit = () => {
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Satuan Hitung <span class="text-rose-500">*</span></label>
-            <select v-model="form.unit_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:outline-hidden focus:border-indigo-500 min-h-[44px]">
-              <option v-for="u in units" :key="u.id" :value="u.id">{{ u.name }}</option>
-            </select>
+            <AppSelect
+              v-model="form.unit_id"
+              :options="units"
+              option-value="id"
+              option-label="name"
+              trigger-class="w-full bg-slate-50"
+            />
             <span v-if="errors.unit_id" class="text-[11px] font-medium text-rose-500 mt-1 block">{{ errors.unit_id }}</span>
           </div>
         </div>
@@ -207,10 +219,7 @@ const submit = () => {
             <span class="text-xs font-semibold text-slate-800 block">Status Penjualan</span>
             <span class="text-[11px] text-slate-500 font-normal">Paket yang aktif dapat langsung dipilih oleh kasir di layar POS</span>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" v-model="form.is_active" class="sr-only peer">
-            <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-          </label>
+          <AppSwitch v-model="form.is_active" />
         </div>
 
         <!-- Action Buttons -->

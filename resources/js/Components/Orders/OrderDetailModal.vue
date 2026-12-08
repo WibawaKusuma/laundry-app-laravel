@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import OrderStatusBadge from './OrderStatusBadge.vue';
 import OrderPaymentHistory from './OrderPaymentHistory.vue';
 import OrderStatusTimeline from './OrderStatusTimeline.vue';
+import { AppBadge } from '@/Components/UI';
 import { 
   X, MessageCircle, Printer, CreditCard, Calendar, Clock, 
   AlertCircle, Phone, MapPin, Sparkles, Layers, ListFilter, History,
@@ -101,9 +102,9 @@ const formatDate = (dateStr) => {
                 </div>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-semibold" :class="isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">
+            <AppBadge :variant="isPaid ? 'emerald' : 'rose'" size="lg" dot>
               {{ isPaid ? 'LUNAS' : (Number(order.remaining_balance) < Number(order.grand_total) ? 'SEBAGIAN (DP)' : 'BELUM LUNAS') }}
-            </span>
+            </AppBadge>
           </div>
 
           <!-- Badges Bar: Perfume, Pieces, Rack Location -->
@@ -224,10 +225,17 @@ const formatDate = (dateStr) => {
       <!-- Modal Footer -->
       <div class="p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <a v-if="receiptWaUrl" :href="receiptWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 min-h-[44px]">
+          <a v-if="receiptWaUrl" :href="receiptWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] transition-colors">
             <MessageCircle class="w-4 h-4" />
             <span>WA Nota</span>
           </a>
+          <span
+            v-else-if="order.customer_phone && order.customer_phone !== '-' && order.customer_phone !== '0'"
+            class="px-3 py-2 rounded-xl bg-emerald-600/50 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] cursor-wait select-none"
+          >
+            <MessageCircle class="w-4 h-4" />
+            <span>WA Nota</span>
+          </span>
           <a v-if="readyWaUrl && order.status === 'siap_ambil'" :href="readyWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 min-h-[44px] animate-pulse">
             <MessageCircle class="w-4 h-4" />
             <span>WA Siap Ambil</span>

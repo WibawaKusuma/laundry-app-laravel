@@ -12,11 +12,44 @@ use Illuminate\Support\Facades\DB;
 
 class CashShiftService
 {
+    public function isOpenShiftRequired(): bool
+    {
+        return DB::table('configs')->where('key', 'require_open_shift')->value('value') === '1';
+    }
+
+    public function setOpenShiftRequired(bool $required): void
+    {
+        DB::table('configs')->updateOrInsert(
+            ['key' => 'require_open_shift'],
+            ['value' => $required ? '1' : '0', 'updated_at' => now()]
+        );
+    }
+
+    /**
+     * Validasi wajib buka shift (jika diaktifkan oleh Owner perusahaan).
+     */
+    public function ensureActiveShiftIfRequired(int $branchId): void
+    {
+        if (!$this->isOpenShiftRequired()) {
+            return;
+        }
+
+        $status = $this->getShiftBannerStatus($branchId);
+        if (!$status['has_open_shift']) {
+            throw new DomainException('Shift kasir belum dibuka! Harap buka shift terlebih dahulu di menu Shift Kasir.');
+        }
+
+        if ($status['is_stale_shift']) {
+            throw new DomainException("Shift tanggal {$status['stale_opened_date']} belum ditutup! Harap tutup shift kemarin dan buka shift hari ini terlebih dahulu.");
+        }
+    }
+
     /**
      * Cek status shift aktif pada cabang beserta deteksi shift menggantung dari hari sebelumnya.
      */
     public function getShiftBannerStatus(int $branchId): array
     {
+        $requireOpenShift = $this->isOpenShiftRequired();
         $openShift = DB::table('cash_shifts')
             ->where('branch_id', $branchId)
             ->where('status', 'open')
@@ -28,6 +61,7 @@ class CashShiftService
                 'has_open_shift' => false,
                 'is_stale_shift' => false,
                 'stale_opened_date' => null,
+                'require_open_shift' => $requireOpenShift,
             ];
         }
 
@@ -38,6 +72,7 @@ class CashShiftService
             'has_open_shift' => true,
             'is_stale_shift' => $isStale,
             'stale_opened_date' => $isStale ? $openedAt->translatedFormat('d M Y') : null,
+            'require_open_shift' => $requireOpenShift,
         ];
     }
     /**

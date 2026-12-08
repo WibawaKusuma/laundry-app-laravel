@@ -112,7 +112,14 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
    - Mobile (< 768px): Katalog 1-kolom dengan tombol Floating Cart yang membuka Bottom-Sheet Drawer.
 3. **Pencegahan Reload**: Seluruh interaksi keranjang dan filter harus reaktif (Inertia + Vue). Jangan pernah memicu full-page browser reload.
 4. **Keserasian Tipografi & Bobot Font (Clean Modern SaaS)**:
-   - **Karakteristik Font Poppins**: Font Poppins memiliki bobot `font-bold` (700) dan `font-black` (900) yang sangat tebal/pekat. DILARANG menggunakan `font-black` untuk teks biasa, tombol, atau subtotal keranjang agar tidak terlihat kaku/bantet.
+   - **Karakteristik Font Poppins**: Font Poppins memiliki bobot `font-bold` (700), `font-extrabold` (800), dan `font-black` (900) yang sangat tebal/pekat. **DILARANG KERAS** menggunakan `font-black` atau `font-extrabold` di modul operasional Tenant agar tampilan tidak terlihat kaku/bantet.
+   - **Hierarki Ukuran & Bobot Standar (Modul Tenant)**:
+     - *Judul Halaman (`h1`)*: `text-lg sm:text-xl font-semibold text-slate-800 tracking-tight`.
+     - *Angka KPI Utama*: `text-lg sm:text-xl font-semibold tabular-nums` (harus lebih menonjol dari labelnya).
+     - *Label KPI & Header Tabel*: `text-[10px]` / `text-[11px] font-semibold uppercase tracking-wider text-slate-400` (`text-slate-500` untuk header tabel).
+     - *Judul Card / Modal (`h3`)*: `text-sm sm:text-base font-semibold text-slate-800`.
+     - *Label Form (`<label>`), Tab, Filter Pill & Input Text*: `font-medium` (500), placeholder & metadata sekunder (`ID`, alamat, catatan, timestamp) memakai `font-normal` (400).
+     - *Tombol CTA Halaman (`+ Tambah ...`)*: `h-11 px-4 sm:px-5 text-xs sm:text-sm font-semibold rounded-xl`.
    - **Keseimbangan Judul & Harga**: Judul layanan/kartu menggunakan `font-semibold text-slate-800` (600), dan nominal harga menggunakan `font-semibold text-slate-900` (600) agar keduanya seimbang dan tidak jomplang (menghindari judul terlalu hitam pekat sementara harga pudar).
    - **Harmoni Baris Tombol & Filter**: Baris tombol filter (kategori, durasi, dll.) yang berada pada level hierarki yang sama WAJIB menggunakan bobot font yang seragam (gunakan `font-medium text-xs` / 500).
    - **Badge & Label Status**: Badge kategori dan durasi menggunakan `font-medium text-[10px]` atau `font-normal text-[11px]` agar tidak beradu tebal dengan judul kartu.
@@ -157,6 +164,18 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
        3. *Tombol Panjang*: Dilarang memasang ikon dekoratif yang tidak menambah makna jika teks tombol sudah sangat padat.
    - **Larangan Mutlak Emoji Sistem Operasi**:
      - DILARANG KERAS menggunakan emoji bawaan OS (seperti 🌸, 📍, 👕) untuk indikator data. Gunakan selalu komponen SVG vektor `@lucide/vue` yang tajam, terstandar, dan konsisten di semua sistem operasi (iOS, Android, Windows, Mac).
+11. **Standar Komponen UI Library (`@/Components/UI`) — Date Picker, Range Picker, Month Picker, Alert Dialog & DataTable**:
+   - Seluruh komponen input tanggal, rentang tanggal, bulan, alert dialog, popover, tombol standar, badge, dan tabel data WAJIB menggunakan library internal di `resources/js/Components/UI/` (berbasis `reka-ui` / `shadcn-vue` + Tailwind CSS):
+     - **Alert / Konfirmasi Aksi (Hapus, Batalkan, Serahkan, Suspend)**: WAJIB gunakan `AppAlertDialog` (`import { AppAlertDialog } from '@/Components/UI'`). DILARANG membuat modal konfirmasi manual (`div fixed inset-0`) per halaman atau memakai `window.confirm()`.
+     - **Tanggal Tunggal (`YYYY-MM-DD`)**: WAJIB gunakan `AppDatePicker` (`import { AppDatePicker } from '@/Components/UI'`).
+     - **Rentang Tanggal (`startDate` – `endDate`)**: WAJIB gunakan `AppDateRangePicker` (`import { AppDateRangePicker } from '@/Components/UI'`), bukan dua `AppDatePicker` terpisah atau popover custom dengan listener `click-outside` manual.
+     - **Pemilih Bulan (`YYYY-MM`)**: WAJIB gunakan `AppMonthPicker` (`import { AppMonthPicker } from '@/Components/UI'`).
+     - **Popover / Dropdown Mengambang**: WAJIB gunakan `AppPopover` (`reka-ui`) agar posisi & *click-outside* ditangani otomatis tanpa konflik portal.
+     - **Dropdown / Select (`<select>`)**: WAJIB gunakan `AppSelect` (`import { AppSelect } from '@/Components/UI'`) agar dropdown seragam di Windows, Mac, Android, dan iOS. DILARANG memakai `<select>` native pada halaman operasional Tenant.
+     - **Toggle Switch Biner**: WAJIB gunakan `AppSwitch` (`import { AppSwitch } from '@/Components/UI'`).
+     - **Badge Status / Kategori / Peran**: WAJIB gunakan `AppBadge` (`import { AppBadge } from '@/Components/UI'`) agar bentuk, ukuran, border, dan warna semantik konsisten di seluruh modul.
+     - **Tabel Data Baru / Refactor**: Gunakan `AppDataTable` dan `AppButton` dari `@/Components/UI`.
+   - **Larangan Mutlak Input Tanggal & Select Native Browser**: DILARANG KERAS memakai `<input type="date">`, `<input type="month">`, `<input type="datetime-local">`, `<input type="week">`, atau `<select>` native di modul Tenant agar tampilan konsisten di Windows, Mac, Android, dan iOS.
 
 ---
 
@@ -178,3 +197,4 @@ Setiap AI Agent sebelum menganggap sebuah task selesai, wajib memvalidasi hal be
 - [ ] **Bebas Native Dialog**: Seluruh notifikasi menggunakan `useToast()`, tidak ada sisa `alert()` atau `confirm()` di kode.
 - [ ] **Angka Finansial Tabular**: Nominal uang dan timbangan menggunakan `tabular-nums` untuk mencegah angka bergoyang.
 - [ ] **Standar Ikonografi & Bebas Emoji OS**: Semua indikator menggunakan SVG vektor Lucide terstandar, tidak ada emoji mentah OS.
+- [ ] **Standar UI Library (`@/Components/UI`)**: Tidak ada `<input type="date">` / `<input type="month">` / `<select>` native pada modul Tenant dan tidak ada `confirm()` / modal konfirmasi manual; seluruh pemilih tanggal, rentang tanggal, bulan, select, switch, dialog konfirmasi, dan badge status memakai ekosistem tunggal `AppDatePicker`, `AppDateRangePicker`, `AppMonthPicker`, `AppSelect`, `AppSwitch`, `AppAlertDialog`, dan `AppBadge`.

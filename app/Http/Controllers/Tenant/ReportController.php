@@ -35,6 +35,8 @@ class ReportController extends Controller
             'service_breakdown' => $reportData['service_breakdown'],
             'payment_method_breakdown' => $reportData['payment_method_breakdown'],
             'branch_breakdown' => $reportData['branch_breakdown'],
+            'daily_trend' => $reportData['daily_trend'],
+            'monthly_trend' => $reportData['monthly_trend'],
             'filters' => ['start_date' => $startDate, 'end_date' => $endDate, 'scope' => $scope],
         ]);
     }

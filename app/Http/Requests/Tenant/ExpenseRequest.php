@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Tenant;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ExpenseRequest extends FormRequest
 {
@@ -17,7 +18,7 @@ class ExpenseRequest extends FormRequest
     {
         return [
             'expense_date' => 'required|date',
-            'category' => 'required|string|max:100',
+            'category' => ['required', 'string', 'max:100', Rule::exists('expense_categories', 'name')->where('is_active', true)],
             'payment_method_id' => 'nullable|integer|exists:payment_methods,id',
             'description' => 'required|string|max:255',
             'amount' => 'required|numeric|min:1',

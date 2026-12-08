@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { X, User, ShieldCheck, Store, KeyRound, Check, AlertCircle, Eye, EyeOff } from '@lucide/vue';
 import ModulePermissionsChecklist from '@/Components/Staff/ModulePermissionsChecklist.vue';
+import { AppSelect } from '@/Components/UI';
 
 const props = defineProps({
   show: Boolean,
@@ -162,22 +163,31 @@ const submit = () => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Peran / Template Hak Akses <span class="text-rose-500">*</span></label>
-            <div class="relative">
-              <ShieldCheck class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <select v-model="form.role" @change="handleRoleChange" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:outline-hidden focus:border-indigo-500 min-h-[44px] cursor-pointer">
-                <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
-              </select>
-            </div>
+            <AppSelect
+              v-model="form.role"
+              :options="roles"
+              trigger-class="w-full bg-slate-50"
+              @change="handleRoleChange"
+            >
+              <template #icon>
+                <ShieldCheck class="w-4 h-4 text-slate-400 shrink-0" />
+              </template>
+            </AppSelect>
           </div>
 
           <div v-if="form.role !== 'owner'">
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Cabang Penugasan <span class="text-rose-500">*</span></label>
-            <div class="relative">
-              <Store class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <select v-model="form.branch_id" class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-800 focus:bg-white focus:outline-hidden focus:border-indigo-500 min-h-[44px] cursor-pointer">
-                <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
-              </select>
-            </div>
+            <AppSelect
+              v-model="form.branch_id"
+              :options="branches"
+              option-value="id"
+              option-label="name"
+              trigger-class="w-full bg-slate-50"
+            >
+              <template #icon>
+                <Store class="w-4 h-4 text-slate-400 shrink-0" />
+              </template>
+            </AppSelect>
           </div>
         </div>
 

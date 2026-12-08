@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
+import axios from 'axios';
 import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles, Coins, Flower2 } from '@lucide/vue';
 import PaymentCashForm from '@/Components/POS/PaymentCashForm.vue';
 import { useToast } from '@/composables/useToast';
@@ -61,23 +62,19 @@ const handleSubmit = async () => {
     if (isSelectedMethodCash.value && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang tunai kurang dari sisa tagihan!');
     isProcessingSettlement.value = true;
     try {
-      const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-      const res = await fetch(`/pos/transactions/${props.transaction.id}/pay`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-        body: JSON.stringify({
-          payment_method_id: selectedMethodId.value,
-          amount_paid: amountPaid.value,
-          idempotency_key: settlementIdempotencyKey.value,
-        }),
+      const { data } = await axios.post(`/pos/transactions/${props.transaction.id}/pay`, {
+        payment_method_id: selectedMethodId.value,
+        amount_paid: amountPaid.value,
+        idempotency_key: settlementIdempotencyKey.value,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Gagal memproses pelunasan');
       settlementIdempotencyKey.value = null;
       emit('success', data);
       emit('close');
     } catch (e) {
-      toast.error(e.message);
+      const msg = e?.response?.status === 419
+        ? 'Sesi keamanan kedaluwarsa, silakan muat ulang halaman.'
+        : (e?.response?.data?.message || e.message || 'Gagal memproses pelunasan');
+      toast.error(msg);
     } finally {
       isProcessingSettlement.value = false;
     }

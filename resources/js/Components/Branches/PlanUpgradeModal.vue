@@ -86,7 +86,7 @@ const plans = [
           >
             <span 
               v-if="p.popular" 
-              class="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-indigo-600 text-white font-black text-[9px] uppercase tracking-wider"
+              class="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-indigo-600 text-white font-semibold text-[9px] uppercase tracking-wider"
             >
               Rekomendasi
             </span>
@@ -103,7 +103,7 @@ const plans = [
               </div>
 
               <div class="mt-2">
-                <span class="text-lg font-black text-slate-900">{{ p.price }}</span>
+                <span class="text-lg font-semibold text-slate-900 tabular-nums">{{ p.price }}</span>
                 <span class="text-[11px] text-slate-400">{{ p.period }}</span>
               </div>
               <div class="text-xs font-bold text-indigo-600 mt-0.5">{{ p.limit }}</div>
@@ -128,7 +128,7 @@ const plans = [
                 v-else
                 href="https://wa.me/6281234567890?text=Halo%20Admin%20Smart%20Laundry,%20saya%20ingin%20upgrade%20paket%20ke%20" 
                 target="_blank"
-                class="w-full py-2 rounded-xl text-center text-xs font-extrabold transition-all block cursor-pointer"
+                class="w-full py-2 rounded-xl text-center text-xs font-semibold transition-all block cursor-pointer"
                 :class="p.popular ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'"
               >
                 Pilih {{ p.name }}

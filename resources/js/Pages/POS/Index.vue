@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import axios from 'axios';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import CategoryTabs from '@/Components/POS/CategoryTabs.vue';
 import PackageGrid from '@/Components/POS/PackageGrid.vue';
@@ -25,7 +26,38 @@ const props = defineProps({
   has_open_shift: { type: Boolean, default: true },
   is_stale_shift: { type: Boolean, default: false },
   stale_opened_date: { type: String, default: null },
+  require_open_shift: { type: Boolean, default: false },
 });
+
+const pendingCheckoutAfterCustomer = ref(false);
+const isShiftBlocked = computed(() => props.require_open_shift && (!props.has_open_shift || props.is_stale_shift));
+const openCheckout = () => {
+  if (isShiftBlocked.value) {
+    toast.warning(props.is_stale_shift ? `Shift tanggal ${props.stale_opened_date} belum ditutup!` : 'Shift kasir belum dibuka! Buka shift terlebih dahulu.');
+    return;
+  }
+  const cleanName = (customer.value?.name || '').trim();
+  if (!cleanName || cleanName.toLowerCase() === 'pelanggan umum') {
+    pendingCheckoutAfterCustomer.value = true;
+    toast.info('Pilih atau daftarkan nama pelanggan terlebih dahulu.');
+    showCustomerModal.value = true;
+    return;
+  }
+  showPaymentModal.value = true;
+};
+
+const onSelectCustomer = (c) => {
+  setCustomer(c);
+  if (pendingCheckoutAfterCustomer.value) {
+    pendingCheckoutAfterCustomer.value = false;
+    showPaymentModal.value = true;
+  }
+};
+
+const onCloseCustomerModal = () => {
+  showCustomerModal.value = false;
+  pendingCheckoutAfterCustomer.value = false;
+};
 
 const page = usePage();
 const branch = computed(() => page.props.active_branch || { id: 1, name: 'Cabang Utama' });
@@ -114,17 +146,7 @@ const onSubmitPayment = async (paymentData) => {
       idempotency_key: checkoutIdempotencyKey.value,
     };
 
-    console.log('Submitting order payload:', payload);
-    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-    const response = await fetch('/pos/transactions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-      body: JSON.stringify(payload),
-    });
-
-    const result = await response.json();
-    console.log('Order create response:', result);
-    if (!response.ok) throw new Error(result.message || 'Gagal menyimpan transaksi');
+    const { data: result } = await axios.post('/pos/transactions', payload);
 
     lastOrderData.value = result;
     showPaymentModal.value = false;
@@ -134,7 +156,10 @@ const onSubmitPayment = async (paymentData) => {
     toast.success('Pesanan berhasil disimpan!');
   } catch (err) {
     console.error('Submit order error:', err);
-    toast.error(err.message || 'Gagal menyimpan transaksi');
+    const message = err?.response?.status === 419
+      ? 'Sesi keamanan kedaluwarsa, silakan muat ulang halaman.'
+      : (err?.response?.data?.message || err.message || 'Gagal menyimpan transaksi');
+    toast.error(message);
   } finally { isSubmittingOrder.value = false; }
 };
 
@@ -226,7 +251,7 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
 
       <!-- Right Column: Cart Drawer (Desktop / Tablet) -->
       <div class="hidden lg:flex flex-col w-[310px] xl:w-[350px] 2xl:w-[380px] shrink-0 lg:h-full min-h-0">
-        <CartDrawer @select-customer="showCustomerModal = true" @checkout="showPaymentModal = true" @edit-item="onEditItem" />
+        <CartDrawer :shift-blocked="isShiftBlocked" @select-customer="showCustomerModal = true" @checkout="openCheckout" @edit-item="onEditItem" />
       </div>
 
       <!-- Mobile Floating Bottom Bar for Cart -->
@@ -251,14 +276,14 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
             <button @click="showMobileCart = false" class="w-12 h-1.5 rounded-full bg-slate-300"></button>
           </div>
           <div class="flex-1 overflow-hidden">
-            <CartDrawer @select-customer="() => { showMobileCart = false; showCustomerModal = true; }" @checkout="() => { showMobileCart = false; showPaymentModal = true; }" @edit-item="(idx) => { showMobileCart = false; onEditItem(idx); }" />
+            <CartDrawer :shift-blocked="isShiftBlocked" @select-customer="() => { showMobileCart = false; showCustomerModal = true; }" @checkout="() => { showMobileCart = false; openCheckout(); }" @edit-item="(idx) => { showMobileCart = false; onEditItem(idx); }" />
           </div>
         </div>
       </div>
 
       <!-- Modals -->
       <WeightKeypad :show="showKeypadModal" :pkg="activePackageForInput" :initial-qty="initialInputQty" :initial-notes="initialInputNotes" :initial-piece-count="initialInputPieceCount" :is-editing="editingItemIndex !== null" @close="showKeypadModal = false" @confirm="onConfirmKeypad" />
-      <CustomerModal :show="showCustomerModal" :customers="customers" :selected-customer-id="customer.id" @close="showCustomerModal = false" @select="(c) => setCustomer(c)" />
+      <CustomerModal :show="showCustomerModal" :customers="customers" :selected-customer-id="customer.id" @close="onCloseCustomerModal" @select="onSelectCustomer" />
       <PaymentModal :show="showPaymentModal" :subtotal="subtotalNormal" :discount="discountTotal" :grand-total="grandTotal" :benefit-description="benefitDescription" :customer="customer" :payment-methods="payment_methods" :is-submitting="isSubmittingOrder" @close="showPaymentModal = false" @submit="onSubmitPayment" />
       <ReceiptModal :show="showReceiptModal" :order-data="lastOrderData" @close="showReceiptModal = false" />
       <PrinterModal :show="showPrinterModal" @close="showPrinterModal = false" />

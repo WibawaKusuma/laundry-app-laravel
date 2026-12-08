@@ -151,7 +151,7 @@ const handleThermalPrint = async () => {
             </div>
             <div class="flex items-center justify-between">
               <span class="text-rose-600 font-bold">Sisa Tagihan:</span>
-              <span class="font-extrabold text-rose-600 text-sm">{{ formatCurrency(orderData.transaction?.remaining_balance) }}</span>
+              <span class="font-semibold text-rose-600 text-sm tabular-nums">{{ formatCurrency(orderData.transaction?.remaining_balance) }}</span>
             </div>
           </div>
           <div class="flex items-center justify-between pt-1">

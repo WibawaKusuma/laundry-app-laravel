@@ -6,7 +6,7 @@ import {
   Menu, X, CheckCircle2, AlertCircle, LogOut, Building2, 
   Coins, ChevronLeft, ChevronRight, Tag, Sliders 
 } from '@lucide/vue';
-import ToastNotification from '@/Components/Common/ToastNotification.vue';
+import { AppToaster } from '@/Components/UI';
 import TenantLogo from '@/Components/Icons/TenantLogo.vue';
 import UserMenuPopover from '@/Components/Common/UserMenuPopover.vue';
 
@@ -61,8 +61,7 @@ const handleLogout = () => {
 
 <template>
   <div 
-    class="min-h-screen bg-slate-100 flex font-sans text-slate-800"
-    :class="{ 'lg:h-screen lg:overflow-hidden': page.url.startsWith('/pos') }"
+    class="min-h-dvh lg:h-dvh lg:overflow-hidden bg-slate-100 flex font-sans text-slate-800"
   >
     <!-- Mobile Backdrop -->
     <div 
@@ -71,9 +70,9 @@ const handleLogout = () => {
       class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden"
     ></div>
 
-    <!-- Left Sidebar (Desktop Fixed + Mobile Slide-out Drawer) -->
+    <!-- Left Sidebar (Desktop Static Flex + Mobile Slide-out Drawer) -->
     <aside 
-      class="fixed inset-y-0 left-0 z-50 flex flex-col bg-white border-r border-slate-200 transition-all duration-300 shadow-sm"
+      class="fixed inset-y-0 left-0 lg:static lg:h-full z-50 flex flex-col bg-white border-r border-slate-200 transition-[width,transform] duration-300 shadow-sm shrink-0"
       :class="[
         mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         isCollapsed ? 'lg:w-16' : 'lg:w-56',
@@ -185,11 +184,8 @@ const handleLogout = () => {
 
     <!-- Main Content Wrapper -->
     <div 
-      class="flex-1 flex flex-col min-w-0 transition-all duration-300"
-      :class="[
-        isCollapsed ? 'lg:pl-16' : 'lg:pl-56',
-        page.url.startsWith('/pos') ? 'lg:h-screen lg:overflow-hidden' : ''
-      ]"
+      class="flex-1 flex flex-col min-w-0 lg:h-full"
+      :class="page.url.startsWith('/pos') ? 'lg:overflow-hidden' : 'lg:overflow-y-auto'"
     >
       <!-- Mobile Top Bar Header -->
       <header class="lg:hidden h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between sticky top-0 z-30 shrink-0">
@@ -202,13 +198,13 @@ const handleLogout = () => {
         <div class="text-xs font-bold text-slate-500">{{ cleanBranchName(branch.name) }}</div>
       </header>
 
-      <!-- Floating Toast Notifications -->
-      <ToastNotification />
+      <!-- Floating Toast Notifications (shadcn-vue Sonner) -->
+      <AppToaster />
 
       <!-- Main Content Slot -->
       <main 
-        class="flex-1 flex flex-col transition-all duration-200 min-h-0"
-        :class="page.url.startsWith('/pos') ? 'p-2 sm:p-3 lg:p-3.5 xl:p-4 lg:h-full lg:overflow-hidden' : 'p-4 sm:p-6 lg:p-8'"
+        class="flex flex-col transition-all duration-200 min-h-0"
+        :class="page.url.startsWith('/pos') ? 'flex-1 p-2 sm:p-3 lg:p-3.5 xl:p-4 lg:h-full lg:overflow-hidden' : 'flex-1 lg:flex-none p-4 sm:p-6 lg:p-8'"
       >
         <slot />
       </main>

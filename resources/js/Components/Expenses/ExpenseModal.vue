@@ -1,5 +1,6 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
+import { AppDatePicker, AppSelect } from '@/Components/UI';
 import { X, Receipt, Tag, Calendar, DollarSign, FileText } from '@lucide/vue';
 
 const props = defineProps({
@@ -16,10 +17,17 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
+const getDefaultPaymentMethodId = () => {
+  const cashMethod = props.paymentMethods.find(
+    (pm) => pm.is_cash || /cash|tunai/i.test(String(pm.name || ''))
+  );
+  return cashMethod?.id ?? props.paymentMethods[0]?.id ?? 1;
+};
+
 const form = useForm({
   expense_date: new Date().toISOString().slice(0, 10),
   category: props.categories[0] || 'Operasional',
-  payment_method_id: props.paymentMethods[0]?.id || 1,
+  payment_method_id: getDefaultPaymentMethodId(),
   description: '',
   amount: '',
   notes: '',
@@ -39,6 +47,7 @@ const closeModal = () => {
   form.reset();
   form.clearErrors();
   form.expense_date = new Date().toISOString().slice(0, 10);
+  form.payment_method_id = getDefaultPaymentMethodId();
   emit('close');
 };
 
@@ -82,11 +91,10 @@ const submit = () => {
               <Calendar class="w-3.5 h-3.5 text-slate-400" />
               <span>Tanggal</span>
             </label>
-            <input 
-              v-model="form.expense_date" 
-              type="date" 
-              required 
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-hidden min-h-[44px]"
+            <AppDatePicker
+              v-model="form.expense_date"
+              placeholder="Pilih tanggal"
+              trigger-class="w-full min-h-[44px] rounded-xl bg-white px-3.5"
             />
             <div v-if="form.errors.expense_date" class="text-rose-500 text-[11px] mt-1">{{ form.errors.expense_date }}</div>
           </div>
@@ -97,12 +105,12 @@ const submit = () => {
               <Tag class="w-3.5 h-3.5 text-slate-400" />
               <span>Kategori</span>
             </label>
-            <select 
-              v-model="form.category" 
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-white min-h-[44px] focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer"
-            >
-              <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
-            </select>
+            <AppSelect
+              v-model="form.category"
+              :options="categories"
+              placeholder="Pilih kategori"
+              trigger-class="w-full"
+            />
             <div v-if="form.errors.category" class="text-rose-500 text-[11px] mt-1">{{ form.errors.category }}</div>
           </div>
         </div>
@@ -162,12 +170,14 @@ const submit = () => {
           <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
             Sumber Dana
           </label>
-          <select 
-            v-model="form.payment_method_id" 
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white min-h-[44px] focus:ring-2 focus:ring-indigo-500 focus:outline-hidden cursor-pointer"
-          >
-            <option v-for="pm in paymentMethods" :key="pm.id" :value="pm.id">{{ pm.name }}</option>
-          </select>
+          <AppSelect
+            v-model="form.payment_method_id"
+            :options="paymentMethods"
+            option-value="id"
+            option-label="name"
+            placeholder="Pilih sumber dana"
+            trigger-class="w-full"
+          />
         </div>
 
         <!-- Catatan Tambahan (Opsional) -->
@@ -195,7 +205,7 @@ const submit = () => {
           <button 
             type="submit" 
             :disabled="form.processing" 
-            class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold min-h-[44px] shadow-sm shadow-indigo-200 transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2"
+            class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold min-h-[44px] shadow-xs shadow-indigo-200 transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2"
           >
             <span v-if="form.processing">Menyimpan...</span>
             <span v-else>Simpan Pengeluaran</span>

@@ -6,7 +6,18 @@ import CustomerKPICards from '@/Components/Customers/CustomerKPICards.vue';
 import CustomerModal from '@/Components/Customers/CustomerModal.vue';
 import CustomerDetailModal from '@/Components/Customers/CustomerDetailModal.vue';
 import WhatsAppIcon from '@/Components/Icons/WhatsAppIcon.vue';
+import { AppDataTable, AppBadge, AppSwitch } from '@/Components/UI';
+import { formatPhone } from '@/utils/formatters';
 import { Users, UserPlus, Search, Edit3, Eye } from '@lucide/vue';
+
+const columns = [
+  { key: 'name', label: 'Pelanggan' },
+  { key: 'phone', label: 'No. WhatsApp' },
+  { key: 'address', label: 'Alamat' },
+  { key: 'customer_type', label: 'Tipe', align: 'center' },
+  { key: 'status', label: 'Status', align: 'center' },
+  { key: 'actions', label: 'Aksi', align: 'right' },
+];
 
 const props = defineProps({
   customers: Object,
@@ -85,133 +96,102 @@ const getWaLink = (phone) => {
         </div>
       </div>
 
-      <!-- Customer Data Table -->
-      <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50/80 text-slate-400 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
-              <tr>
-                <th class="p-4">Pelanggan</th>
-                <th class="p-4">No. WhatsApp</th>
-                <th class="p-4">Alamat</th>
-                <th class="p-4 text-center">Tipe</th>
-                <th class="p-4 text-center">Status</th>
-                <th class="p-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 font-medium">
-              <tr v-for="c in customers.data" :key="c.id" class="hover:bg-slate-50/70 transition-colors">
-                <!-- Name & ID -->
-                <td class="p-4">
-                  <div>
-                    <span class="font-semibold text-slate-800 block text-xs sm:text-sm">{{ c.name }}</span>
-                    <span class="text-[10px] text-slate-400 font-normal">ID: #{{ c.id }}</span>
-                  </div>
-                </td>
+      <!-- Customer Data Table (Standardized AppDataTable + AppBadge + AppSwitch) -->
+      <AppDataTable
+        :columns="columns"
+        :rows="customers.data || []"
+        empty-title="Tidak ada data pelanggan yang cocok"
+        empty-description="Coba sesuaikan kata kunci pencarian nomor telepon atau nama."
+      >
+        <template #cell-name="{ row: c }">
+          <span class="font-semibold text-slate-800 block text-xs sm:text-sm">{{ c.name }}</span>
+          <span class="text-[10px] text-slate-400 font-normal">ID: #{{ c.id }}</span>
+        </template>
 
-                <!-- WhatsApp Phone -->
-                <td class="p-4">
-                  <div class="flex items-center gap-2">
-                    <span class="font-medium text-slate-700 text-xs sm:text-sm">{{ c.phone || '-' }}</span>
-                    <a 
-                      v-if="c.phone && c.phone !== '0' && !c.phone.startsWith('000')"
-                      :href="getWaLink(c.phone)" 
-                      target="_blank" 
-                      class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:scale-105 transition-all inline-flex items-center justify-center shrink-0"
-                      title="Chat via WhatsApp"
-                    >
-                      <WhatsAppIcon className="w-3.5 h-3.5 fill-emerald-600" />
-                    </a>
-                  </div>
-                </td>
-
-                <!-- Address -->
-                <td class="p-4 text-slate-500 font-normal max-w-xs truncate">{{ c.address || '-' }}</td>
-
-                <!-- Type -->
-                <td class="p-4 text-center">
-                  <span 
-                    class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wider"
-                    :class="c.customer_type === 'mitra' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100/90 text-slate-600 border border-slate-200/80'"
-                  >
-                    {{ c.customer_type }}
-                  </span>
-                </td>
-
-                <!-- Status Switch (Opsi 1: Toggle Switch) -->
-                <td class="p-4 text-center">
-                  <div class="inline-flex items-center justify-center gap-2">
-                    <button 
-                      @click="toggleStatus(c.id)"
-                      class="relative inline-flex items-center cursor-pointer focus:outline-hidden"
-                      :title="c.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
-                    >
-                      <div class="w-9 h-5 rounded-full transition-colors relative" :class="c.is_active ? 'bg-indigo-600' : 'bg-slate-200'">
-                        <div class="w-3.5 h-3.5 bg-white rounded-full absolute top-[3px] transition-transform shadow-xs" :class="c.is_active ? 'left-[19px]' : 'left-[3px]'"></div>
-                      </div>
-                    </button>
-                    <span 
-                      class="text-[11px] font-medium hidden sm:inline-block w-14 text-left select-none"
-                      :class="c.is_active ? 'text-slate-700' : 'text-slate-400'"
-                    >
-                      {{ c.is_active ? 'Aktif' : 'Nonaktif' }}
-                    </span>
-                  </div>
-                </td>
-
-                <!-- Actions (Detail & Edit only, NO power icon) -->
-                <td class="p-4 text-right">
-                  <div class="inline-flex items-center gap-1.5">
-                    <button 
-                      @click="openDetail(c.id)"
-                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer inline-flex items-center justify-center"
-                      title="Lihat Detail & Riwayat"
-                    >
-                      <Eye class="w-4 h-4" />
-                    </button>
-                    <button 
-                      @click="openEditModal(c)"
-                      class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200 transition-all cursor-pointer inline-flex items-center justify-center"
-                      title="Edit Data"
-                    >
-                      <Edit3 class="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-
-              <tr v-if="!customers.data?.length">
-                <td colspan="7" class="p-8 text-center text-slate-400">
-                  <Users class="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                  <p class="font-semibold text-xs text-slate-600">Tidak ada data pelanggan yang cocok</p>
-                  <p class="text-[11px] mt-0.5 font-normal">Coba sesuaikan kata kunci pencarian nomor telepon atau nama.</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="customers.links?.length > 3" class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
-          <span class="text-[11px] text-slate-500 font-normal">
-            Menampilkan {{ customers.from || 0 }} - {{ customers.to || 0 }} dari {{ customers.total }} pelanggan
-          </span>
-          <div class="flex items-center gap-1">
-            <Link 
-              v-for="(link, i) in customers.links" 
-              :key="i"
-              :href="link.url || '#'"
-              v-html="link.label"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[32px] flex items-center justify-center"
-              :class="[
-                link.active ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-white',
-                !link.url ? 'opacity-40 pointer-events-none' : ''
-              ]"
-              preserve-scroll
-            />
+        <template #cell-phone="{ row: c }">
+          <div class="flex items-center gap-2">
+            <span class="font-medium text-slate-700 text-xs sm:text-sm tabular-nums">
+              {{ c.phone ? formatPhone(c.phone) : '-' }}
+            </span>
+            <a
+              v-if="c.phone && c.phone !== '-' && c.phone !== '0' && !c.phone.startsWith('000')"
+              :href="getWaLink(c.phone)"
+              target="_blank"
+              class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:scale-105 transition-all inline-flex items-center justify-center shrink-0"
+              title="Chat via WhatsApp"
+            >
+              <WhatsAppIcon className="w-3.5 h-3.5 fill-emerald-600" />
+            </a>
           </div>
-        </div>
-      </div>
+        </template>
+
+        <template #cell-address="{ row: c }">
+          <span class="text-slate-500 font-normal max-w-xs truncate block">{{ c.address || '-' }}</span>
+        </template>
+
+        <template #cell-customer_type="{ row: c }">
+          <AppBadge :variant="c.customer_type === 'mitra' ? 'amber' : 'slate'" size="sm" class="uppercase tracking-wider">
+            {{ c.customer_type }}
+          </AppBadge>
+        </template>
+
+        <template #cell-status="{ row: c }">
+          <div class="inline-flex items-center justify-center gap-2">
+            <AppSwitch
+              :model-value="Boolean(c.is_active)"
+              :title="c.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
+              @update:model-value="toggleStatus(c.id)"
+            />
+            <span
+              class="text-[11px] font-medium hidden sm:inline-block w-14 text-left select-none"
+              :class="c.is_active ? 'text-slate-700' : 'text-slate-400'"
+            >
+              {{ c.is_active ? 'Aktif' : 'Nonaktif' }}
+            </span>
+          </div>
+        </template>
+
+        <template #cell-actions="{ row: c }">
+          <div class="inline-flex items-center gap-1.5">
+            <button
+              @click="openDetail(c.id)"
+              class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer inline-flex items-center justify-center"
+              title="Lihat Detail & Riwayat"
+            >
+              <Eye class="w-4 h-4" />
+            </button>
+            <button
+              @click="openEditModal(c)"
+              class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200 transition-all cursor-pointer inline-flex items-center justify-center"
+              title="Edit Data"
+            >
+              <Edit3 class="w-4 h-4" />
+            </button>
+          </div>
+        </template>
+
+        <template v-if="customers.links?.length > 3" #footer>
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500 font-normal">
+              Menampilkan {{ customers.from || 0 }} - {{ customers.to || 0 }} dari {{ customers.total }} pelanggan
+            </span>
+            <div class="flex items-center gap-1 flex-wrap">
+              <Link
+                v-for="(link, i) in customers.links"
+                :key="i"
+                :href="link.url || '#'"
+                v-html="link.label"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[32px] flex items-center justify-center"
+                :class="[
+                  link.active ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-white',
+                  !link.url ? 'opacity-40 pointer-events-none' : ''
+                ]"
+                preserve-scroll
+              />
+            </div>
+          </div>
+        </template>
+      </AppDataTable>
     </div>
 
     <!-- Modals -->

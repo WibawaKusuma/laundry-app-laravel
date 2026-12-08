@@ -8,6 +8,7 @@ use App\Actions\Tenant\UpdateOrderStatusAction;
 use App\Http\Controllers\Controller;
 use App\Services\BranchContextService;
 use App\Services\ReceiptBuilderService;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +26,11 @@ class OrderController extends Controller
         $status = $request->query('status', 'semua');
         $search = trim((string) $request->query('search', ''));
         $paymentStatus = $request->query('payment_status');
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
         $perPage = (int) $request->query('per_page', 60);
 
-        $orders = $this->buildOrderQuery($branchId, $status, $search, $paymentStatus)
+        $orders = $this->buildOrderQuery($branchId, $status, $search, $paymentStatus, $startDate, $endDate)
             ->orderByDesc('transactions.entry_date')
             ->paginate($perPage)
             ->withQueryString();
@@ -37,7 +40,13 @@ class OrderController extends Controller
         return Inertia::render('Orders/Index', [
             'orders' => $orders,
             'counts' => $this->getStageCounts($branchId),
-            'filters' => ['status' => $status, 'search' => $search, 'payment_status' => $paymentStatus],
+            'filters' => [
+                'status' => $status,
+                'search' => $search,
+                'payment_status' => $paymentStatus,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+            ],
         ]);
     }
 
@@ -107,7 +116,7 @@ class OrderController extends Controller
         }
     }
 
-    private function buildOrderQuery(int $branchId, string $status, string $search, ?string $paymentStatus)
+    private function buildOrderQuery(int $branchId, string $status, string $search, ?string $paymentStatus, ?string $startDate = null, ?string $endDate = null)
     {
         $query = DB::table('transactions')
             ->leftJoin('customers', 'transactions.customer_id', '=', 'customers.id')
@@ -126,14 +135,27 @@ class OrderController extends Controller
         } elseif ($status !== 'semua' && in_array($status, ['batal', ...UpdateOrderStatusAction::ALLOWED_STATUSES], true)) {
             $query->where('transactions.status', $status);
         }
-        if ($paymentStatus && in_array($paymentStatus, ['lunas', 'belum_lunas'], true)) {
-            $query->where('transactions.payment_status', $paymentStatus);
+        $paymentAliasMap = ['paid' => 'lunas', 'partial' => 'dp', 'unpaid' => 'belum_lunas'];
+        $normalizedPayment = $paymentAliasMap[$paymentStatus] ?? $paymentStatus;
+        if ($normalizedPayment && in_array($normalizedPayment, ['lunas', 'dp', 'belum_lunas'], true)) {
+            $query->where('transactions.payment_status', $normalizedPayment);
+        }
+        if ($startDate) {
+            try {
+                $query->where('transactions.entry_date', '>=', Carbon::parse($startDate)->startOfDay());
+            } catch (\Throwable) {}
+        }
+        if ($endDate) {
+            try {
+                $query->where('transactions.entry_date', '<', Carbon::parse($endDate)->addDay()->startOfDay());
+            } catch (\Throwable) {}
         }
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('transactions.invoice_code', 'ILIKE', "%{$search}%")
                   ->orWhere('customers.name', 'ILIKE', "%{$search}%")
                   ->orWhere('transactions.customer_name_snapshot', 'ILIKE', "%{$search}%")
+                  ->orWhere('transactions.customer_phone_snapshot', 'LIKE', "%{$search}%")
                   ->orWhere('customers.phone', 'LIKE', "%{$search}%");
             });
         }

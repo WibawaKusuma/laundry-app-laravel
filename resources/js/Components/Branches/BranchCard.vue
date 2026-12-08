@@ -1,5 +1,6 @@
 <script setup>
 import { Store, Phone, MapPin, Users, ArrowRightLeft, Check, Edit3 } from '@lucide/vue';
+import { AppBadge } from '@/Components/UI';
 
 defineProps({
   branch: {
@@ -36,20 +37,12 @@ defineEmits(['switch', 'edit']);
         </div>
         
         <div class="flex items-center gap-1.5">
-          <span 
-            v-if="isActiveBranch"
-            class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1"
-          >
-            <span class="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse"></span>
+          <AppBadge v-if="isActiveBranch" variant="indigo" size="sm" dot pulse>
             Outlet Aktif
-          </span>
-          <span 
-            v-else
-            class="px-2.5 py-1 rounded-full text-[10px] font-bold border"
-            :class="branch.is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'"
-          >
+          </AppBadge>
+          <AppBadge v-else :variant="branch.is_active ? 'emerald' : 'slate'" size="sm" dot>
             {{ branch.is_active ? 'Aktif' : 'Nonaktif' }}
-          </span>
+          </AppBadge>
         </div>
       </div>
 

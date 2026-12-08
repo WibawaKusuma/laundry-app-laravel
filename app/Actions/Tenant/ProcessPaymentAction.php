@@ -3,6 +3,7 @@
 namespace App\Actions\Tenant;
 
 use App\Models\PaymentMethod;
+use App\Services\CashShiftService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -75,6 +76,8 @@ class ProcessPaymentAction
 
             $effectiveCashierId = $cashierId ?? $trx->cashier_id;
             $branchId = (int) $trx->branch_id;
+
+            app(CashShiftService::class)->ensureActiveShiftIfRequired($branchId);
 
             // 1. Update Transaction summary cache
             DB::table('transactions')->where('id', $transactionId)->update([

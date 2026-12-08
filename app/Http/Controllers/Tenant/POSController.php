@@ -50,6 +50,7 @@ class POSController extends Controller
             'has_open_shift' => $shiftStatus['has_open_shift'],
             'is_stale_shift' => $shiftStatus['is_stale_shift'],
             'stale_opened_date' => $shiftStatus['stale_opened_date'],
+            'require_open_shift' => $shiftStatus['require_open_shift'],
         ]);
     }
 

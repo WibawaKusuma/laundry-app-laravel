@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
+import { AppSelect } from '@/Components/UI';
 import { 
   KeyRound, 
   Lock, 
@@ -69,10 +70,10 @@ const handlePinLogin = () => {
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
       <!-- Header Banner -->
       <div class="p-6 text-center bg-linear-to-b from-indigo-50/70 to-white border-b border-slate-100">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-black text-2xl shadow-lg shadow-indigo-200 mb-3">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-semibold text-2xl shadow-lg shadow-indigo-200 mb-3">
           {{ tenant.brand_name?.charAt(0) || 'L' }}
         </div>
-        <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">{{ tenant.brand_name }}</h2>
+        <h2 class="text-xl font-semibold text-slate-900 tracking-tight">{{ tenant.brand_name }}</h2>
         <p class="text-xs text-slate-500 mt-0.5">Sistem Kasir & Operasional Multi-Cabang</p>
       </div>
 
@@ -144,7 +145,7 @@ const handlePinLogin = () => {
           <button 
             type="submit" 
             :disabled="standardForm.processing"
-            class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 min-h-[48px] cursor-pointer"
+            class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 min-h-[48px] cursor-pointer"
           >
             <LogIn class="w-4 h-4" />
             <span>{{ standardForm.processing ? 'Memproses...' : 'Masuk Aplikasi' }}</span>
@@ -155,14 +156,12 @@ const handlePinLogin = () => {
         <div v-else class="space-y-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pilih Akun Kasir</label>
-            <select 
-              v-model="selectedCashier" 
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-white min-h-[44px]"
-            >
-              <option v-for="c in cashiers" :key="c.id" :value="c.username">
-                {{ c.name }} ({{ c.username }})
-              </option>
-            </select>
+            <AppSelect
+              v-model="selectedCashier"
+              :options="cashiers.map(c => ({ value: c.username, label: `${c.name} (${c.username})` }))"
+              placeholder="Pilih akun kasir"
+              trigger-class="w-full"
+            />
           </div>
 
           <!-- PIN Display Dots -->
@@ -184,7 +183,7 @@ const handlePinLogin = () => {
               :key="n" 
               type="button"
               @click="handlePinDigit(n.toString())"
-              class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 text-slate-800 font-extrabold text-lg shadow-2xs active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 text-slate-800 font-semibold text-lg shadow-2xs active:scale-95 transition-all flex items-center justify-center cursor-pointer tabular-nums"
             >
               {{ n }}
             </button>
@@ -198,7 +197,7 @@ const handlePinLogin = () => {
             <button 
               type="button" 
               @click="handlePinDigit('0')" 
-              class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 text-slate-800 font-extrabold text-lg shadow-2xs active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+              class="h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 text-slate-800 font-semibold text-lg shadow-2xs active:scale-95 transition-all flex items-center justify-center cursor-pointer tabular-nums"
             >
               0
             </button>
@@ -215,7 +214,7 @@ const handlePinLogin = () => {
             type="button"
             @click="handlePinLogin"
             :disabled="pinInput.length < 4 || pinForm.processing"
-            class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-sm shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 min-h-[48px] cursor-pointer"
+            class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-semibold text-sm shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 min-h-[48px] cursor-pointer"
           >
             <span>{{ pinForm.processing ? 'Memeriksa...' : 'Buka Kunci Kasir' }}</span>
           </button>

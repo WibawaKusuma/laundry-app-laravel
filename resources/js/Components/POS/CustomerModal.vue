@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
-import { X, Search, UserPlus, UserCheck, UserX, Phone, Check, Loader2 } from '@lucide/vue';
+import { ref, computed, watch, nextTick } from 'vue';
+import { X, Search, UserPlus, UserX, Phone, Check, Loader2 } from '@lucide/vue';
 import { useToast } from '@/composables/useToast';
+import { AppSelect } from '@/Components/UI';
 import { formatPhone } from '@/utils/formatters';
 
 const toast = useToast();
@@ -15,10 +16,17 @@ const props = defineProps({
 const emit = defineEmits(['close', 'select']);
 
 const searchQuery = ref('');
+const searchInputRef = ref(null);
 const isCreatingNew = ref(false);
 const isSearching = ref(false);
 const serverResults = ref(null);
 let searchDebounce = null;
+
+watch(() => props.show, (val) => {
+  if (val) {
+    nextTick(() => searchInputRef.value?.focus());
+  }
+});
 
 const newCustomer = ref({ name: '', phone: '', address: '', customer_type: 'umum' });
 
@@ -69,8 +77,9 @@ const openCreateWithSearch = () => {
 };
 
 const handleCreateAndSelect = () => {
-  if (!newCustomer.value.name.trim()) {
-    toast.warning('Nama pelanggan wajib diisi!');
+  const cleanName = newCustomer.value.name.trim();
+  if (!cleanName || cleanName.toLowerCase() === 'pelanggan umum') {
+    toast.warning('Nama pelanggan asli wajib diisi!');
     return;
   }
   handleSelect({
@@ -101,22 +110,16 @@ const handleCreateAndSelect = () => {
         </button>
       </div>
 
-      <!-- Quick Action: Guest vs Add Mode -->
-      <div class="p-4 border-b border-slate-100 bg-white flex items-center gap-2">
-        <button
-          @click="handleSelectGuest"
-          class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 hover:border-indigo-400 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 transition-colors min-h-[44px] cursor-pointer"
-        >
-          <UserCheck class="w-4 h-4 text-indigo-600" />
-          <span>Pelanggan Umum (Guest)</span>
-        </button>
+      <!-- Quick Action: Add Mode -->
+      <div class="px-4 py-3 border-b border-slate-100 bg-white flex items-center justify-between gap-2">
+        <span class="text-xs text-slate-500">Cari nama pelanggan atau tambahkan baru</span>
         <button
           @click="isCreatingNew = !isCreatingNew"
-          class="py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors min-h-[44px] cursor-pointer"
+          class="py-2 px-3.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors min-h-[40px] cursor-pointer shrink-0"
           :class="isCreatingNew ? 'bg-indigo-600 text-white border-indigo-600' : 'border-indigo-200 text-indigo-600 bg-indigo-50 hover:bg-indigo-100'"
         >
           <UserPlus class="w-4 h-4" />
-          <span>{{ isCreatingNew ? 'Batal Tambah' : 'Tambah Baru' }}</span>
+          <span>{{ isCreatingNew ? 'Batal Tambah' : 'Tambah Pelanggan Baru' }}</span>
         </button>
       </div>
 
@@ -137,13 +140,12 @@ const handleCreateAndSelect = () => {
           />
         </div>
         <div class="grid grid-cols-3 gap-2 items-center">
-          <select 
+          <AppSelect
             v-model="newCustomer.customer_type"
-            class="col-span-1 px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-medium"
-          >
-            <option value="umum">Umum</option>
-            <option value="mitra">Mitra B2B</option>
-          </select>
+            :options="[{ value: 'umum', label: 'Umum' }, { value: 'mitra', label: 'Mitra B2B' }]"
+            size="sm"
+            trigger-class="col-span-1 w-full"
+          />
           <button 
             @click="handleCreateAndSelect"
             class="col-span-2 py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs shadow-indigo-200 flex items-center justify-center gap-1 min-h-[38px] cursor-pointer"
@@ -159,6 +161,7 @@ const handleCreateAndSelect = () => {
         <div class="relative">
           <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input 
+            ref="searchInputRef"
             v-model="searchQuery"
             type="text" 
             placeholder="Cari nama atau no. telepon member..." 

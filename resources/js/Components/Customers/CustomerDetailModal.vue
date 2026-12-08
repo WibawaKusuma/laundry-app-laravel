@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue';
+import { AppBadge } from '@/Components/UI';
 import { X, Phone, MapPin, Layers, User } from '@lucide/vue';
 import WhatsAppIcon from '@/Components/Icons/WhatsAppIcon.vue';
 
@@ -133,12 +134,13 @@ const getStatusBadge = (status) => {
                     <span class="px-2 py-0.5 rounded-md font-medium text-[10px] border capitalize" :class="getStatusBadge(tx.status)">{{ tx.status }}</span>
                   </td>
                   <td class="py-2.5 px-3">
-                    <span v-if="String(tx.payment_status).toLowerCase() === 'lunas'" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Lunas</span>
-                    </span>
-                    <span v-else class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-rose-50 text-rose-700 border border-rose-200/60">
-                      <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>Belum Lunas</span>
-                    </span>
+                    <AppBadge
+                      :variant="String(tx.payment_status).toLowerCase() === 'lunas' ? 'emerald' : 'rose'"
+                      size="sm"
+                      dot
+                    >
+                      {{ String(tx.payment_status).toLowerCase() === 'lunas' ? 'Lunas' : 'Belum Lunas' }}
+                    </AppBadge>
                   </td>
                   <td class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">{{ formatCurrency(tx.grand_total) }}</td>
                 </tr>

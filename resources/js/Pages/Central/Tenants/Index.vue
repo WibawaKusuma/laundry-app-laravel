@@ -2,12 +2,14 @@
 import { ref } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import CentralLayout from '@/Layouts/CentralLayout.vue';
+import { AppAlertDialog } from '@/Components/UI';
 import { Plus, Building2, Globe, Shield, Power, Sparkles, ExternalLink, X } from '@lucide/vue';
 
 const props = defineProps({ tenants: Array, plans: Array });
 const showCreate = ref(false);
 const showPlan = ref(false);
 const activeTenant = ref(null);
+const pendingToggleTenant = ref(null);
 
 const form = useForm({
   brand_name: '', slug: '', domain: '', plan: 'starter',
@@ -41,10 +43,14 @@ const submitPlan = () => {
 };
 
 const toggleActive = (t) => {
-  const act = t.is_active ? 'menangguhkan' : 'mengaktifkan';
-  if (confirm(`Yakin ingin ${act} tenant "${t.name}"?`)) {
-    router.post(`/superadmin/tenants/${t.id}/toggle-active`);
-  }
+  pendingToggleTenant.value = t;
+};
+
+const confirmToggleActive = () => {
+  if (!pendingToggleTenant.value) return;
+  const id = pendingToggleTenant.value.id;
+  pendingToggleTenant.value = null;
+  router.post(`/superadmin/tenants/${id}/toggle-active`);
 };
 </script>
 
@@ -209,6 +215,16 @@ const toggleActive = (t) => {
           </form>
         </div>
       </div>
+
+      <AppAlertDialog
+        :open="!!pendingToggleTenant"
+        :variant="pendingToggleTenant?.is_active ? 'warning' : 'primary'"
+        :title="pendingToggleTenant?.is_active ? 'Tangguhkan Tenant?' : 'Aktifkan Tenant?'"
+        :description="`Yakin ingin ${pendingToggleTenant?.is_active ? 'menangguhkan' : 'mengaktifkan'} tenant &quot;${pendingToggleTenant?.name}&quot;?`"
+        :confirm-text="pendingToggleTenant?.is_active ? 'Ya, Tangguhkan' : 'Ya, Aktifkan'"
+        @close="pendingToggleTenant = null"
+        @confirm="confirmToggleActive"
+      />
     </div>
   </CentralLayout>
 </template>

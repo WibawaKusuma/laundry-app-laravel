@@ -36,6 +36,7 @@ class TransactionReportingIntegrityTest extends TestCase
         DB::beginTransaction();
 
         try {
+            app(CashShiftService::class)->setOpenShiftRequired(false);
             $callback();
         } finally {
             DB::rollBack();
@@ -207,6 +208,9 @@ class TransactionReportingIntegrityTest extends TestCase
             $this->assertArrayHasKey('net_cash_flow', $report['metrics']);
             $this->assertArrayHasKey('payment_method_breakdown', $report);
             $this->assertArrayHasKey('branch_breakdown', $report);
+            $this->assertArrayHasKey('daily_trend', $report);
+            $this->assertArrayHasKey('monthly_trend', $report);
+            $this->assertCount(12, $report['monthly_trend']);
             $this->assertGreaterThanOrEqual(15000, $report['metrics']['total_expenses']);
         });
     }
@@ -250,6 +254,100 @@ class TransactionReportingIntegrityTest extends TestCase
             $this->assertEquals(150000.0 + (float) $closed->total_cash_in - (float) $closed->total_cash_out, (float) $closed->expected_cash);
             $this->assertEquals($live['expected_cash'], (float) $closed->actual_cash);
             $this->assertEquals(0.0, (float) $closed->cash_difference);
+        });
+    }
+
+    public function test_require_open_shift_toggle_blocks_transactions_when_enabled(): void
+    {
+        $this->withTenantTransaction(function () {
+            $branchId = (int) DB::table('branches')->orderBy('id')->value('id');
+            $user = DB::table('users')->where('branch_id', $branchId)->first() ?? DB::table('users')->first();
+            $package = DB::table('packages')->where('is_active', true)->first();
+            $shiftService = app(CashShiftService::class);
+            $createAction = app(CreateTransactionAction::class);
+
+            DB::table('cash_shifts')
+                ->where('branch_id', $branchId)
+                ->where('status', 'open')
+                ->update(['status' => 'closed', 'closed_at' => now()]);
+
+            $shiftService->setOpenShiftRequired(true);
+            $this->assertTrue($shiftService->isOpenShiftRequired());
+
+            $blocked = false;
+            try {
+                $createAction->execute([
+                    'branch_id' => $branchId,
+                    'customer_name' => 'Blocked Without Shift',
+                    'items' => [['package_id' => $package->id, 'qty' => 1]],
+                    'payment_status' => 'belum_lunas',
+                ], $user);
+            } catch (DomainException) {
+                $blocked = true;
+            }
+            $this->assertTrue($blocked, 'CreateTransactionAction must block when require_open_shift is ON and no shift is open.');
+
+            $shiftService->openShift($branchId, (int) $user->id, 100000, 'Shift hari ini');
+            $created = $createAction->execute([
+                'branch_id' => $branchId,
+                'customer_name' => 'Allowed With Open Shift',
+                'items' => [['package_id' => $package->id, 'qty' => 1]],
+                'payment_status' => 'belum_lunas',
+            ], $user);
+            $this->assertNotNull($created['transaction']->id);
+        });
+    }
+
+    public function test_expense_categories_master_table_is_seeded_and_editable(): void
+    {
+        $this->withTenantTransaction(function () {
+            $count = DB::table('expense_categories')->where('is_active', true)->count();
+            $this->assertGreaterThanOrEqual(7, $count);
+
+            $id = DB::table('expense_categories')->insertGetId([
+                'name' => 'Gas LPG Pengering',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $this->assertTrue(DB::table('expense_categories')->where('id', $id)->exists());
+        });
+    }
+
+    public function test_create_transaction_rejects_missing_or_guest_customer(): void
+    {
+        $this->withTenantTransaction(function () {
+            $branchId = (int) DB::table('branches')->orderBy('id')->value('id');
+            $user = DB::table('users')->where('branch_id', $branchId)->first() ?? DB::table('users')->first();
+            $package = DB::table('packages')->where('is_active', true)->first();
+            $action = app(CreateTransactionAction::class);
+
+            $emptyBlocked = false;
+            try {
+                $action->execute([
+                    'branch_id' => $branchId,
+                    'customer_name' => '',
+                    'items' => [['package_id' => $package->id, 'qty' => 1]],
+                    'payment_status' => 'belum_lunas',
+                ], $user);
+            } catch (DomainException) {
+                $emptyBlocked = true;
+            }
+            $this->assertTrue($emptyBlocked, 'Empty customer_name must be rejected.');
+
+            $guestBlocked = false;
+            try {
+                $action->execute([
+                    'branch_id' => $branchId,
+                    'customer_name' => 'Pelanggan Umum',
+                    'items' => [['package_id' => $package->id, 'qty' => 1]],
+                    'payment_status' => 'belum_lunas',
+                ], $user);
+            } catch (DomainException) {
+                $guestBlocked = true;
+            }
+            $this->assertTrue($guestBlocked, 'Pelanggan Umum must be rejected.');
         });
     }
 }
