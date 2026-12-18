@@ -29,10 +29,12 @@ function assertTest($label, $condition) {
 }
 
 $createdTrxIds = [];
+$origRequireShift = DB::table('configs')->where('key', 'require_open_shift')->value('value');
 $pkgKomplit = DB::table('packages')->where('name', 'Cuci Komplit Reguler')->where('price', 7000)->first();
 assertTest("Master package Cuci Komplit Reguler (Rp 7.000) exists", $pkgKomplit !== null);
 
 try {
+    DB::table('configs')->updateOrInsert(['key' => 'require_open_shift'], ['value' => '0', 'updated_at' => now()]);
     echo "=== AUDIT TEST 1: STORE TRANSACTION REQUEST VALIDATION ===\n";
 
     $requestRules = (new StoreTransactionRequest())->rules();
@@ -67,9 +69,11 @@ try {
     $action = new CreateTransactionAction($calc);
 
     $kasir = User::where('username', 'kasir')->first();
+    $cust = DB::table('customers')->where('id', '<=', 172)->where('branch_id', 1)->where('customer_type', 'umum')->orderBy('id')->first();
 
     $spoofPayload = [
         'branch_id' => 3, // Attacker tries to inject Tabanan
+        'customer_id' => $cust->id,
         'items' => [
             ['package_id' => $pkgKomplit->id, 'qty' => 2, 'piece_count' => 5],
         ],
@@ -87,6 +91,7 @@ try {
 
     $cleanPayload = [
         'branch_id' => 1,
+        'customer_id' => $cust->id,
         'items' => [
             ['package_id' => $pkgKomplit->id, 'qty' => 7, 'piece_count' => 12, 'notes' => 'Harum'],
         ],
@@ -103,7 +108,7 @@ try {
     assertTest("Header subtotal normal is 49.000", (int) $trxClean->subtotal_normal === 49000);
     assertTest("Header discount total is 0", (int) $trxClean->discount_total === 0);
     assertTest("Header grand total is 49.000", (int) $trxClean->grand_total === 49000);
-    assertTest("Header customer_name_snapshot is Pelanggan Umum", $trxClean->customer_name_snapshot === 'Pelanggan Umum');
+    assertTest("Header customer_name_snapshot matches customer", $trxClean->customer_name_snapshot === $cust->name);
 
     assertTest("Detail qty is 7.00", (float) $detailsClean->qty === 7.00);
     assertTest("Detail package_name_snapshot is snapshotted", $detailsClean->package_name_snapshot === $pkgKomplit->name);
@@ -121,6 +126,11 @@ try {
     echo "  [FAIL] Uncaught error: " . $e->getMessage() . "\n";
     $failed++;
 } finally {
+    if ($origRequireShift !== null) {
+        DB::table('configs')->updateOrInsert(['key' => 'require_open_shift'], ['value' => $origRequireShift, 'updated_at' => now()]);
+    } else {
+        DB::table('configs')->where('key', 'require_open_shift')->delete();
+    }
     if (!empty($createdTrxIds)) {
         DB::table('order_status_logs')->whereIn('transaction_id', $createdTrxIds)->delete();
         DB::table('transaction_payments')->whereIn('transaction_id', $createdTrxIds)->delete();

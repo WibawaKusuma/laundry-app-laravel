@@ -44,8 +44,10 @@ assertCondition("Master package Cuci Komplit Reguler (Rp 7.000) exists", $pkgKom
 assertCondition("Master package Cuci Lipat Reguler (Rp 5.000) exists", $pkgLipat !== null);
 
 $createdTrxIds = [];
+$origRequireShift = DB::table('configs')->where('key', 'require_open_shift')->value('value');
 
 try {
+    DB::table('configs')->updateOrInsert(['key' => 'require_open_shift'], ['value' => '0', 'updated_at' => now()]);
     // 1.1 Create paid order with 7 kg Cuci Komplit Reguler
     $payload = [
         'branch_id' => 1,
@@ -135,13 +137,15 @@ try {
     $respPos = $httpKernel->handle($reqPos);
     assertCondition("GET /pos returns HTTP 200", $respPos->getStatusCode() === 200);
 
+    $session = app('session.store');
+    $session->start();
     $reqCalc = Illuminate\Http\Request::create(
         'http://islaundry.localhost/pos/calculate',
         'POST',
         [],
         [],
         [],
-        ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+        ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $session->token()],
         json_encode([
             'items' => [
                 ['name' => $pkgKomplit->name, 'price' => (float) $pkgKomplit->price, 'qty' => 7, 'unit_name' => 'kg'],
@@ -149,6 +153,7 @@ try {
             'customer_id' => $cust->id,
         ])
     );
+    $reqCalc->setLaravelSession($session);
     $respCalc = $httpKernel->handle($reqCalc);
     assertCondition("POST /pos/calculate returns HTTP 200", $respCalc->getStatusCode() === 200);
     $calcData = json_decode($respCalc->getContent(), true);
@@ -158,6 +163,11 @@ try {
     $failed++;
 } finally {
     tenancy()->initialize(\App\Models\Tenant::find('islaundry'));
+    if ($origRequireShift !== null) {
+        DB::table('configs')->updateOrInsert(['key' => 'require_open_shift'], ['value' => $origRequireShift, 'updated_at' => now()]);
+    } else {
+        DB::table('configs')->where('key', 'require_open_shift')->delete();
+    }
     if (!empty($createdTrxIds)) {
         DB::table('order_status_logs')->whereIn('transaction_id', $createdTrxIds)->delete();
         DB::table('transaction_payments')->whereIn('transaction_id', $createdTrxIds)->delete();

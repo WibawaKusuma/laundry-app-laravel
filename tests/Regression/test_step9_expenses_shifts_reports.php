@@ -34,6 +34,7 @@ function assertTest(string $desc, bool $condition, &$passed, &$failed) {
 $createdExpIds = [];
 $createdShiftIds = [];
 $createdTrxIds = [];
+$pausedShiftId = null;
 
 try {
     echo "=== 1. OPERATIONAL EXPENSE LEDGER TESTS ===\n";
@@ -74,20 +75,21 @@ try {
     $expIdxRes = $expenseController->index($reqExpIdx);
     assertTest("GET /expenses returns Inertia response cleanly on PostgreSQL", $expIdxRes instanceof Inertia\Response, $passed, $failed);
 
-    // 2. Delete Expense
+    // 2. Void Expense (Audit-Safe Soft Void)
     $expId = $createdExp->id;
     $expenseController->destroy($reqExp, $expId);
-    $deletedExp = Expense::find($expId);
-    assertTest("Expense successfully deleted", $deletedExp === null, $passed, $failed);
+    $voidedExp = Expense::find($expId);
+    assertTest("Expense successfully voided (audit-safe)", $voidedExp !== null && (bool) $voidedExp->is_void === true, $passed, $failed);
 
 
     echo "\n=== 2. CASHIER SHIFTS & PAYMENT LEDGER RECONCILIATION TESTS ===\n";
 
-    $shiftController = new App\Http\Controllers\Tenant\CashShiftController();
+    $shiftController = app(App\Http\Controllers\Tenant\CashShiftController::class);
 
     $openExisting = CashShift::where('branch_id', $branch->id)->where('status', 'open')->first();
     if ($openExisting) {
-        $openExisting->delete();
+        $pausedShiftId = $openExisting->id;
+        DB::table('cash_shifts')->where('id', $pausedShiftId)->update(['status' => 'closed']);
     }
 
     // 1. Open Shift with Starting Cash Rp 100.000
@@ -114,11 +116,13 @@ try {
 
     // 3. Test Hybrid Payment: DP Cash Rp 20.000 + Pelunasan QRIS Rp 15.000 (Total Rp 35.000)
     $pkgKomplit = DB::table('packages')->where('name', 'Cuci Komplit Reguler')->where('price', 7000)->first();
+    $cust = DB::table('customers')->where('id', '<=', 172)->where('branch_id', $branch->id)->where('customer_type', 'umum')->orderBy('id')->first();
     $createAction = new CreateTransactionAction(new BenefitCalculatorService());
     $payAction = new ProcessPaymentAction();
 
     $trxRes = $createAction->execute([
         'branch_id' => $branch->id,
+        'customer_id' => $cust->id,
         'items' => [['package_id' => $pkgKomplit->id, 'qty' => 5]], // 35.000
         'payment_method_id' => 1, // Cash
         'payment_status' => 'dp',
@@ -198,6 +202,9 @@ try {
     }
     if (!empty($createdShiftIds)) {
         CashShift::whereIn('id', $createdShiftIds)->delete();
+    }
+    if ($pausedShiftId) {
+        DB::table('cash_shifts')->where('id', $pausedShiftId)->update(['status' => 'open']);
     }
     foreach (['transactions', 'transaction_details', 'transaction_payments', 'order_status_logs', 'expenses', 'cash_shifts'] as $tbl) {
         DB::statement("SELECT setval(pg_get_serial_sequence('{$tbl}', 'id'), (SELECT COALESCE(MAX(id), 1) FROM {$tbl}));");

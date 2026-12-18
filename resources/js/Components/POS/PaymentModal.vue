@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue';
 import axios from 'axios';
 import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles, Coins, Flower2 } from '@lucide/vue';
 import PaymentCashForm from '@/Components/POS/PaymentCashForm.vue';
+import { AppSwitch } from '@/Components/UI';
 import { useToast } from '@/composables/useToast';
 
 const toast = useToast();
@@ -18,6 +19,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'submit', 'success']);
 const selectedMethodId = ref(1), amountPaid = ref(0), paymentStatus = ref('belum_lunas');
 const perfumeName = ref('Lavender'), isProcessingSettlement = ref(false), settlementIdempotencyKey = ref(null);
+const completeOrder = ref(true);
 const perfumes = ['Lavender', 'Akasia', 'Ocean Fresh', 'Sakura', 'Tanpa Parfum'];
 
 const isExistingOrder = computed(() => !!props.transaction);
@@ -35,6 +37,7 @@ watch([() => props.show, () => props.transaction], ([showVal, trxVal]) => {
     paymentStatus.value = trxVal ? 'lunas' : 'belum_lunas';
     selectedMethodId.value = props.paymentMethods[0]?.id || 1;
     perfumeName.value = 'Lavender';
+    completeOrder.value = trxVal ? trxVal.status !== 'selesai' : false;
     settlementIdempotencyKey.value = trxVal
       ? (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pay-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
       : null;
@@ -51,7 +54,7 @@ const selectStatus = (id) => {
 };
 
 const submitButtonLabel = computed(() => {
-  if (isExistingOrder.value) return 'Proses Pelunasan Tagihan';
+  if (isExistingOrder.value) return completeOrder.value ? 'Bayar & Tandai Sudah Diambil' : 'Proses Pelunasan Tagihan';
   if (paymentStatus.value === 'belum_lunas') return 'Simpan Pesanan';
   if (paymentStatus.value === 'dp') return 'Simpan Pesanan & Bayar DP';
   return 'Simpan & Bayar Lunas';
@@ -66,6 +69,7 @@ const handleSubmit = async () => {
         payment_method_id: selectedMethodId.value,
         amount_paid: amountPaid.value,
         idempotency_key: settlementIdempotencyKey.value,
+        complete_order: completeOrder.value,
       });
       settlementIdempotencyKey.value = null;
       emit('success', data);
@@ -128,20 +132,29 @@ const handleSubmit = async () => {
                 </div>
               </div>
 
-              <!-- Rincian Finansial untuk Pelunasan Order (Keseimbangan Kolom) -->
-              <div v-if="isExistingOrder && transaction" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-2">
-                <div class="flex justify-between text-slate-500 font-medium">
-                  <span>Total Tagihan:</span>
-                  <span class="font-semibold text-slate-700 tabular-nums">{{ formatCurrency(transaction.grand_total) }}</span>
+              <!-- Rincian Finansial & Opsi Serah Terima untuk Pelunasan Order -->
+              <div v-if="isExistingOrder && transaction" class="space-y-3">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-2">
+                  <div class="flex justify-between text-slate-500 font-medium">
+                    <span>Total Tagihan:</span>
+                    <span class="font-semibold text-slate-700 tabular-nums">{{ formatCurrency(transaction.grand_total) }}</span>
+                  </div>
+                  <div class="flex justify-between text-slate-500 font-medium">
+                    <span>Sudah Terbayar:</span>
+                    <span class="font-semibold text-emerald-600 tabular-nums">{{ formatCurrency(transaction.paid_amount ?? transaction.total_paid ?? 0) }}</span>
+                  </div>
+                  <div class="flex justify-between text-slate-700 font-bold border-t border-slate-200/70 pt-2">
+                    <span>Sisa Pelunasan:</span>
+                    <span class="text-indigo-600 tabular-nums">{{ formatCurrency(effectiveGrandTotal) }}</span>
+                  </div>
                 </div>
-                <div class="flex justify-between text-slate-500 font-medium">
-                  <span>Sudah Terbayar:</span>
-                  <span class="font-semibold text-emerald-600 tabular-nums">{{ formatCurrency(transaction.total_paid || 0) }}</span>
-                </div>
-                <div class="flex justify-between text-slate-700 font-bold border-t border-slate-200/70 pt-2">
-                  <span>Sisa Pelunasan:</span>
-                  <span class="text-indigo-600 tabular-nums">{{ formatCurrency(effectiveGrandTotal) }}</span>
-                </div>
+                <label v-if="transaction.status !== 'selesai'" class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between gap-3 cursor-pointer">
+                  <div class="min-w-0">
+                    <span class="text-xs font-semibold text-slate-800 block">Sekaligus serahkan cucian</span>
+                    <span class="text-[11px] text-slate-500 block">Otomatis tandai Sudah Diambil setelah lunas</span>
+                  </div>
+                  <AppSwitch v-model="completeOrder" />
+                </label>
               </div>
 
               <div v-if="!isExistingOrder">
@@ -169,16 +182,8 @@ const handleSubmit = async () => {
               <div v-if="!isExistingOrder" class="space-y-1.5">
                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pilihan Aroma Parfum</label>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                  <button
-                    v-for="p in perfumes"
-                    :key="p"
-                    type="button"
-                    @click="perfumeName = p"
-                    class="px-2.5 py-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer"
-                    :class="perfumeName === p ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold shadow-2xs' : 'bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50 hover:border-slate-300'"
-                  >
-                    <Flower2 class="w-3.5 h-3.5" :class="perfumeName === p ? 'text-purple-600' : 'text-slate-400'" />
-                    <span class="truncate">{{ p }}</span>
+                  <button v-for="p in perfumes" :key="p" type="button" @click="perfumeName = p" class="px-2.5 py-2 rounded-xl border text-xs font-medium transition-all flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer" :class="perfumeName === p ? 'bg-purple-50 border-purple-500 text-purple-700 font-bold shadow-2xs' : 'bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50 hover:border-slate-300'">
+                    <Flower2 class="w-3.5 h-3.5" :class="perfumeName === p ? 'text-purple-600' : 'text-slate-400'" /><span class="truncate">{{ p }}</span>
                   </button>
                 </div>
               </div>
@@ -191,14 +196,7 @@ const handleSubmit = async () => {
               <div class="space-y-1.5">
                 <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Metode Pembayaran</label>
                 <div class="grid grid-cols-2 gap-2">
-                  <button
-                    v-for="m in paymentMethods"
-                    :key="m.id"
-                    type="button"
-                    @click="selectedMethodId = m.id"
-                    class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer transition-all"
-                    :class="selectedMethodId === m.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
-                  >
+                  <button v-for="m in paymentMethods" :key="m.id" type="button" @click="selectedMethodId = m.id" class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer transition-all" :class="selectedMethodId === m.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'">
                     <Banknote v-if="m.id === 1" class="w-4 h-4" /><QrCode v-else class="w-4 h-4" /><span>{{ m.name }}</span>
                   </button>
                 </div>
@@ -206,19 +204,9 @@ const handleSubmit = async () => {
 
               <!-- Container Konten Dinamis Terkalibrasi (Zero Layout Shift) -->
               <div class="min-h-[178px] flex flex-col justify-between">
-                <PaymentCashForm
-                  v-if="selectedMethodId === 1"
-                  v-model="amountPaid"
-                  :payment-status="paymentStatus"
-                  :effective-grand-total="effectiveGrandTotal"
-                  :change="change"
-                  :remaining-due="remainingDue"
-                />
-
+                <PaymentCashForm v-if="selectedMethodId === 1" v-model="amountPaid" :payment-status="paymentStatus" :effective-grand-total="effectiveGrandTotal" :change="change" :remaining-due="remainingDue" />
                 <div v-else class="h-full min-h-[178px] p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex flex-col items-center justify-center text-center space-y-2">
-                  <div class="w-10 h-10 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shadow-xs">
-                    <QrCode class="w-5 h-5 text-indigo-600" />
-                  </div>
+                  <div class="w-10 h-10 rounded-xl bg-white border border-indigo-100 flex items-center justify-center shadow-xs"><QrCode class="w-5 h-5 text-indigo-600" /></div>
                   <div>
                     <p class="text-xs font-bold text-slate-800">Pembayaran Non-Tunai / QRIS</p>
                     <p class="text-[11px] text-slate-500 mt-1 max-w-[220px] leading-relaxed">Tunjukkan kode QRIS toko kepada pelanggan atau konfirmasi mutasi transfer.</p>
@@ -233,13 +221,7 @@ const handleSubmit = async () => {
       <!-- Footer (Sticky) -->
       <div class="px-5 py-3.5 border-t border-slate-100 bg-white shrink-0 flex items-center gap-2.5">
         <button type="button" @click="$emit('close')" class="px-4 h-12 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-600 font-semibold text-xs sm:text-sm transition-colors cursor-pointer">Batal</button>
-        <button
-          id="btn-submit-payment"
-          type="button"
-          @click="handleSubmit"
-          :disabled="isSubmitting || isProcessingSettlement"
-          class="flex-1 h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
-        >
+        <button id="btn-submit-payment" type="button" @click="handleSubmit" :disabled="isSubmitting || isProcessingSettlement" class="flex-1 h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer">
           <Loader2 v-if="isSubmitting || isProcessingSettlement" class="w-5 h-5 animate-spin" />
           <span v-else>{{ submitButtonLabel }}</span>
         </button>

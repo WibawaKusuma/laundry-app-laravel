@@ -131,7 +131,7 @@ class OrderController extends Controller
             );
 
         if ($status === 'proses') {
-            $query->whereIn('transactions.status', ['antrian', 'cuci', 'kering', 'setrika']);
+            $query->whereIn('transactions.status', ['antrian', 'cuci', 'kering', 'setrika', 'siap_ambil']);
         } elseif ($status !== 'semua' && in_array($status, ['batal', ...UpdateOrderStatusAction::ALLOWED_STATUSES], true)) {
             $query->where('transactions.status', $status);
         }
@@ -226,8 +226,7 @@ class OrderController extends Controller
     {
         return [
             'semua' => DB::table('transactions')->where('branch_id', $branchId)->where('status', '!=', 'batal')->count(),
-            'proses' => DB::table('transactions')->where('branch_id', $branchId)->whereIn('status', ['antrian', 'cuci', 'kering', 'setrika'])->count(),
-            'siap_ambil' => DB::table('transactions')->where('branch_id', $branchId)->where('status', 'siap_ambil')->count(),
+            'proses' => DB::table('transactions')->where('branch_id', $branchId)->whereIn('status', ['antrian', 'cuci', 'kering', 'setrika', 'siap_ambil'])->count(),
             'selesai' => DB::table('transactions')->where('branch_id', $branchId)->where('status', 'selesai')->count(),
             'batal' => DB::table('transactions')->where('branch_id', $branchId)->where('status', 'batal')->count(),
         ];

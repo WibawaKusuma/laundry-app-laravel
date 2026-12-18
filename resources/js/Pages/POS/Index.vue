@@ -173,25 +173,27 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
     <div class="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-4 lg:h-full lg:overflow-hidden relative min-h-0">
       <!-- Left Column: Catalog & Service Cards -->
       <div class="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden space-y-2.5">
-        <!-- Shift Kasir Reminder Banner -->
-        <div v-if="!has_open_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-amber-800 text-xs font-medium min-w-0">
-            <AlertCircle class="w-4 h-4 text-amber-600 shrink-0" />
-            <span class="truncate">Shift kasir belum dibuka. Buka shift agar uang masuk tercatat di laci kasir.</span>
+        <!-- Shift Kasir Reminder Banner (only when shift enforcement is enabled) -->
+        <template v-if="require_open_shift">
+          <div v-if="!has_open_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-amber-800 text-xs font-medium min-w-0">
+              <AlertCircle class="w-4 h-4 text-amber-600 shrink-0" />
+              <span class="truncate">Shift kasir belum dibuka. Buka shift agar uang masuk tercatat di laci kasir.</span>
+            </div>
+            <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition-colors">
+              Buka Shift
+            </Link>
           </div>
-          <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition-colors">
-            Buka Shift
-          </Link>
-        </div>
-        <div v-else-if="is_stale_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-rose-800 text-xs font-medium min-w-0">
-            <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
-            <span class="truncate">Shift tanggal {{ stale_opened_date }} belum ditutup. Tutup shift kemarin sebelum memulai transaksi hari ini.</span>
+          <div v-else-if="is_stale_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-rose-800 text-xs font-medium min-w-0">
+              <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
+              <span class="truncate">Shift tanggal {{ stale_opened_date }} belum ditutup. Tutup shift kemarin sebelum memulai transaksi hari ini.</span>
+            </div>
+            <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition-colors">
+              Tutup Shift
+            </Link>
           </div>
-          <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition-colors">
-            Tutup Shift
-          </Link>
-        </div>
+        </template>
 
         <!-- Top Fixed Toolbar: Search, Printer status, Categories & Quick Speed Filter -->
         <div class="shrink-0 space-y-2 bg-slate-100/60 pb-1">

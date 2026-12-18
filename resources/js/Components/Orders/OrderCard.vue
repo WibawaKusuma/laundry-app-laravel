@@ -50,34 +50,28 @@ const deadlineStatus = computed(() => {
   };
 });
 
-// Next status workflow progression (3-stage simplified flow)
+// Direct 2-stage workflow: Sedang Proses -> Bayar & Ambil / Serahkan (Sudah Diambil)
+const isInProgress = computed(() => !['selesai', 'batal'].includes(props.order.status));
+
 const nextAction = computed(() => {
-  if (['antrian', 'cuci', 'kering', 'setrika'].includes(props.order.status)) {
-    return { 
-      status: 'siap_ambil', 
-      label: 'Siap Diambil', 
-      classes: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' 
-    };
-  }
-  if (props.order.status === 'siap_ambil') {
-    return { 
-      status: 'selesai', 
-      label: isPaid.value ? 'Serahkan' : 'Bayar & Serahkan', 
-      classes: isPaid.value 
-        ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs' 
-        : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs' 
-    };
-  }
-  return null;
+  if (!isInProgress.value) return null;
+
+  return {
+    status: 'selesai',
+    label: isPaid.value ? 'Serahkan' : 'Bayar & Ambil',
+    classes: isPaid.value
+      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+      : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs',
+  };
 });
 
 const handleNextAction = () => {
   if (!nextAction.value) return;
-  if (nextAction.value.status === 'selesai' && !isPaid.value) {
+  if (!isPaid.value) {
     emit('openPayModal', props.order);
     return;
   }
-  emit('updateStatus', props.order, nextAction.value.status);
+  emit('updateStatus', props.order, 'selesai');
 };
 </script>
 
@@ -175,13 +169,13 @@ const handleNextAction = () => {
       </div>
 
       <!-- Row 2: Action Buttons (Comfortable & Balanced) -->
-      <div v-if="order.status !== 'selesai'" class="flex items-center gap-2 pt-0.5">
-        <!-- Quick WhatsApp button if siap_ambil -->
+      <div v-if="isInProgress" class="flex items-center gap-2 pt-0.5">
+        <!-- Quick WhatsApp notification while in progress -->
         <button 
-          v-if="order.status === 'siap_ambil'"
+          v-if="order.customer_phone && order.customer_phone !== '-' && order.customer_phone !== '0'"
           @click.stop="emit('openWhatsAppReady', order)"
-          class="h-8 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 flex items-center justify-center gap-1 text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0"
-          title="Kirim Notifikasi WA Siap Ambil"
+          class="h-9 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 flex items-center justify-center gap-1 text-xs font-semibold transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0"
+          title="Kirim Notifikasi WA ke Pelanggan"
         >
           <MessageCircle class="w-3.5 h-3.5 text-emerald-600" />
           <span>WA</span>
@@ -191,7 +185,7 @@ const handleNextAction = () => {
         <button 
           v-if="nextAction"
           @click.stop="handleNextAction"
-          class="h-8 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer flex-1"
+          class="h-9 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 shadow-2xs active:scale-95 cursor-pointer flex-1"
           :class="nextAction.classes"
         >
           <span>{{ nextAction.label }}</span>

@@ -26,9 +26,8 @@ const isEditingRack = ref(false);
 const isPaid = computed(() => props.order?.payment_status === 'lunas');
 
 const steps = [
-  { key: 'antrian', label: '1. Proses Pengerjaan', activeMatches: ['antrian', 'cuci', 'kering', 'setrika'] },
-  { key: 'siap_ambil', label: '2. Siap Diambil', activeMatches: ['siap_ambil'] },
-  { key: 'selesai', label: '3. Sudah Diambil', activeMatches: ['selesai'] },
+  { key: 'antrian', label: '1. Sedang Proses', activeMatches: ['antrian', 'cuci', 'kering', 'setrika', 'siap_ambil'] },
+  { key: 'selesai', label: '2. Sudah Diambil', activeMatches: ['selesai'] },
 ];
 
 const isStepActive = (step) => step.activeMatches.includes(props.order?.status);
@@ -45,8 +44,7 @@ const handleStepClick = (targetKey) => {
     emit('openPay', props.order);
     return;
   }
-  const rack = targetKey === 'siap_ambil' ? (newRackLocation.value || props.order.rack_location) : undefined;
-  emit('updateStatus', props.order, targetKey, { rack_location: rack });
+  emit('updateStatus', props.order, targetKey);
 };
 
 const handleSaveRack = () => {
@@ -138,10 +136,10 @@ const formatDate = (dateStr) => {
           </div>
         </div>
 
-        <!-- Workflow Stepper Progression -->
+        <!-- Workflow Stepper Progression (2-Stage) -->
         <div>
-          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Progres Pengerjaan</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Status Cucian</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button 
               v-for="step in steps" 
               :key="step.key"
@@ -226,29 +224,21 @@ const formatDate = (dateStr) => {
       <div class="p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <a v-if="receiptWaUrl" :href="receiptWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] transition-colors">
-            <MessageCircle class="w-4 h-4" />
-            <span>WA Nota</span>
+            <MessageCircle class="w-4 h-4" /><span>WA Nota</span>
           </a>
-          <span
-            v-else-if="order.customer_phone && order.customer_phone !== '-' && order.customer_phone !== '0'"
-            class="px-3 py-2 rounded-xl bg-emerald-600/50 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] cursor-wait select-none"
-          >
-            <MessageCircle class="w-4 h-4" />
-            <span>WA Nota</span>
+          <span v-else-if="order.customer_phone && order.customer_phone !== '-' && order.customer_phone !== '0'" class="px-3 py-2 rounded-xl bg-emerald-600/50 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] cursor-wait select-none">
+            <MessageCircle class="w-4 h-4" /><span>WA Nota</span>
           </span>
-          <a v-if="readyWaUrl && order.status === 'siap_ambil'" :href="readyWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 min-h-[44px] animate-pulse">
-            <MessageCircle class="w-4 h-4" />
-            <span>WA Siap Ambil</span>
+          <a v-if="readyWaUrl && order.status !== 'selesai' && order.status !== 'batal'" :href="readyWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] transition-colors">
+            <MessageCircle class="w-4 h-4" /><span>WA Siap Ambil</span>
           </a>
-          <button @click="emit('printReceipt', order)" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold flex items-center gap-1.5 min-h-[44px] cursor-pointer">
-            <Printer class="w-4 h-4" />
-            <span>Cetak Thermal</span>
+          <button @click="emit('printReceipt', order)" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 min-h-[44px] cursor-pointer">
+            <Printer class="w-4 h-4" /><span>Cetak Thermal</span>
           </button>
         </div>
 
-        <button v-if="!isPaid && order.status !== 'batal'" @click="emit('openPay', order)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 min-h-[44px] shadow-sm cursor-pointer">
-          <CreditCard class="w-4 h-4" />
-          <span>{{ Number(order.remaining_balance) < Number(order.grand_total) ? 'Pelunasan Tagihan' : 'Bayar Tagihan' }}</span>
+        <button v-if="!isPaid && order.status !== 'batal'" @click="emit('openPay', order)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2 min-h-[44px] shadow-sm cursor-pointer">
+          <CreditCard class="w-4 h-4" /><span>{{ Number(order.remaining_balance) < Number(order.grand_total) ? 'Pelunasan & Ambil' : 'Bayar & Ambil' }}</span>
         </button>
       </div>
     </div>

@@ -85,6 +85,7 @@ assertTest($superadminGuardAttempt === false, "Tenant cashier credentials reject
 $isoTenant = null;
 $isoDbName = null;
 $shiftId = null;
+$pausedShiftId = null;
 $trxId = null;
 $expId = null;
 $cust = null;
@@ -133,7 +134,13 @@ try {
     echo "\n5. Testing Complete End-to-End POS, Workflow & Financial Lifecycle...\n";
     tenancy()->initialize($tenantTenant);
 
-    // A. Cashier Opens Shift
+    // A. Cashier Opens Shift (temporarily pause any pre-existing open shift to satisfy unique constraint)
+    $existingOpenShift = DB::table('cash_shifts')->where('branch_id', 1)->where('user_id', 1)->where('status', 'open')->first();
+    if ($existingOpenShift) {
+        $pausedShiftId = $existingOpenShift->id;
+        DB::table('cash_shifts')->where('id', $pausedShiftId)->update(['status' => 'closed']);
+    }
+
     $shiftId = DB::table('cash_shifts')->insertGetId([
         'user_id' => 1,
         'branch_id' => 1,
@@ -245,6 +252,9 @@ try {
         }
         if ($shiftId) {
             DB::table('cash_shifts')->where('id', $shiftId)->delete();
+        }
+        if ($pausedShiftId) {
+            DB::table('cash_shifts')->where('id', $pausedShiftId)->update(['status' => 'open']);
         }
         foreach (['transactions', 'transaction_details', 'transaction_payments', 'order_status_logs', 'expenses', 'cash_shifts'] as $tbl) {
             DB::statement("SELECT setval(pg_get_serial_sequence('{$tbl}', 'id'), (SELECT COALESCE(MAX(id), 1) FROM {$tbl}));");

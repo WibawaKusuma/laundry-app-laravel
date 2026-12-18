@@ -44,8 +44,10 @@ $expectedWaDigits = '62' . substr(preg_replace('/\D/', '', $customer->phone), 1)
 $branch = DB::table('branches')->first();
 $cuciKomplitPkg = DB::table('packages')->where('name', 'LIKE', '%Cuci Komplit%')->first();
 $createdTrxIds = [];
+$origRequireShift = DB::table('configs')->where('key', 'require_open_shift')->value('value');
 
 try {
+    DB::table('configs')->updateOrInsert(['key' => 'require_open_shift'], ['value' => '0', 'updated_at' => now()]);
     assertTest("Master customer from SQL dump exists", $customer !== null, $passed, $failed);
     assertTest("Master Cuci Komplit package exists", $cuciKomplitPkg !== null, $passed, $failed);
 
@@ -94,6 +96,13 @@ try {
     assertTest("Pickup ('selesai') succeeds after order is paid", $resSelesai['status'] === 'selesai', $passed, $failed);
     assertTest("Pickup date is stamped on 'selesai'", !empty($resSelesai['transaction']->pickup_date), $passed, $failed);
 
+    // Test atomic 2-stage direct pickup + payment (antrian -> pay with completeOrder=true -> selesai in 1 DB transaction)
+    $atomicCreated = $createAction->execute($orderData);
+    $atomicId = $atomicCreated['transaction']->id;
+    $createdTrxIds[] = $atomicId;
+    $atomicPay = $payAction->execute($atomicId, 1, (float) $atomicCreated['transaction']->grand_total, 1, null, null, true);
+    assertTest("Atomic 2-stage pay+pickup transitions 'antrian' directly to 'selesai'", $atomicPay['order_completed'] === true && $atomicPay['transaction']->status === 'selesai' && !empty($atomicPay['transaction']->pickup_date), $passed, $failed);
+
     $rewindBlocked = false;
     try {
         $updateAction->execute($trxId, 'cuci');
@@ -132,11 +141,13 @@ try {
     Auth::login($admin);
     DB::table('transactions')->where('id', $trxId)->update(['status' => 'antrian', 'pickup_date' => null]);
 
+    $session = app('session.store');
+    $session->start();
     $reqStatus = Request::create("http://islaundry.localhost:8000/orders/{$trxId}/status", 'POST', [
         'status' => 'cuci',
         'rack_location' => 'Rak B-02',
-    ]);
-    $reqStatus->headers->set('Accept', 'application/json');
+    ], [], [], ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $session->token()]);
+    $reqStatus->setLaravelSession($session);
     $resStatus = $httpKernel->handle($reqStatus);
     $statusJson = json_decode($resStatus->getContent(), true);
     assertTest("POST /orders/{id}/status returns HTTP 200", $resStatus->getStatusCode() === 200, $passed, $failed);
@@ -145,6 +156,11 @@ try {
     echo "  [FAIL] Uncaught error: " . $e->getMessage() . "\n";
     $failed++;
 } finally {
+    if ($origRequireShift !== null) {
+        DB::table('configs')->updateOrInsert(['key' => 'require_open_shift'], ['value' => $origRequireShift, 'updated_at' => now()]);
+    } else {
+        DB::table('configs')->where('key', 'require_open_shift')->delete();
+    }
     if (!empty($createdTrxIds)) {
         DB::table('order_status_logs')->whereIn('transaction_id', $createdTrxIds)->delete();
         DB::table('transaction_payments')->whereIn('transaction_id', $createdTrxIds)->delete();

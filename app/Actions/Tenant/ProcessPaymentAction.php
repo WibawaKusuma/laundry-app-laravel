@@ -15,11 +15,12 @@ class ProcessPaymentAction
         float $amountTendered,
         ?int $cashierId = null,
         ?int $branchId = null,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        bool $completeOrder = false
     ): array {
         $cleanKey = $idempotencyKey ? substr(trim($idempotencyKey), 0, 64) : null;
 
-        return DB::transaction(function () use ($transactionId, $paymentMethodId, $amountTendered, $cashierId, $branchId, $cleanKey) {
+        return DB::transaction(function () use ($transactionId, $paymentMethodId, $amountTendered, $cashierId, $branchId, $cleanKey, $completeOrder) {
             if ($cleanKey !== null) {
                 $existingPayment = DB::table('transaction_payments')
                     ->where('idempotency_key', $cleanKey)
@@ -32,6 +33,7 @@ class ProcessPaymentAction
                         'transaction' => $existingTrx,
                         'payment_status' => $existingTrx->payment_status,
                         'change' => (float) $existingPayment->change_due,
+                        'order_completed' => $existingTrx->status === 'selesai',
                     ];
                 }
             }
@@ -79,8 +81,9 @@ class ProcessPaymentAction
 
             app(CashShiftService::class)->ensureActiveShiftIfRequired($branchId);
 
-            // 1. Update Transaction summary cache
-            DB::table('transactions')->where('id', $transactionId)->update([
+            $shouldCompleteOrder = $completeOrder && $newPaymentStatus === 'lunas' && $trx->status !== 'selesai';
+
+            $trxUpdate = [
                 'payment_status' => $newPaymentStatus,
                 'paid_amount' => $newPaidAmount,
                 'remaining_balance' => $newRemaining,
@@ -88,16 +91,24 @@ class ProcessPaymentAction
                 'payment_date' => $newPaymentStatus === 'lunas' ? $now : $trx->payment_date,
                 'payment_method_id' => $paymentMethodId,
                 'updated_at' => $now,
-            ]);
+            ];
 
-            // 2. Resolve active cash shift for branch
+            if ($shouldCompleteOrder) {
+                $trxUpdate['status'] = 'selesai';
+                $trxUpdate['pickup_date'] = $now;
+                if (empty($trx->completion_date)) {
+                    $trxUpdate['completion_date'] = $now;
+                }
+            }
+
+            DB::table('transactions')->where('id', $transactionId)->update($trxUpdate);
+
             $activeShift = DB::table('cash_shifts')
                 ->where('branch_id', $branchId)
                 ->where('status', 'open')
                 ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$effectiveCashierId])
                 ->first();
 
-            // 3. Record in transaction_payments audit ledger (Single Source of Truth)
             DB::table('transaction_payments')->insert([
                 'transaction_id' => $transactionId,
                 'idempotency_key' => $cleanKey,
@@ -117,11 +128,24 @@ class ProcessPaymentAction
                 'updated_at' => $now,
             ]);
 
+            if ($shouldCompleteOrder) {
+                DB::table('order_status_logs')->insert([
+                    'transaction_id' => $transactionId,
+                    'from_status' => $trx->status,
+                    'to_status' => 'selesai',
+                    'rack_location' => $trx->rack_location,
+                    'notes' => 'Pelunasan sekaligus penyerahan cucian di kasir',
+                    'user_id' => $effectiveCashierId,
+                    'created_at' => $now,
+                ]);
+            }
+
             $updatedTrx = DB::table('transactions')->where('id', $transactionId)->first();
             return [
                 'transaction' => $updatedTrx,
                 'payment_status' => $newPaymentStatus,
                 'change' => $change,
+                'order_completed' => $shouldCompleteOrder,
             ];
         });
     }

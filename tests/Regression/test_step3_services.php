@@ -37,13 +37,8 @@ echo "=== 1. BENEFIT CALCULATOR TESTS ===\n";
 $garmentItem = ['name' => 'Cuci Komplit Reguler', 'price' => 7000, 'qty' => 5, 'unit_name' => 'kg'];
 $footwearItem = ['name' => 'Cuci Sepatu Standard', 'price' => 25000, 'qty' => 2, 'unit_name' => 'pasang'];
 
-$blocked = false;
-try {
-    $calc->calculate([$garmentItem, $footwearItem]);
-} catch (\DomainException $e) {
-    $blocked = true;
-}
-assertCondition("Footwear and garment mixing is strictly blocked", $blocked);
+$mixedRes = $calc->calculate([$garmentItem, $footwearItem]);
+assertCondition("Mixed garment and footwear calculation succeeds cleanly (35000 + 50000 = 85000)", $mixedRes['grand_total'] == 85000 && $mixedRes['discount_total'] == 0);
 
 $mitraCustomer = (object) ['id' => 99, 'name' => 'Villa Cantik', 'customer_type' => 'mitra'];
 $mitraRes = $calc->calculate([$garmentItem], $mitraCustomer);

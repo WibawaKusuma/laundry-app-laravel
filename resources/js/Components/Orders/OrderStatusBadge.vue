@@ -1,15 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { AppBadge } from '@/Components/UI';
-import {
-  Clock,
-  Waves,
-  Wind,
-  Sparkles,
-  PackageCheck,
-  CheckCircle2,
-  Ban,
-} from '@lucide/vue';
+import { Clock, CheckCircle2, Ban } from '@lucide/vue';
 
 const props = defineProps({
   status: {
@@ -23,11 +15,11 @@ const props = defineProps({
 });
 
 const statusMap = {
-  antrian: { label: 'Proses (Antrian)', icon: Clock, variant: 'amber' },
-  cuci: { label: 'Proses (Cuci)', icon: Waves, variant: 'sky' },
-  kering: { label: 'Proses (Kering)', icon: Wind, variant: 'cyan' },
-  setrika: { label: 'Proses (Setrika)', icon: Sparkles, variant: 'purple' },
-  siap_ambil: { label: 'Siap Diambil', icon: PackageCheck, variant: 'indigo' },
+  antrian: { label: 'Sedang Proses', icon: Clock, variant: 'amber' },
+  cuci: { label: 'Sedang Proses', icon: Clock, variant: 'amber' },
+  kering: { label: 'Sedang Proses', icon: Clock, variant: 'amber' },
+  setrika: { label: 'Sedang Proses', icon: Clock, variant: 'amber' },
+  siap_ambil: { label: 'Sedang Proses', icon: Clock, variant: 'amber' },
   selesai: { label: 'Sudah Diambil', icon: CheckCircle2, variant: 'emerald' },
   batal: { label: 'Dibatalkan', icon: Ban, variant: 'rose' },
 };

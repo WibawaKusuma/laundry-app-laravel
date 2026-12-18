@@ -164,6 +164,7 @@ class POSController extends Controller
             'payment_method_id' => 'required|integer|exists:payment_methods,id',
             'amount_paid' => 'required|numeric|min:0',
             'idempotency_key' => 'nullable|string|max:64',
+            'complete_order' => 'nullable|boolean',
         ]);
 
         $result = $action->execute(
@@ -172,7 +173,8 @@ class POSController extends Controller
             $validated['amount_paid'],
             $request->user()?->id,
             $branchId,
-            $validated['idempotency_key'] ?? null
+            $validated['idempotency_key'] ?? null,
+            (bool) ($validated['complete_order'] ?? false)
         );
 
         if ($request->wantsJson()) {

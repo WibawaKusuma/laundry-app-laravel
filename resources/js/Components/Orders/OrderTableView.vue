@@ -2,7 +2,7 @@
 import { AppDataTable, AppBadge } from '@/Components/UI';
 import OrderStatusBadge from './OrderStatusBadge.vue';
 import { formatPhone } from '@/utils/formatters';
-import { MapPin, Flower2, Shirt, Eye } from '@lucide/vue';
+import { MapPin, Flower2, Shirt, CreditCard, CheckCircle2, ReceiptText } from '@lucide/vue';
 
 defineProps({
   orders: {
@@ -11,7 +11,7 @@ defineProps({
   },
 });
 
-const emit = defineEmits(['openDetail']);
+const emit = defineEmits(['openDetail', 'openPay', 'completeOrder']);
 
 const columns = [
   { key: 'order', label: 'Order & Pelanggan' },
@@ -36,6 +36,8 @@ const isOverdue = (order) => {
   return new Date(order.deadline) < new Date();
 };
 
+const isInProgress = (order) => !['selesai', 'batal'].includes(order.status);
+
 const formatItemsSummary = (items = []) => {
   if (!items.length) return '-';
   const first = `${items[0].qty} ${items[0].unit_name} ${items[0].package_name}`;
@@ -51,16 +53,51 @@ const paymentBadge = (order) => {
   }
   return { variant: 'rose', label: 'Belum Lunas' };
 };
+
+const getRowAction = (order) => {
+  if (isInProgress(order) && order.payment_status !== 'lunas') {
+    return {
+      label: 'Bayar',
+      title: 'Bayar & Tandai Sudah Diambil',
+      icon: CreditCard,
+      classes: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+      onClick: () => emit('openPay', order),
+    };
+  }
+  if (isInProgress(order) && order.payment_status === 'lunas') {
+    return {
+      label: 'Serahkan',
+      title: 'Serahkan Cucian ke Pelanggan',
+      icon: CheckCircle2,
+      classes: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+      onClick: () => emit('completeOrder', order),
+    };
+  }
+  if (order.status === 'selesai' && order.payment_status === 'lunas') {
+    return {
+      label: 'Lihat',
+      title: 'Lihat Detail Pembayaran & Order',
+      icon: ReceiptText,
+      classes: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+      onClick: () => emit('openDetail', order),
+    };
+  }
+  return {
+    label: 'Lihat',
+    title: 'Lihat Detail Order',
+    icon: ReceiptText,
+    classes: 'border border-slate-200/90 bg-white text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/70 hover:border-indigo-200',
+    onClick: () => emit('openDetail', order),
+  };
+};
 </script>
 
 <template>
   <AppDataTable
     :columns="columns"
     :rows="orders"
-    row-class="cursor-pointer"
     empty-title="Tidak ada data order sesuai filter"
     empty-description="Coba ubah rentang tanggal, status tagihan, atau kata kunci pencarian."
-    @row-click="emit('openDetail', $event)"
   >
     <template #cell-order="{ row: order }">
       <div class="min-w-[160px] space-y-0.5">
@@ -124,14 +161,18 @@ const paymentBadge = (order) => {
     </template>
 
     <template #cell-actions="{ row: order }">
-      <button
-        type="button"
-        @click.stop="emit('openDetail', order)"
-        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer inline-flex items-center justify-center"
-        title="Lihat Detail Order"
-      >
-        <Eye class="w-4 h-4" />
-      </button>
+      <div class="inline-flex items-center justify-end">
+        <button
+          type="button"
+          @click="getRowAction(order).onClick()"
+          class="h-8 sm:h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+          :class="getRowAction(order).classes"
+          :title="getRowAction(order).title"
+        >
+          <component :is="getRowAction(order).icon" class="w-3.5 h-3.5" />
+          <span>{{ getRowAction(order).label }}</span>
+        </button>
+      </div>
     </template>
   </AppDataTable>
 </template>
