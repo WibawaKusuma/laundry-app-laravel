@@ -56,7 +56,7 @@ const getWaLink = (phone) => {
               Outlet Aktif
             </AppBadge>
           </div>
-          <div class="text-[10px] font-mono text-slate-400">/{{ b.slug }}</div>
+          <div class="text-[10px] text-slate-400 font-normal tabular-nums">ID: #{{ b.id }}</div>
         </div>
       </div>
     </template>
@@ -86,9 +86,9 @@ const getWaLink = (phone) => {
     </template>
 
     <template #cell-staff="{ row: b }">
-      <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 text-xs px-2.5 py-1 rounded-lg bg-slate-100 tabular-nums">
-        <Users class="w-3.5 h-3.5 text-slate-400" />
-        {{ b.staff_count || 0 }} Orang
+      <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 text-xs px-2.5 py-1 rounded-lg bg-slate-100 tabular-nums whitespace-nowrap">
+        <Users class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+        <span>{{ b.staff_count || 0 }} Orang</span>
       </span>
     </template>
 
@@ -102,10 +102,10 @@ const getWaLink = (phone) => {
       <div class="inline-flex items-center gap-1.5">
         <span
           v-if="b.id === activeBranchId"
-          class="h-8 sm:h-9 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold inline-flex items-center gap-1 select-none"
+          class="h-8 sm:h-9 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[11px] font-semibold inline-flex items-center gap-1 select-none whitespace-nowrap"
         >
           <Check class="w-3.5 h-3.5" />
-          <span>Aktif</span>
+          <span>Dipakai</span>
         </span>
         <button
           v-else

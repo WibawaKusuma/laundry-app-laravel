@@ -18,16 +18,14 @@ const nonCashPercent = computed(() => total.value > 0 ? Math.round((nonCash.valu
 </script>
 
 <template>
-  <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+  <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
     <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <Wallet class="w-4.5 h-4.5" />
-        </div>
-        <div>
-          <h3 class="font-semibold text-slate-800 text-sm">Komposisi Metode Pembayaran</h3>
-          <p class="text-[11px] text-slate-400">Distribusi kas masuk tunai vs transfer/QRIS</p>
-        </div>
+      <div>
+        <h3 class="font-semibold text-slate-800 text-sm flex items-center gap-2">
+          <Wallet class="w-4 h-4 text-indigo-600 shrink-0" />
+          <span>Komposisi Metode Pembayaran</span>
+        </h3>
+        <p class="text-xs text-slate-500 mt-0.5">Distribusi kas masuk tunai vs transfer/QRIS</p>
       </div>
       <div class="text-right">
         <span class="text-xs sm:text-sm font-semibold text-slate-800 tabular-nums">

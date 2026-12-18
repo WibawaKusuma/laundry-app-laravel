@@ -31,8 +31,8 @@ defineEmits(['switch', 'edit']);
             <Store class="w-5 h-5" />
           </div>
           <div>
-            <h3 class="font-bold text-slate-800 text-base leading-tight">{{ branch.name }}</h3>
-            <span class="text-[11px] font-mono text-slate-400">/{{ branch.slug }}</span>
+            <h3 class="font-semibold text-slate-800 text-base leading-tight">{{ branch.name }}</h3>
+            <span class="text-[11px] text-slate-400 font-normal tabular-nums">ID: #{{ branch.id }}</span>
           </div>
         </div>
         
