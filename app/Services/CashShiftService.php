@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\CashShift;
 use App\Models\PaymentMethod;
+use App\Support\TenantFeature;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ class CashShiftService
             ['key' => 'require_open_shift'],
             ['value' => $required ? '1' : '0', 'updated_at' => now()]
         );
+        TenantFeature::clearCache();
     }
 
     /**

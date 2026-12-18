@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\BranchRequest;
+use App\Http\Requests\Tenant\SwitchBranchRequest;
+use App\Support\TenantFeature;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +72,8 @@ class BranchController extends Controller
             'updated_at' => now(),
         ]);
 
+        TenantFeature::clearCache();
+
         return back()->with('success', "Cabang '{$validated['name']}' berhasil ditambahkan.");
     }
 
@@ -88,6 +92,8 @@ class BranchController extends Controller
             'updated_at' => now(),
         ]);
 
+        TenantFeature::clearCache();
+
         return back()->with('success', 'Data cabang berhasil diperbarui.');
     }
 
@@ -96,7 +102,9 @@ class BranchController extends Controller
      */
     public function switch(Request $request): RedirectResponse
     {
-        $validated = $request->validate(['branch_id' => 'required|integer|exists:branches,id']);
+        $validated = $request instanceof SwitchBranchRequest
+            ? $request->validated()
+            : $request->validate((new SwitchBranchRequest())->rules());
         if ($request->user() && !$request->user()->isOwner()) {
             return back()->with('error', 'Hanya Owner yang dapat mengganti cabang aktif secara bebas.');
         }

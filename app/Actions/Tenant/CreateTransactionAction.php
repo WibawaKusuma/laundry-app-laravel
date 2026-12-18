@@ -38,11 +38,7 @@ class CreateTransactionAction
             throw new DomainException('Keranjang belanja tidak boleh kosong!');
         }
 
-        // 1. Resolve Customer (Strictly Scoped per Branch)
-        $customer = $this->resolveBranchCustomer($data, $branchId);
-        $customerType = $customer->customer_type ?? 'umum';
-
-        // 2. Fetch Packages and enrich items with Snapshots
+        // 1. Fetch Packages and enrich items with Snapshots
         $packageIds = array_column($itemsInput, 'package_id');
         $packages = DB::table('packages')
             ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
@@ -80,8 +76,8 @@ class CreateTransactionAction
             ];
         }
 
-        // 3. Benefit Calculation
-        $benefitResult = $this->calculator->calculate($enrichedItems, $customer);
+        // 2. Benefit Calculation (guest/umum placeholder before atomic customer resolution)
+        $benefitResult = $this->calculator->calculate($enrichedItems, (object) ['customer_type' => 'umum']);
 
         // 4. Payment Preparation
         $rawPaymentStatus = strtolower($data['payment_status'] ?? 'lunas');
@@ -142,8 +138,6 @@ class CreateTransactionAction
         // 5. Atomic DB Insertion with PostgreSQL Advisory Lock
         return DB::transaction(function () use (
             $branchId,
-            $customer,
-            $customerType,
             $cashierId,
             $entryDate,
             $deadline,
@@ -167,8 +161,8 @@ class CreateTransactionAction
                     ->first();
 
                 if ($existing) {
-                    $existing->customer_name = $existing->customer_name_snapshot ?? $customer->name;
-                    $existing->customer_phone = $existing->customer_phone_snapshot ?? $customer->phone;
+                    $existing->customer_name = $existing->customer_name_snapshot ?? 'Pelanggan';
+                    $existing->customer_phone = $existing->customer_phone_snapshot ?? '-';
                     $existingDetails = DB::table('transaction_details')
                         ->where('transaction_id', $existing->id)
                         ->select(
@@ -187,6 +181,10 @@ class CreateTransactionAction
                     ];
                 }
             }
+
+            // Resolve Customer atomically inside DB transaction to prevent duplicate race
+            $customer = $this->resolveBranchCustomer($data, $branchId);
+            $customerType = $customer->customer_type ?? 'umum';
             $branch = DB::table('branches')->where('id', $branchId)->first();
             $bCode = $branch ? strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $branch->slug), 0, 3)) : 'BRN';
             $todayPrefix = "INV-{$bCode}-" . date('Ymd');
@@ -365,6 +363,9 @@ class CreateTransactionAction
 
         if (!empty($data['customer_phone'])) {
             $phone = trim((string) $data['customer_phone']);
+            $custLockKey = crc32("cust:{$branchId}:phone:{$phone}") & 0x7fffffff;
+            DB::statement('SELECT pg_advisory_xact_lock(?)', [$custLockKey]);
+
             $customer = DB::table('customers')
                 ->where('branch_id', $branchId)
                 ->where('phone', $phone)
@@ -385,6 +386,9 @@ class CreateTransactionAction
             ]);
             return DB::table('customers')->where('id', $newId)->first();
         }
+
+        $custLockKey = crc32("cust:{$branchId}:name:" . strtolower($cleanName)) & 0x7fffffff;
+        DB::statement('SELECT pg_advisory_xact_lock(?)', [$custLockKey]);
 
         $customer = DB::table('customers')
             ->where('branch_id', $branchId)

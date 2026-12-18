@@ -65,7 +65,7 @@ $centralAdmin = CentralUser::first();
 assertTest($centralAdmin !== null, "Central superadmin user exists");
 
 // Attempt to authenticate central admin into tenant 'web' guard
-$tenantTenant = Tenant::first();
+$tenantTenant = Tenant::find('islaundry') ?? Tenant::first();
 tenancy()->initialize($tenantTenant);
 
 $webGuardAttempt = Auth::guard('web')->attempt([

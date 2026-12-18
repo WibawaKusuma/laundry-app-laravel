@@ -14,6 +14,7 @@ class TransactionPayment extends Model
 
     protected $fillable = [
         'transaction_id',
+        'idempotency_key',
         'branch_id',
         'cash_shift_id',
         'cashier_id',
@@ -22,10 +23,12 @@ class TransactionPayment extends Model
         'tendered',
         'change_due',
         'payment_method_id',
+        'payment_method_name_snapshot',
         'reference_number',
         'notes',
         'is_void',
         'voided_at',
+        'voided_by',
         'void_reason',
         'paid_at',
     ];
@@ -62,5 +65,10 @@ class TransactionPayment extends Model
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
+    }
+
+    public function voidedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
     }
 }

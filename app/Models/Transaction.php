@@ -16,6 +16,7 @@ class Transaction extends Model
     protected $fillable = [
         'branch_id',
         'invoice_code',
+        'idempotency_key',
         'customer_id',
         'customer_type',
         'customer_name_snapshot',

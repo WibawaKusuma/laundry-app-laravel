@@ -90,7 +90,8 @@ class ReceiptBuilderService
         $lines[] = "Subtotal: Rp " . number_format((float) $transaction->subtotal_normal, 0, ',', '.');
 
         if ((float) $transaction->discount_total > 0) {
-            $desc = $transaction->benefit_description ? " ({$transaction->benefit_description})" : "";
+            $promoLabel = $transaction->promo_name_snapshot ?? $transaction->benefit_description ?? null;
+            $desc = $promoLabel ? " ({$promoLabel})" : "";
             $lines[] = "Diskon: -Rp " . number_format((float) $transaction->discount_total, 0, ',', '.') . $desc;
         }
 

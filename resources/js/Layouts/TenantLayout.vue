@@ -43,7 +43,7 @@ const navSections = computed(() => {
 
   const manajemen = [];
   if (has('shifts')) manajemen.push({ name: 'Shift Kasir', href: '/shifts', icon: Coins, current: page.url.startsWith('/shifts') });
-  if (has('expenses') && (configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1)) {
+  if (has('expenses') && (page.props.features?.expenses ?? (configs.value.enable_expenses === '1' || configs.value.enable_expenses === 1))) {
     manajemen.push({ name: 'Pengeluaran', href: '/expenses', icon: Wallet, current: page.url.startsWith('/expenses') });
   }
   if (has('reports')) manajemen.push({ name: 'Laporan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') });

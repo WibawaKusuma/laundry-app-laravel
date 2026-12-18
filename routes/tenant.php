@@ -70,8 +70,8 @@ Route::middleware([
         Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
     });
 
-    // Operational Expenses (Protected by module:expenses)
-    Route::middleware(['module:expenses'])->group(function () {
+    // Operational Expenses (Protected by module:expenses & feature:expenses)
+    Route::middleware(['module:expenses', 'feature:expenses'])->group(function () {
         Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
         Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
         Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');

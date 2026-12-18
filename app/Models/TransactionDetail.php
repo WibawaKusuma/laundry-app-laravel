@@ -13,6 +13,7 @@ class TransactionDetail extends Model
         'transaction_id',
         'package_id',
         'package_name_snapshot',
+        'category_name_snapshot',
         'unit_name_snapshot',
         'qty',
         'price',

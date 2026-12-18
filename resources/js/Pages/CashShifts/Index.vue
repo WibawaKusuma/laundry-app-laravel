@@ -4,7 +4,8 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import ShiftKPICards from '@/Components/CashShifts/ShiftKPICards.vue';
 import ShiftModals from '@/Components/CashShifts/ShiftModals.vue';
-import { AppBadge, AppDataTable, AppSwitch } from '@/Components/UI';
+import CashShiftHeader from '@/Components/CashShifts/CashShiftHeader.vue';
+import { AppBadge, AppDataTable } from '@/Components/UI';
 
 const historyColumns = [
   { key: 'time', label: 'Waktu Buka / Tutup' },
@@ -52,61 +53,17 @@ const formatRupiah = (val) => Number(val || 0).toLocaleString('id-ID');
     <Head title="Shift Kasir & Rekonsiliasi Kas" />
 
     <div class="space-y-6 w-full max-w-7xl mx-auto">
-      <!-- Header & Action Button -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 class="text-lg sm:text-xl font-semibold text-slate-800 tracking-tight flex items-center gap-2">
-            <Coins class="w-5 h-5 text-indigo-600" />
-            <span>Shift Kasir & Rekonsiliasi Kas</span>
-          </h1>
-          <p class="text-xs text-slate-500 mt-1">Kontrol modal kas awal laci, penerimaan tunai, dan pencegahan selisih kas</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <!-- Toggle Switch Wajib Buka Shift (Khusus Owner) -->
-          <div v-if="isOwner" class="flex items-center gap-2.5 px-3.5 py-2 bg-white border border-slate-200 rounded-xl shadow-2xs">
-            <span class="text-xs font-medium text-slate-700">Wajib Buka Shift</span>
-            <AppSwitch
-              :model-value="Boolean(require_open_shift)"
-              :disabled="isTogglingRequire"
-              @update:model-value="toggleRequireOpen"
-            />
-            <span class="text-[11px] font-medium" :class="require_open_shift ? 'text-indigo-600' : 'text-slate-400'">
-              {{ require_open_shift ? 'Aktif' : 'Nonaktif' }}
-            </span>
-          </div>
-
-          <button 
-            v-if="!open_shift"
-            @click="showOpenModal = true"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs shadow-indigo-200 transition-all min-h-[44px] cursor-pointer"
-          >
-            <Unlock class="w-4 h-4" />
-            <span>Buka Shift Kasir Baru</span>
-          </button>
-          <button 
-            v-else
-            @click="showCloseModal = true"
-            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs transition-all min-h-[44px] cursor-pointer"
-          >
-            <Lock class="w-4 h-4" />
-            <span>Tutup Shift & Rekonsiliasi Kas</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Stale Shift Warning Banner (Lupa Closing Kemarin) -->
-      <div v-if="open_shift && is_stale_shift" class="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="text-xs sm:text-sm text-rose-800 font-medium">
-          <span class="font-bold">Shift tanggal {{ stale_opened_date }} masih terbuka!</span>
-          Hitung uang fisik di laci sekarang, tutup shift kemarin, lalu buka shift baru untuk hari ini.
-        </div>
-        <button
-          @click="showCloseModal = true"
-          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
-        >
-          Tutup Shift Sekarang
-        </button>
-      </div>
+      <CashShiftHeader
+        :is-owner="isOwner"
+        :require-open-shift="Boolean(require_open_shift)"
+        :is-toggling-require="isTogglingRequire"
+        :has-open-shift="Boolean(open_shift)"
+        :is-stale-shift="Boolean(is_stale_shift)"
+        :stale-opened-date="stale_opened_date"
+        @toggle-require="toggleRequireOpen"
+        @open-shift="showOpenModal = true"
+        @close-shift="showCloseModal = true"
+      />
 
       <!-- If Shift is Active: Compact Status Strip + 4 Standalone KPI Cards (Identical Rhythm) -->
       <div v-if="open_shift && live_stats" class="space-y-4">

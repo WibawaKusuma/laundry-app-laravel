@@ -1,12 +1,14 @@
 <script setup>
 import { ref, computed } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import CategoryTabs from '@/Components/POS/CategoryTabs.vue';
 import PackageGrid from '@/Components/POS/PackageGrid.vue';
 import WeightKeypad from '@/Components/POS/WeightKeypad.vue';
 import CartDrawer from '@/Components/POS/CartDrawer.vue';
+import POSMobileCartSheet from '@/Components/POS/POSMobileCartSheet.vue';
+import POSShiftBanner from '@/Components/POS/POSShiftBanner.vue';
 import PaymentModal from '@/Components/POS/PaymentModal.vue';
 import CustomerModal from '@/Components/POS/CustomerModal.vue';
 import ReceiptModal from '@/Components/POS/ReceiptModal.vue';
@@ -14,7 +16,7 @@ import PrinterModal from '@/Components/POS/PrinterModal.vue';
 import { useCart } from '@/composables/useCart';
 import { useBluetoothPrinter } from '@/utils/escpos';
 import { useToast } from '@/composables/useToast';
-import { Search, ShoppingBag, Printer, Bluetooth, AlertCircle } from '@lucide/vue';
+import { Search, Printer, Bluetooth } from '@lucide/vue';
 
 const toast = useToast();
 
@@ -162,8 +164,6 @@ const onSubmitPayment = async (paymentData) => {
     toast.error(message);
   } finally { isSubmittingOrder.value = false; }
 };
-
-const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val || 0);
 </script>
 
 <template>
@@ -173,27 +173,12 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
     <div class="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-4 lg:h-full lg:overflow-hidden relative min-h-0">
       <!-- Left Column: Catalog & Service Cards -->
       <div class="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden space-y-2.5">
-        <!-- Shift Kasir Reminder Banner (only when shift enforcement is enabled) -->
-        <template v-if="require_open_shift">
-          <div v-if="!has_open_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2 text-amber-800 text-xs font-medium min-w-0">
-              <AlertCircle class="w-4 h-4 text-amber-600 shrink-0" />
-              <span class="truncate">Shift kasir belum dibuka. Buka shift agar uang masuk tercatat di laci kasir.</span>
-            </div>
-            <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition-colors">
-              Buka Shift
-            </Link>
-          </div>
-          <div v-else-if="is_stale_shift" class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2 text-rose-800 text-xs font-medium min-w-0">
-              <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
-              <span class="truncate">Shift tanggal {{ stale_opened_date }} belum ditutup. Tutup shift kemarin sebelum memulai transaksi hari ini.</span>
-            </div>
-            <Link href="/shifts" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition-colors">
-              Tutup Shift
-            </Link>
-          </div>
-        </template>
+        <POSShiftBanner
+          :require-open-shift="require_open_shift"
+          :has-open-shift="has_open_shift"
+          :is-stale-shift="is_stale_shift"
+          :stale-opened-date="stale_opened_date"
+        />
 
         <!-- Top Fixed Toolbar: Search, Printer status, Categories & Quick Speed Filter -->
         <div class="shrink-0 space-y-2 bg-slate-100/60 pb-1">
@@ -256,32 +241,17 @@ const formatCurrency = (val) => new Intl.NumberFormat('id-ID', { style: 'currenc
         <CartDrawer :shift-blocked="isShiftBlocked" @select-customer="showCustomerModal = true" @checkout="openCheckout" @edit-item="onEditItem" />
       </div>
 
-      <!-- Mobile Floating Bottom Bar for Cart -->
-      <div class="lg:hidden fixed bottom-4 left-4 right-4 z-40">
-        <button 
-          @click="showMobileCart = true"
-          :disabled="items.length === 0"
-          class="w-full h-13 rounded-2xl bg-indigo-600 disabled:bg-slate-300 text-white font-bold px-5 flex items-center justify-between shadow-lg shadow-indigo-200 active:scale-98 transition-all cursor-pointer"
-        >
-          <div class="flex items-center gap-3">
-            <ShoppingBag class="w-5 h-5" />
-            <span class="text-sm font-semibold">{{ totalQty }} Item</span>
-          </div>
-          <div class="text-base font-bold">{{ formatCurrency(grandTotal) }}</div>
-        </button>
-      </div>
-
-      <!-- Mobile Drawer Modal -->
-      <div v-if="showMobileCart" class="lg:hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex flex-col justify-end">
-        <div class="bg-white rounded-t-3xl max-h-[85vh] h-full flex flex-col shadow-2xl">
-          <div class="p-3 flex justify-center border-b border-slate-100">
-            <button @click="showMobileCart = false" class="w-12 h-1.5 rounded-full bg-slate-300"></button>
-          </div>
-          <div class="flex-1 overflow-hidden">
-            <CartDrawer :shift-blocked="isShiftBlocked" @select-customer="() => { showMobileCart = false; showCustomerModal = true; }" @checkout="() => { showMobileCart = false; openCheckout(); }" @edit-item="(idx) => { showMobileCart = false; onEditItem(idx); }" />
-          </div>
-        </div>
-      </div>
+      <POSMobileCartSheet
+        :open="showMobileCart"
+        :total-qty="totalQty"
+        :grand-total="grandTotal"
+        :shift-blocked="isShiftBlocked"
+        @open="showMobileCart = true"
+        @close="showMobileCart = false"
+        @select-customer="showCustomerModal = true"
+        @checkout="openCheckout"
+        @edit-item="onEditItem"
+      />
 
       <!-- Modals -->
       <WeightKeypad :show="showKeypadModal" :pkg="activePackageForInput" :initial-qty="initialInputQty" :initial-notes="initialInputNotes" :initial-piece-count="initialInputPieceCount" :is-editing="editingItemIndex !== null" @close="showKeypadModal = false" @confirm="onConfirmKeypad" />

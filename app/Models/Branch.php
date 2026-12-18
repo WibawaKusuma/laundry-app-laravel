@@ -25,4 +25,19 @@ class Branch extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    public function customers(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'branch_id');
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'branch_id');
+    }
+
+    public function cashShifts(): HasMany
+    {
+        return $this->hasMany(CashShift::class, 'branch_id');
+    }
 }

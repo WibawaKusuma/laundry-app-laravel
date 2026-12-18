@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\CentralUser;
 use App\Models\User;
+use App\Support\TenantFeature;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Illuminate\Support\Facades\DB;
@@ -49,20 +50,14 @@ class HandleInertiaRequests extends Middleware
                 'max_branches' => (int) (tenant('max_branches') ?: 1),
             ];
 
-            try {
-                $tenantConfigs = DB::table('configs')->pluck('value', 'key')->toArray();
-            } catch (\Throwable $e) {
-                $tenantConfigs = [];
-            }
+            $tenantConfigs = TenantFeature::configs();
 
             try {
-                $branchesQuery = DB::table('branches')->where('is_active', true);
-                
-                if ($isTenantUser && !$user->isOwner() && $user->branch_id) {
-                    $branchesQuery->where('id', $user->branch_id);
-                }
-                
-                $availableBranches = $branchesQuery->orderBy('name')->get();
+                $allBranches = TenantFeature::branches();
+
+                $availableBranches = ($isTenantUser && !$user->isOwner() && $user->branch_id)
+                    ? $allBranches->where('id', $user->branch_id)->values()
+                    : $allBranches;
 
                 // Determine active branch
                 if ($isTenantUser && !$user->isOwner() && $user->branch_id) {
@@ -150,6 +145,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => $authPayload,
             'tenant' => $tenantData,
             'configs' => $tenantConfigs,
+            'features' => $tenantData !== null ? TenantFeature::all() : [],
             'active_branch' => $activeBranch,
             'available_branches' => $availableBranches,
             'flash' => [

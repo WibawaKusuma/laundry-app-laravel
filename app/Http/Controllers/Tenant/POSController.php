@@ -6,11 +6,14 @@ use App\Actions\Tenant\CancelTransactionAction;
 use App\Actions\Tenant\CreateTransactionAction;
 use App\Actions\Tenant\ProcessPaymentAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\CancelTransactionRequest;
+use App\Http\Requests\Tenant\PayTransactionRequest;
 use App\Http\Requests\Tenant\StoreTransactionRequest;
 use App\Services\BenefitCalculatorService;
 use App\Services\BranchContextService;
 use App\Services\CashShiftService;
 use App\Services\ReceiptBuilderService;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -151,7 +154,7 @@ class POSController extends Controller
         ]);
     }
 
-    public function pay(Request $request, int $id, ProcessPaymentAction $action): JsonResponse|RedirectResponse
+    public function pay(PayTransactionRequest $request, int $id, ProcessPaymentAction $action): JsonResponse|RedirectResponse
     {
         $branchId = BranchContextService::resolveBranchId($request->user());
         if (!DB::table('transactions')->where('id', $id)->where('branch_id', $branchId)->exists()) {
@@ -160,31 +163,29 @@ class POSController extends Controller
                 : back()->with('error', 'Transaksi tidak ditemukan pada cabang ini.');
         }
 
-        $validated = $request->validate([
-            'payment_method_id' => 'required|integer|exists:payment_methods,id',
-            'amount_paid' => 'required|numeric|min:0',
-            'idempotency_key' => 'nullable|string|max:64',
-            'complete_order' => 'nullable|boolean',
-        ]);
+        $validated = $request->validated();
 
-        $result = $action->execute(
-            $id,
-            $validated['payment_method_id'],
-            $validated['amount_paid'],
-            $request->user()?->id,
-            $branchId,
-            $validated['idempotency_key'] ?? null,
-            (bool) ($validated['complete_order'] ?? false)
-        );
-
-        if ($request->wantsJson()) {
-            return response()->json($result);
+        try {
+            $result = $action->execute(
+                $id,
+                $validated['payment_method_id'],
+                $validated['amount_paid'],
+                $request->user()?->id,
+                $branchId,
+                $validated['idempotency_key'] ?? null,
+                (bool) ($validated['complete_order'] ?? false)
+            );
+            return $request->wantsJson()
+                ? response()->json($result)
+                : back()->with('success', "Pembayaran untuk transaksi #{$id} berhasil diproses!");
+        } catch (DomainException $e) {
+            return $request->wantsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
         }
-
-        return back()->with('success', "Pembayaran untuk transaksi #{$id} berhasil diproses!");
     }
 
-    public function cancel(Request $request, int $id, CancelTransactionAction $action): JsonResponse|RedirectResponse
+    public function cancel(CancelTransactionRequest $request, int $id, CancelTransactionAction $action): JsonResponse|RedirectResponse
     {
         $branchId = BranchContextService::resolveBranchId($request->user());
         if (!DB::table('transactions')->where('id', $id)->where('branch_id', $branchId)->exists()) {
@@ -193,16 +194,17 @@ class POSController extends Controller
                 : back()->with('error', 'Transaksi tidak ditemukan pada cabang ini.');
         }
 
-        $validated = $request->validate([
-            'reason' => 'required|string|min:3',
-        ]);
+        $validated = $request->validated();
 
-        $result = $action->execute($id, $validated['reason'], $request->user()?->id, $branchId);
-
-        if ($request->wantsJson()) {
-            return response()->json($result);
+        try {
+            $result = $action->execute($id, $validated['reason'], $request->user()?->id, $branchId);
+            return $request->wantsJson()
+                ? response()->json($result)
+                : back()->with('success', $result['message']);
+        } catch (DomainException $e) {
+            return $request->wantsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : back()->with('error', $e->getMessage());
         }
-
-        return back()->with('success', $result['message']);
     }
 }
