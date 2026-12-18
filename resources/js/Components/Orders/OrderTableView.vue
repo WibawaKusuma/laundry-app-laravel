@@ -1,5 +1,5 @@
 <script setup>
-import { AppDataTable, AppBadge } from '@/Components/UI';
+import { AppDataTable, AppBadge, AppButton } from '@/Components/UI';
 import OrderStatusBadge from './OrderStatusBadge.vue';
 import { formatPhone } from '@/utils/formatters';
 import { MapPin, Flower2, Shirt, CreditCard, CheckCircle2, ReceiptText } from '@lucide/vue';
@@ -60,7 +60,7 @@ const getRowAction = (order) => {
       label: 'Bayar',
       title: 'Bayar & Tandai Sudah Diambil',
       icon: CreditCard,
-      classes: 'bg-indigo-600 hover:bg-indigo-700 text-white',
+      variant: 'primary',
       onClick: () => emit('openPay', order),
     };
   }
@@ -69,7 +69,7 @@ const getRowAction = (order) => {
       label: 'Serahkan',
       title: 'Serahkan Cucian ke Pelanggan',
       icon: CheckCircle2,
-      classes: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+      variant: 'success',
       onClick: () => emit('completeOrder', order),
     };
   }
@@ -78,7 +78,7 @@ const getRowAction = (order) => {
       label: 'Lihat',
       title: 'Lihat Detail Pembayaran & Order',
       icon: ReceiptText,
-      classes: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+      variant: 'success',
       onClick: () => emit('openDetail', order),
     };
   }
@@ -86,7 +86,7 @@ const getRowAction = (order) => {
     label: 'Lihat',
     title: 'Lihat Detail Order',
     icon: ReceiptText,
-    classes: 'border border-slate-200/90 bg-white text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/70 hover:border-indigo-200',
+    variant: 'secondary',
     onClick: () => emit('openDetail', order),
   };
 };
@@ -162,16 +162,15 @@ const getRowAction = (order) => {
 
     <template #cell-actions="{ row: order }">
       <div class="inline-flex items-center justify-end">
-        <button
-          type="button"
-          @click="getRowAction(order).onClick()"
-          class="h-8 sm:h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs transition-all active:scale-95 cursor-pointer whitespace-nowrap"
-          :class="getRowAction(order).classes"
+        <AppButton
+          :variant="getRowAction(order).variant"
+          size="xs"
+          :icon="getRowAction(order).icon"
           :title="getRowAction(order).title"
+          @click="getRowAction(order).onClick()"
         >
-          <component :is="getRowAction(order).icon" class="w-3.5 h-3.5" />
-          <span>{{ getRowAction(order).label }}</span>
-        </button>
+          {{ getRowAction(order).label }}
+        </AppButton>
       </div>
     </template>
   </AppDataTable>

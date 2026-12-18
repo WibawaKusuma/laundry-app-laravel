@@ -14,7 +14,7 @@ use Inertia\Response;
 class AuthController extends Controller
 {
     /**
-     * Tampilan form Login (Password & Quick Cashier PIN).
+     * Tampilan form Login standar (Username & Password).
      */
     public function loginPage(Request $request): Response|RedirectResponse
     {
@@ -23,14 +23,7 @@ class AuthController extends Controller
             return redirect($user->isProduksi() ? '/orders' : '/pos');
         }
 
-        $cashiers = User::where('is_active', true)
-            ->whereNotNull('pin')
-            ->select('id', 'name', 'username', 'role')
-            ->get();
-
-        return Inertia::render('Auth/Login', [
-            'cashiers' => $cashiers,
-        ]);
+        return Inertia::render('Auth/Login');
     }
 
     /**
@@ -56,34 +49,6 @@ class AuthController extends Controller
         }
 
         return back()->with('error', 'Username atau password salah, atau akun telah dinonaktifkan.');
-    }
-
-    /**
-     * Proses autentikasi cepat kasir via PIN tablet.
-     */
-    public function loginPin(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'username' => 'required|string',
-            'pin' => 'required|string|max:6',
-        ]);
-
-        $user = User::where('username', strtolower(trim($validated['username'])))
-            ->where('pin', trim($validated['pin']))
-            ->where('is_active', true)
-            ->first();
-
-        if (!$user) {
-            return back()->with('error', 'PIN tidak sesuai atau akun kasir tidak aktif!');
-        }
-
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        $branchId = $user->branch_id ?? DB::table('branches')->where('is_active', true)->first()?->id;
-        session(['active_branch_id' => $branchId]);
-
-        return redirect()->intended($user->isProduksi() ? '/orders' : '/pos');
     }
 
     /**

@@ -2,8 +2,16 @@
 import { ref } from 'vue';
 import { useForm, router } from '@inertiajs/vue3';
 import CentralLayout from '@/Layouts/CentralLayout.vue';
-import { AppAlertDialog } from '@/Components/UI';
+import { AppAlertDialog, AppButton, AppDataTable, AppSelect } from '@/Components/UI';
 import { Plus, Building2, Globe, Shield, Power, Sparkles, ExternalLink, X } from '@lucide/vue';
+
+const tenantColumns = [
+  { key: 'brand', label: 'Brand Laundry', class: 'text-slate-400', cellClass: 'text-slate-200' },
+  { key: 'domains', label: 'Domain / URL Akses', class: 'text-slate-400' },
+  { key: 'plan', label: 'Paket & Quota', class: 'text-slate-400' },
+  { key: 'status', label: 'Status DB', class: 'text-slate-400' },
+  { key: 'actions', label: 'Aksi', align: 'right', class: 'text-slate-400' },
+];
 
 const props = defineProps({ tenants: Array, plans: Array });
 const showCreate = ref(false);
@@ -62,78 +70,74 @@ const confirmToggleActive = () => {
           <h1 class="text-2xl font-black text-white">Manajemen Brand & Tenant SaaS</h1>
           <p class="text-xs text-slate-400">Kelola database-per-brand, alokasi domain, dan status langganan.</p>
         </div>
-        <button @click="showCreate = true" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 min-h-[44px] cursor-pointer">
-          <Plus class="w-4 h-4" /> Provisioning Brand Baru
-        </button>
+        <AppButton variant="primary" size="md" :icon="Plus" @click="showCreate = true">
+          Provisioning Brand Baru
+        </AppButton>
       </div>
 
       <!-- Tenants Table -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="bg-slate-950/60 text-slate-400 font-bold uppercase tracking-wider border-b border-slate-800">
-              <tr>
-                <th class="p-4">Brand Laundry</th>
-                <th class="p-4">Domain / URL Akses</th>
-                <th class="p-4">Paket & Quota</th>
-                <th class="p-4">Status DB</th>
-                <th class="p-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800/60 font-medium">
-              <tr v-for="t in tenants" :key="t.id" class="hover:bg-slate-800/30 transition-colors">
-                <td class="p-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-black text-indigo-400">
-                      {{ t.name?.charAt(0) || 'L' }}
-                    </div>
-                    <div>
-                      <div class="font-bold text-white text-sm">{{ t.name }}</div>
-                      <div class="text-[11px] text-slate-500 font-mono">ID: {{ t.id }}</div>
-                    </div>
-                  </div>
-                </td>
-                <td class="p-4">
-                  <div v-for="d in t.domains" :key="d.id" class="flex items-center gap-1.5">
-                    <Globe class="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                    <a :href="'http://' + d.domain" target="_blank" class="text-indigo-300 hover:underline font-mono inline-flex items-center gap-1">
-                      {{ d.domain }} <ExternalLink class="w-3 h-3 text-slate-500" />
-                    </a>
-                  </div>
-                </td>
-                <td class="p-4">
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border"
-                      :class="t.plan === 'enterprise' ? 'bg-purple-950 text-purple-300 border-purple-800' : (t.plan === 'bisnis' ? 'bg-indigo-950 text-indigo-300 border-indigo-800' : 'bg-sky-950 text-sky-300 border-sky-800')">
-                      {{ t.plan }}
-                    </span>
-                    <span class="text-slate-400 text-[11px]">Max {{ t.max_branches >= 9999 ? 'Unlimited' : t.max_branches }} Cabang</span>
-                  </div>
-                </td>
-                <td class="p-4">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold border"
-                    :class="t.is_active ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-rose-950/80 text-rose-300 border-rose-800'">
-                    <span class="w-1.5 h-1.5 rounded-full" :class="t.is_active ? 'bg-emerald-400' : 'bg-rose-400'"></span>
-                    {{ t.is_active ? 'Active' : 'Suspended' }}
-                  </span>
-                </td>
-                <td class="p-4 text-right">
-                  <div class="inline-flex items-center gap-1.5">
-                    <button @click="openPlan(t)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all min-h-[36px] cursor-pointer">
-                      Ubah Paket
-                    </button>
-                    <button @click="toggleActive(t)" class="p-2 rounded-lg border text-xs font-bold transition-all min-h-[36px] min-w-[36px] cursor-pointer flex items-center justify-center"
-                      :class="t.is_active ? 'border-rose-800/80 text-rose-400 hover:bg-rose-950/50' : 'border-emerald-800/80 text-emerald-400 hover:bg-emerald-950/50'"
-                      :title="t.is_active ? 'Tangguhkan Tenant' : 'Aktifkan Tenant'">
-                      <Power class="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <AppDataTable
+        :columns="tenantColumns"
+        :rows="tenants || []"
+        wrapper-class="bg-slate-900 border-slate-800 shadow-xl"
+        header-class="bg-slate-950/60 border-b border-slate-800"
+        body-class="divide-slate-800/60 font-medium"
+        row-class="hover:bg-slate-800/30"
+        empty-title="Belum ada tenant"
+        empty-description="Tambahkan brand laundry baru untuk memulai."
+      >
+        <template #cell-brand="{ row: t }">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-semibold text-indigo-400">
+              {{ t.name?.charAt(0) || 'L' }}
+            </div>
+            <div>
+              <div class="font-semibold text-white text-sm">{{ t.name }}</div>
+              <div class="text-[11px] text-slate-500 font-mono">ID: {{ t.id }}</div>
+            </div>
+          </div>
+        </template>
+
+        <template #cell-domains="{ row: t }">
+          <div v-for="d in t.domains" :key="d.id" class="flex items-center gap-1.5">
+            <Globe class="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <a :href="'http://' + d.domain" target="_blank" class="text-indigo-300 hover:underline font-mono inline-flex items-center gap-1">
+              {{ d.domain }} <ExternalLink class="w-3 h-3 text-slate-500" />
+            </a>
+          </div>
+        </template>
+
+        <template #cell-plan="{ row: t }">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider border"
+              :class="t.plan === 'enterprise' ? 'bg-purple-950 text-purple-300 border-purple-800' : (t.plan === 'bisnis' ? 'bg-indigo-950 text-indigo-300 border-indigo-800' : 'bg-sky-950 text-sky-300 border-sky-800')">
+              {{ t.plan }}
+            </span>
+            <span class="text-slate-400 text-[11px]">Max {{ t.max_branches >= 9999 ? 'Unlimited' : t.max_branches }} Cabang</span>
+          </div>
+        </template>
+
+        <template #cell-status="{ row: t }">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold border"
+            :class="t.is_active ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800' : 'bg-rose-950/80 text-rose-300 border-rose-800'">
+            <span class="w-1.5 h-1.5 rounded-full" :class="t.is_active ? 'bg-emerald-400' : 'bg-rose-400'"></span>
+            {{ t.is_active ? 'Active' : 'Suspended' }}
+          </span>
+        </template>
+
+        <template #cell-actions="{ row: t }">
+          <div class="inline-flex items-center gap-1.5">
+            <AppButton variant="secondary" size="xs" class="bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700" @click="openPlan(t)">
+              Ubah Paket
+            </AppButton>
+            <button @click="toggleActive(t)" class="p-2 rounded-lg border text-xs font-semibold transition-all min-h-[36px] min-w-[36px] cursor-pointer flex items-center justify-center"
+              :class="t.is_active ? 'border-rose-800/80 text-rose-400 hover:bg-rose-950/50' : 'border-emerald-800/80 text-emerald-400 hover:bg-emerald-950/50'"
+              :title="t.is_active ? 'Tangguhkan Tenant' : 'Aktifkan Tenant'">
+              <Power class="w-4 h-4" />
+            </button>
+          </div>
+        </template>
+      </AppDataTable>
 
       <!-- Create Modal -->
       <div v-if="showCreate" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
@@ -160,10 +164,13 @@ const confirmToggleActive = () => {
               </div>
             </div>
             <div>
-              <label class="block font-bold text-slate-300 mb-1">Paket SaaS</label>
-              <select v-model="form.plan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-medium focus:border-indigo-500 outline-none">
-                <option v-for="p in plans" :key="p.value" :value="p.value">{{ p.label }}</option>
-              </select>
+              <label class="block font-semibold text-slate-300 mb-1">Paket SaaS</label>
+              <AppSelect
+                v-model="form.plan"
+                :options="plans"
+                size="sm"
+                trigger-class="bg-slate-950 border-slate-800 text-white"
+              />
             </div>
             <div class="p-3 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2">
               <span class="text-[11px] font-bold text-indigo-400 uppercase tracking-wider block">Akun Owner Brand Pertama</span>
@@ -183,10 +190,10 @@ const confirmToggleActive = () => {
               </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" @click="showCreate = false" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold cursor-pointer">Batal</button>
-              <button type="submit" :disabled="form.processing" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold shadow-lg shadow-indigo-600/30 cursor-pointer">
-                {{ form.processing ? 'Sedang Provisioning DB...' : 'Buat Database & Tenant' }}
-              </button>
+              <AppButton variant="ghost" size="sm" class="text-slate-400 hover:text-white hover:bg-slate-800" @click="showCreate = false">Batal</AppButton>
+              <AppButton type="submit" variant="primary" size="sm" :loading="form.processing">
+                Buat Database &amp; Tenant
+              </AppButton>
             </div>
           </form>
         </div>
@@ -201,16 +208,19 @@ const confirmToggleActive = () => {
           </div>
           <form @submit.prevent="submitPlan" class="space-y-4 text-xs">
             <div>
-              <label class="block font-bold text-slate-300 mb-1">Pilih Paket Langganan Baru</label>
-              <select v-model="planForm.plan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-medium focus:border-indigo-500 outline-none">
-                <option v-for="p in plans" :key="p.value" :value="p.value">{{ p.label }}</option>
-              </select>
+              <label class="block font-semibold text-slate-300 mb-1">Pilih Paket Langganan Baru</label>
+              <AppSelect
+                v-model="planForm.plan"
+                :options="plans"
+                size="sm"
+                trigger-class="bg-slate-950 border-slate-800 text-white"
+              />
             </div>
             <div class="flex justify-end gap-2">
-              <button type="button" @click="showPlan = false" class="px-3 py-2 text-slate-400 hover:text-white font-bold cursor-pointer">Batal</button>
-              <button type="submit" :disabled="planForm.processing" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg cursor-pointer">
+              <AppButton variant="ghost" size="sm" class="text-slate-400 hover:text-white hover:bg-slate-800" @click="showPlan = false">Batal</AppButton>
+              <AppButton type="submit" variant="primary" size="sm" :loading="planForm.processing">
                 Simpan Perubahan
-              </button>
+              </AppButton>
             </div>
           </form>
         </div>

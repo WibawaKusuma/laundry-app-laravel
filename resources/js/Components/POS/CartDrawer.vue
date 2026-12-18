@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { useCart } from '@/composables/useCart';
-import { AppAlertDialog } from '@/Components/UI';
-import { User, Plus, Trash2, Edit3, ShoppingBag, Sparkles, Loader2, CreditCard } from '@lucide/vue';
+import { AppAlertDialog, AppButton } from '@/Components/UI';
+import { User, Plus, Trash2, Edit3, ShoppingBag, Sparkles, Loader2, CreditCard, FileText } from '@lucide/vue';
 
 const { 
   items, customer, useReward, isCalculating, subtotalNormal, discountTotal,
@@ -99,10 +99,7 @@ const formatCurrency = (val) => {
           </div>
         </div>
 
-        <button 
-          @click="$emit('select-customer')"
-          class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center shrink-0 ml-2 cursor-pointer"
-        >
+        <button @click="$emit('select-customer')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition-colors min-h-[34px] flex items-center shrink-0 ml-2 cursor-pointer">
           Ganti
         </button>
       </div>
@@ -134,8 +131,9 @@ const formatCurrency = (val) => {
             </span>
           </div>
           <!-- Note if present -->
-          <div v-if="item.notes" class="text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md mt-1 inline-block max-w-full break-words">
-            📝 {{ item.notes }}
+          <div v-if="item.notes" class="text-[11px] text-amber-800 font-medium bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md mt-1 inline-flex items-center gap-1 max-w-full break-words">
+            <FileText class="w-3 h-3 shrink-0 text-amber-600" />
+            <span>{{ item.notes }}</span>
           </div>
         </div>
 
@@ -179,7 +177,7 @@ const formatCurrency = (val) => {
     </div>
 
     <!-- Order Footer Summary -->
-    <div class="p-4 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
+    <div class="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/50 space-y-2.5">
       <div class="flex items-center justify-between text-xs text-slate-500">
         <span>Total Bobot & Pcs:</span>
         <span class="font-medium text-slate-700">
@@ -212,26 +210,12 @@ const formatCurrency = (val) => {
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-2 pt-1">
-        <button 
-          v-if="items.length > 0"
-          type="button"
-          @click="showClearConfirm = true"
-          class="h-11 w-11 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
-          title="Kosongkan Keranjang"
-        >
+        <button v-if="items.length > 0" type="button" @click="showClearConfirm = true" class="h-11 w-11 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors flex items-center justify-center shrink-0 cursor-pointer" title="Kosongkan Keranjang">
           <Trash2 class="w-4 h-4" />
         </button>
-
-        <button 
-          id="btn-checkout"
-          type="button"
-          @click="$emit('checkout')"
-          :disabled="items.length === 0 || shiftBlocked"
-          class="flex-1 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed font-semibold text-xs sm:text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
-        >
-          <CreditCard class="w-4 h-4 shrink-0" />
-          <span>{{ shiftBlocked ? 'Buka Shift Terlebih Dahulu' : 'Proses Pembayaran' }}</span>
-        </button>
+        <AppButton id="btn-checkout" variant="primary" size="md" :icon="CreditCard" :disabled="items.length === 0 || shiftBlocked" class="flex-1 h-11 sm:h-12 rounded-xl text-xs sm:text-sm" @click="$emit('checkout')">
+          {{ shiftBlocked ? 'Buka Shift Terlebih Dahulu' : 'Proses Pembayaran' }}
+        </AppButton>
       </div>
     </div>
 

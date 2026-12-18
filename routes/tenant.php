@@ -28,9 +28,6 @@ Route::middleware([
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.post')
         ->middleware('throttle:auth-throttle');
-    Route::post('/login/pin', [AuthController::class, 'loginPin'])
-        ->name('login.pin')
-        ->middleware('throttle:pin-throttle');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
 

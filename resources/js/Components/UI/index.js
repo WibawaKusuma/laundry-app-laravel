@@ -9,4 +9,3 @@ export { default as AppPopover } from './AppPopover.vue';
 export { default as AppSelect } from './AppSelect.vue';
 export { default as AppSwitch } from './AppSwitch.vue';
 export { default as AppToaster } from './AppToaster.vue';
-export { default as ConfirmModal } from './ConfirmModal.vue';

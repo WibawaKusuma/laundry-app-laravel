@@ -5,7 +5,7 @@ import { Loader2 } from '@lucide/vue';
 const props = defineProps({
   type: { type: String, default: 'button' },
   variant: { type: String, default: 'primary' }, // primary, secondary, success, danger, ghost, outline
-  size: { type: String, default: 'md' }, // sm, md, lg
+  size: { type: String, default: 'md' }, // xs, sm, md, lg, icon
   disabled: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   icon: { type: Object, default: null },
@@ -33,6 +33,10 @@ const variantClasses = computed(() => {
 
 const sizeClasses = computed(() => {
   switch (props.size) {
+    case 'icon':
+      return 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl p-0';
+    case 'xs':
+      return 'h-8 sm:h-9 px-3 text-xs rounded-xl gap-1.5';
     case 'sm':
       return 'h-9 px-3 text-xs rounded-xl gap-1.5 min-w-[70px]';
     case 'lg':
@@ -48,7 +52,7 @@ const sizeClasses = computed(() => {
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="relative inline-flex items-center justify-center font-bold transition-all duration-150 cursor-pointer select-none active:scale-[0.98] focus:outline-hidden focus:ring-2 disabled:cursor-not-allowed disabled:transform-none"
+    class="relative inline-flex items-center justify-center font-semibold transition-all duration-150 cursor-pointer select-none active:scale-[0.98] focus:outline-hidden focus:ring-2 disabled:cursor-not-allowed disabled:transform-none whitespace-nowrap"
     :class="[variantClasses, sizeClasses]"
   >
     <!-- Spinner with fixed-width preservation -->

@@ -61,6 +61,7 @@ const smartPresets = computed(() => {
             :value="modelValue"
             @input="$emit('update:modelValue', Number($event.target.value))"
             type="number"
+            inputmode="decimal"
             class="w-full pl-11 pr-4 py-2 text-lg sm:text-xl font-bold tabular-nums rounded-xl border border-slate-300 bg-white focus:outline-hidden focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
             placeholder="0"
           />

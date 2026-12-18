@@ -106,10 +106,14 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
 
 ## 6. SOP Desain UI/UX (Mobile & Tablet First)
 
-1. **Target Sentuh**: Semua tombol, kartu layanan, dan input di layar kasir wajib memiliki area sentuh minimal **$48\times48\text{ px}$**.
-2. **Tata Letak**:
+1. **Target Sentuh Kontekstual (Touch Target Hierarchy)**:
+   - **Layar Kasir POS & Aksi Utama Tablet/Mobile**: Tombol utama, kartu layanan, numpad, dan input transaksi wajib memiliki area sentuh minimal **48×48 px** (`min-h-[48px]` / `AppButton` ukuran `md`/`lg`).
+   - **Kontrol Sekunder & Footer Modal**: Tombol filter, CTA halaman, dan tombol modal sekunder minimal **44 px** (`h-11` / `.btn-touch`).
+   - **Aksi Padat Baris Tabel**: Tombol ikon aksi pada tabel (`w-9 h-9` / `h-8 sm:h-9`) wajib diberi jarak minimal `gap-1.5` atau `gap-2` agar bebas *misclick* di tablet.
+2. **Tata Letak & Safe Area**:
    - Tablet (Landscape): Layar terbagi 2 porsi (Katalog Layanan & Live Cart + Numpad Timbangan).
    - Mobile (< 768px): Katalog 1-kolom dengan tombol Floating Cart yang membuka Bottom-Sheet Drawer.
+   - **Safe Area Bawah (iOS/Android)**: Floating cart, bottom-sheet drawer, dan sticky footer modal di mode mobile/tablet wajib menambahkan padding bawah aman (`pb-[max(0.75rem,env(safe-area-inset-bottom))]`) agar tidak tertutup *home indicator* perangkat.
 3. **Pencegahan Reload**: Seluruh interaksi keranjang dan filter harus reaktif (Inertia + Vue). Jangan pernah memicu full-page browser reload.
 4. **Keserasian Tipografi & Bobot Font (Clean Modern SaaS)**:
    - **Karakteristik Font Poppins**: Font Poppins memiliki bobot `font-bold` (700), `font-extrabold` (800), dan `font-black` (900) yang sangat tebal/pekat. **DILARANG KERAS** menggunakan `font-black` atau `font-extrabold` di modul operasional Tenant agar tampilan tidak terlihat kaku/bantet.
@@ -127,7 +131,9 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
 5. **Standar Kontrol Status Biner & Tombol Aksi (Tabel & Katalog Data)**:
    - **Pemisahan Kolom Status dan Aksi**: Kolom `STATUS` dan kolom `AKSI` WAJIB dipisahkan. DILARANG menggabungkan tombol toggle status (seperti tombol power `⏻`) ke dalam deretan tombol aksi (edit/hapus) karena memicu ambiguitas status (*state ambiguity*) dan risiko fatal salah pencet (*misclick*) pada layar sentuh tablet kasir.
    - **Standar Kontrol Status (Toggle Switch)**: Gunakan komponen **Toggle Switch** (saklar modern iOS/Material style) di kolom `STATUS`. Status aktif ditandai saklar berwarna brand (`bg-indigo-600`), sedangkan status nonaktif berwarna abu-abu netral (`bg-slate-200`). Lengkapi dengan label teks pendamping halus (`Aktif` / `Nonaktif`) agar status biner terbaca jelas dalam 1 detik (*visual state clarity*).
-   - **Standar Tombol Aksi Row Data (Tabel)**: Tombol aksi (Edit/Hapus) menggunakan kontainer berbingkai rounded (`w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200`). DILARANG menumpuk banyak ikon kecil telanjang tanpa kontainer/padding karena menurunkan keterbacaan dan mempersempit area sentuh (*touch target*).
+   - **Standar Tombol Aksi Row Data (Tabel)**: Tombol aksi wajib menggunakan kontainer berbingkai rounded dengan jarak antar-tombol (`gap-1.5` / `gap-2`). DILARANG menumpuk ikon kecil telanjang tanpa kontainer/padding:
+     - *Aksi Edit / Detail / Non-destruktif*: `w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200`.
+     - *Aksi Destruktif (Hapus / Batalkan / Void)*: `w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-500 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200` agar kasir langsung membedakan aksi berisiko.
 6. **Standar Lebar Kontainer Halaman (Container Width & Full-Width Stretching)**:
    - Pembungkus konten halaman di dalam layout utama (`TenantLayout.vue`) WAJIB menyertakan `w-full`, yaitu `w-full max-w-7xl mx-auto`.
    - **Alasan Teknis**: Layout `<main>` di `TenantLayout.vue` menggunakan `flex flex-col`. Di dalam CSS Flexbox, elemen anak dengan `mx-auto` (horizontal auto margin) tanpa `w-full` akan kehilangan kemampuan `stretch` default dan menyusut (*width collapse*) mengikuti lebar minimum konten terlebar di dalamnya (*intrinsic content width*). Hal ini menyebabkan halaman dengan tabel sedikit kolom (seperti Paket Layanan) menciut sempit dan tidak serasi dengan halaman yang memiliki banyak kolom (seperti Data Pelanggan). Dengan menambahkan `w-full`, seluruh halaman terbentang penuh 100% secara seragam pada mode tablet dan desktop.
@@ -139,11 +145,12 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
 8. **Standar Angka Finansial Tabular & Formatter Terpusat (Stripe Standard: Anti-Jitter)**:
    - Seluruh nominal rupiah, sisa tagihan, timbangan kg, pcs, dan nomor nota WAJIB menyertakan kelas CSS `tabular-nums` atau `font-mono`.
    - **Tujuan**: Mencegah angka bergoyang (*number jitter*) saat keranjang kasir bertambah atau saat mengetik nominal tender pelunasan.
+   - **Input Desimal & Numerik Perangkat Sentuh**: Input timbangan berat (`kg`) dan nominal pecahan wajib menyertakan `inputmode="decimal"` (dan `inputmode="numeric"` untuk jumlah `pcs` atau nomor telepon) agar keyboard numerik perangkat tablet/mobile muncul otomatis tanpa mengubah tampilan input.
    - **Format Nomor Telepon Kasir**: Nomor telepon/WhatsApp wajib diformat menggunakan `formatPhone()` dari `@/utils/formatters.js` (contoh: `0857-9244-3445`) agar mudah dicocokkan kasir dalam 1 detik.
 9. **Larangan Mutlak Dialog Browser Native (Zero alert & confirm)**:
    - DILARANG KERAS menggunakan `window.alert()` atau `window.confirm()` bawaan browser. Native dialog membekukan thread JavaScript, merusak estetika SaaS, dan berisiko diblokir oleh browser tablet kasir.
    - Seluruh notifikasi sukses, peringatan, atau error WAJIB menggunakan composable `useToast()` (`toast.success()`, `toast.error()`, `toast.warning()`).
-   - Aksi destruktif (hapus/batalkan) WAJIB menggunakan komponen dialog modal konfirmasi (`ConfirmModal.vue`).
+   - Aksi destruktif (hapus/batalkan/serahkan) WAJIB menggunakan komponen `AppAlertDialog` dari `@/Components/UI`.
 10. **Standar Ikonografi & Strategi Penempatan Ikon (Big-Tech Iconography Pattern & Anti-Visual Noise)**:
    - **Hierarki 4-Skala Ukuran Mutlak**:
      - *Micro (14–16px / `w-3.5 h-3.5` - `w-4 h-4`)*: Khusus metadata chip, label status, inline indicator (parfum, rak, timbangan).
@@ -175,7 +182,15 @@ Setiap fitur yang bersifat opsional (seperti Poin Member, Kas Kecil, WhatsApp Bo
      - **Toggle Switch Biner**: WAJIB gunakan `AppSwitch` (`import { AppSwitch } from '@/Components/UI'`).
      - **Badge Status / Kategori / Peran**: WAJIB gunakan `AppBadge` (`import { AppBadge } from '@/Components/UI'`) agar bentuk, ukuran, border, dan warna semantik konsisten di seluruh modul.
      - **Tabel Data Baru / Refactor**: Gunakan `AppDataTable` dan `AppButton` dari `@/Components/UI`.
-   - **Larangan Mutlak Input Tanggal & Select Native Browser**: DILARANG KERAS memakai `<input type="date">`, `<input type="month">`, `<input type="datetime-local">`, `<input type="week">`, atau `<select>` native di modul Tenant agar tampilan konsisten di Windows, Mac, Android, dan iOS.
+   - **Larangan Mutlak Input Tanggal & Select Native Browser**: DILARANG KERAS memakai `<input type="date">`, `<input type="month">`, `<input type="datetime-local">`, `<input type="week">`, atau `<select>` native di modul Tenant maupun Central agar tampilan konsisten di Windows, Mac, Android, dan iOS.
+12. **Loading State, Skeleton & Anti Double-Submit**:
+    - **Anti Double-Submit Transaksi**: Setiap tombol submit pembayaran, pelunasan, pembuatan order, atau aksi destruktif wajib mengikat state loading (`isSubmitting` / `form.processing` pada `AppButton :loading="..."`) dan menonaktifkan tombol hingga respons selesai, disertai *idempotency key* untuk endpoint pembayaran/transaksi.
+    - **Loading & Skeleton State**: Pengambilan data asinkron atau filter Inertia yang memakan waktu wajib menampilkan indikator loading atau *skeleton placeholder* berdimensi tetap agar tata letak tidak berkedip (*no layout shift*).
+13. **Panduan Semantic Color Tokens & Kesiapan Dark Mode**:
+    - Komponen UI baru atau refactor pada `resources/css/app.css` dan `resources/js/Components/UI/` diarahkan menuju *semantic color tokens* berbasis CSS variables (`--surface`, `--surface-muted`, `--text-primary`, `--text-muted`, `--border-subtle`, `--accent`, `--success`, `--warning`, `--destructive`) sebagai pengganti bertahap warna *hardcoded* `slate-*` / `indigo-*` light mode.
+    - Selama masa transisi light mode, variasi warna semantik (sukses, peringatan, destruktif, brand) wajib tetap melewati komponen standar (`AppBadge`, `AppButton`, `AppAlertDialog`) agar perubahan token global dapat diterapkan terpusat.
+14. **Keyboard Shortcut Opsional (Desktop Kasir)**:
+    - Untuk mempercepat kasir desktop tanpa mengganggu input form atau numpad: `/` atau `Ctrl+K` dapat memfokuskan kolom pencarian layanan, `Esc` menutup modal/drawer aktif yang tidak sedang memproses submit, dan `Enter` hanya memicu konfirmasi di dalam modal jika fokus bukan pada `<textarea>` atau tombol batal.
 
 ---
 
@@ -189,12 +204,13 @@ Setiap AI Agent sebelum menganggap sebuah task selesai, wajib memvalidasi hal be
 - [ ] **Feature Toggle Diuji**: Fitur opsional (poin, pengeluaran) dapat dimatikan dengan aman tanpa memicu crash.
 - [ ] **Branch Scoping Teruji**: Kasir cabang A tidak bisa melihat transaksi cabang B.
 - [ ] **Billing Snapshot Teruji**: Angka tagihan terkunci dengan benar pada nota baru.
-- [ ] **Responsif & Touch Friendly**: Tombol nyaman disentuh pada mode tablet / mobile.
+- [ ] **Responsif, Touch Target & Safe Area**: Kontrol kasir POS minimal 48×48 px, kontrol sekunder minimal 44 px, dan drawer/footer mobile aman dari *home indicator* (`safe-area-inset-bottom`).
 - [ ] **Tipografi Seimbang & Bersih**: Tidak ada font yang terlalu jomplang, font-black dihindari untuk teks biasa, hierarki judul dan harga seimbang.
-- [ ] **Standar Status & Aksi Teruji**: Kolom status menggunakan Toggle Switch terpisah dari kolom aksi, bebas dari risiko misclick di tablet.
+- [ ] **Standar Status & Aksi Teruji**: Kolom status menggunakan `AppSwitch` terpisah dari kolom aksi; hover aksi destruktif (`rose-*`) dibedakan dari aksi edit/detail (`indigo-*`).
 - [ ] **Lebar Kontainer Seragam**: Seluruh halaman menggunakan `w-full max-w-7xl mx-auto` agar tidak terjadi penyusutan lebar (*width collapse*).
 - [ ] **Stabilitas Modal Teruji (Zero Layout Shift)**: Pergantian opsi/tab di modal (seperti Tunai vs QRIS) tidak menyebabkan pergeseran tinggi modal (*zero layout jump/blink*), posisi tombol footer tetap terkunci (*anchored*).
-- [ ] **Bebas Native Dialog**: Seluruh notifikasi menggunakan `useToast()`, tidak ada sisa `alert()` atau `confirm()` di kode.
-- [ ] **Angka Finansial Tabular**: Nominal uang dan timbangan menggunakan `tabular-nums` untuk mencegah angka bergoyang.
+- [ ] **Loading & Anti Double-Submit**: Tombol submit transaksi memakai `:loading` / disable guard dan aman dari klik ganda saat proses bayar.
+- [ ] **Bebas Native Dialog**: Seluruh notifikasi menggunakan `useToast()`, tidak ada sisa `alert()`, `confirm()`, atau dialog konfirmasi manual.
+- [ ] **Angka Finansial Tabular & Input Desimal**: Nominal uang dan timbangan memakai `tabular-nums`, dan input berat/desimal memakai `inputmode="decimal"`.
 - [ ] **Standar Ikonografi & Bebas Emoji OS**: Semua indikator menggunakan SVG vektor Lucide terstandar, tidak ada emoji mentah OS.
-- [ ] **Standar UI Library (`@/Components/UI`)**: Tidak ada `<input type="date">` / `<input type="month">` / `<select>` native pada modul Tenant dan tidak ada `confirm()` / modal konfirmasi manual; seluruh pemilih tanggal, rentang tanggal, bulan, select, switch, dialog konfirmasi, dan badge status memakai ekosistem tunggal `AppDatePicker`, `AppDateRangePicker`, `AppMonthPicker`, `AppSelect`, `AppSwitch`, `AppAlertDialog`, dan `AppBadge`.
+- [ ] **Standar UI Library & Token Semantik**: Tidak ada `<input type="date">`, `<input type="month">`, `<select>` native, atau tabel/modal konfirmasi manual; seluruh UI memakai `@/Components/UI` (`AppDatePicker`, `AppDateRangePicker`, `AppMonthPicker`, `AppSelect`, `AppSwitch`, `AppAlertDialog`, `AppBadge`, `AppButton`, `AppDataTable`) dan siap memakai *semantic color tokens*.

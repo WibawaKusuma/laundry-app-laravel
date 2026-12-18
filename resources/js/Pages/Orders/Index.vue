@@ -87,6 +87,7 @@ const openPayModalForOrder = (order) => { selectedOrder.value = order; showPayMo
 
 const handlePaymentSuccess = async (paymentResult = null) => {
   showPayModal.value = false;
+  showDetailModal.value = false;
   const order = selectedOrder.value;
   if (!order) {
     toast.success('Pembayaran berhasil dicatat!');
@@ -105,14 +106,22 @@ const handlePaymentSuccess = async (paymentResult = null) => {
   );
 
   router.reload({ only: ['orders', 'counts'], preserveScroll: true });
-  await openOrderDetail(order);
-  if (isNowPaid && modalReceiptWaUrl.value) {
-    pendingWaReceipt.value = {
-      invoiceCode: order.invoice_code,
-      customerName: order.customer_name || 'Pelanggan',
-      url: modalReceiptWaUrl.value,
-    };
-  }
+
+  if (!isNowPaid) return;
+
+  try {
+    const res = await fetch(`/orders/${order.id}`, { headers: { 'Accept': 'application/json' } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.receipt_wa_url) {
+        pendingWaReceipt.value = {
+          invoiceCode: order.invoice_code,
+          customerName: order.customer_name || 'Pelanggan',
+          url: data.receipt_wa_url,
+        };
+      }
+    }
+  } catch (e) { console.error('Failed to load receipt WA link', e); }
 };
 
 const confirmSendWaReceipt = () => {
@@ -209,7 +218,7 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
     </div>
 
     <OrderDetailModal :show="showDetailModal" :order="selectedOrder" :readyWaUrl="modalReadyWaUrl" :receiptWaUrl="modalReceiptWaUrl" @close="showDetailModal = false" @updateStatus="requestStatusChange" @openPay="openPayModalForOrder" @printReceipt="handleThermalPrint" />
-    <PaymentModal v-if="showPayModal && selectedOrder" :show="showPayModal" :transaction="selectedOrder" @close="showPayModal = false" @success="handlePaymentSuccess" />
+    <PaymentModal v-if="showPayModal && selectedOrder" :show="showPayModal" :transaction="selectedOrder" @close="showPayModal = false" @success="handlePaymentSuccess" @stale="router.reload({ only: ['orders', 'counts'], preserveScroll: true })" />
 
     <AppAlertDialog
       :open="!!pendingStatus"

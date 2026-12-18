@@ -1,6 +1,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import CentralLayout from '@/Layouts/CentralLayout.vue';
+import { AppDataTable } from '@/Components/UI';
 import { 
   Building2, 
   TrendingUp, 
@@ -11,6 +12,14 @@ import {
   ArrowRight, 
   ExternalLink 
 } from '@lucide/vue';
+
+const recentColumns = [
+  { key: 'name', label: 'Brand Laundry', class: 'text-slate-400' },
+  { key: 'domain', label: 'Domain', class: 'text-slate-400' },
+  { key: 'plan', label: 'Paket', class: 'text-slate-400' },
+  { key: 'max_branches', label: 'Maks Cabang', class: 'text-slate-400' },
+  { key: 'status', label: 'Status', class: 'text-slate-400' },
+];
 
 defineProps({
   metrics: Object,
@@ -102,58 +111,60 @@ defineProps({
       </div>
 
       <!-- Recent Tenants Table -->
-      <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-black text-white">Brand Laundry Terbaru</h3>
-          <Link href="/superadmin/tenants" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
-            <span>Lihat Semua</span>
-            <ArrowRight class="w-3.5 h-3.5" />
-          </Link>
-        </div>
+      <AppDataTable
+        :columns="recentColumns"
+        :rows="recent_tenants || []"
+        wrapper-class="bg-slate-900 border-slate-800 rounded-3xl shadow-xl"
+        header-class="bg-slate-950/60 border-b border-slate-800"
+        body-class="divide-slate-800/60"
+        row-class="hover:bg-slate-800/40"
+        empty-title="Belum ada brand terdaftar"
+        empty-description="Brand laundry terbaru akan muncul di sini."
+      >
+        <template #toolbar>
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-semibold text-white">Brand Laundry Terbaru</h3>
+            <Link href="/superadmin/tenants" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+              <span>Lihat Semua</span>
+              <ArrowRight class="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </template>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-slate-800 text-slate-400 font-bold uppercase">
-              <tr>
-                <th class="p-3">Brand Laundry</th>
-                <th class="p-3">Domain</th>
-                <th class="p-3">Paket</th>
-                <th class="p-3">Maks Cabang</th>
-                <th class="p-3">Status</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800/60">
-              <tr v-for="t in recent_tenants" :key="t.id" class="hover:bg-slate-800/40">
-                <td class="p-3 font-extrabold text-white text-sm">{{ t.name }}</td>
-                <td class="p-3">
-                  <a 
-                    :href="'http://' + (t.domains[0]?.domain || t.id) + ':8000'" 
-                    target="_blank"
-                    class="font-mono text-indigo-400 hover:underline flex items-center gap-1"
-                  >
-                    <span>{{ t.domains[0]?.domain || '-' }}</span>
-                    <ExternalLink class="w-3 h-3" />
-                  </a>
-                </td>
-                <td class="p-3">
-                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-indigo-950 text-indigo-300 border border-indigo-800">
-                    {{ t.plan }}
-                  </span>
-                </td>
-                <td class="p-3 text-slate-300 font-mono">{{ t.max_branches }} Cabang</td>
-                <td class="p-3">
-                  <span 
-                    class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
-                    :class="t.is_active ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'"
-                  >
-                    {{ t.is_active ? 'Aktif' : 'Suspended' }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <template #cell-name="{ row: t }">
+          <span class="font-semibold text-white text-sm">{{ t.name }}</span>
+        </template>
+
+        <template #cell-domain="{ row: t }">
+          <a
+            :href="'http://' + (t.domains[0]?.domain || t.id) + ':8000'"
+            target="_blank"
+            class="font-mono text-indigo-400 hover:underline flex items-center gap-1"
+          >
+            <span>{{ t.domains[0]?.domain || '-' }}</span>
+            <ExternalLink class="w-3 h-3" />
+          </a>
+        </template>
+
+        <template #cell-plan="{ row: t }">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-indigo-950 text-indigo-300 border border-indigo-800">
+            {{ t.plan }}
+          </span>
+        </template>
+
+        <template #cell-max_branches="{ row: t }">
+          <span class="text-slate-300 font-mono tabular-nums">{{ t.max_branches }} Cabang</span>
+        </template>
+
+        <template #cell-status="{ row: t }">
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase"
+            :class="t.is_active ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'"
+          >
+            {{ t.is_active ? 'Aktif' : 'Suspended' }}
+          </span>
+        </template>
+      </AppDataTable>
     </div>
   </CentralLayout>
 </template>

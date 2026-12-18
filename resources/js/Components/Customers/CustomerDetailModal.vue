@@ -1,8 +1,16 @@
 <script setup>
 import { ref, watch } from 'vue';
-import { AppBadge } from '@/Components/UI';
+import { AppBadge, AppDataTable } from '@/Components/UI';
 import { X, Phone, MapPin, Layers, User } from '@lucide/vue';
 import WhatsAppIcon from '@/Components/Icons/WhatsAppIcon.vue';
+
+const txColumns = [
+  { key: 'invoice_code', label: 'Invoice' },
+  { key: 'entry_date', label: 'Tanggal' },
+  { key: 'status', label: 'Status' },
+  { key: 'payment_status', label: 'Pembayaran' },
+  { key: 'grand_total', label: 'Total', align: 'right' },
+];
 
 const props = defineProps({ show: Boolean, customerId: Number });
 defineEmits(['close']);
@@ -112,45 +120,33 @@ const getStatusBadge = (status) => {
         </div>
 
         <!-- Riwayat Transaksi -->
-        <div class="space-y-2">
-          <div class="overflow-x-auto rounded-xl border border-slate-100">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50/80 text-[10px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                <tr>
-                  <th class="py-2.5 px-3">Invoice</th>
-                  <th class="py-2.5 px-3">Tanggal</th>
-                  <th class="py-2.5 px-3">Status</th>
-                  <th class="py-2.5 px-3">Pembayaran</th>
-                  <th class="py-2.5 px-3 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 font-medium">
-                <tr v-for="tx in detailData.transactions" :key="tx.id" class="hover:bg-slate-50/60 transition-colors">
-                  <td class="py-2.5 px-3">
-                    <span class="font-mono text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">{{ tx.invoice_code }}</span>
-                  </td>
-                  <td class="py-2.5 px-3 text-slate-500 text-[11px] font-normal tabular-nums">{{ tx.entry_date?.slice(0, 10) }}</td>
-                  <td class="py-2.5 px-3">
-                    <span class="px-2 py-0.5 rounded-md font-medium text-[10px] border capitalize" :class="getStatusBadge(tx.status)">{{ tx.status }}</span>
-                  </td>
-                  <td class="py-2.5 px-3">
-                    <AppBadge
-                      :variant="String(tx.payment_status).toLowerCase() === 'lunas' ? 'emerald' : 'rose'"
-                      size="sm"
-                      dot
-                    >
-                      {{ String(tx.payment_status).toLowerCase() === 'lunas' ? 'Lunas' : 'Belum Lunas' }}
-                    </AppBadge>
-                  </td>
-                  <td class="py-2.5 px-3 text-right font-semibold text-slate-800 tabular-nums">{{ formatCurrency(tx.grand_total) }}</td>
-                </tr>
-                <tr v-if="!detailData.transactions?.length">
-                  <td colspan="5" class="py-10 text-center text-slate-400 text-xs font-normal">Belum ada riwayat transaksi untuk pelanggan ini</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <AppDataTable
+          :columns="txColumns"
+          :rows="detailData.transactions || []"
+          wrapper-class="rounded-xl border-slate-100 shadow-none"
+          empty-title="Belum ada riwayat transaksi"
+          empty-description="Belum ada riwayat transaksi untuk pelanggan ini."
+        >
+          <template #cell-invoice_code="{ row: tx }">
+            <span class="font-mono text-[11px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md tabular-nums">
+              {{ tx.invoice_code }}
+            </span>
+          </template>
+          <template #cell-entry_date="{ row: tx }">
+            <span class="text-slate-500 text-[11px] font-normal tabular-nums">{{ tx.entry_date?.slice(0, 10) }}</span>
+          </template>
+          <template #cell-status="{ row: tx }">
+            <span class="px-2 py-0.5 rounded-md font-medium text-[10px] border capitalize" :class="getStatusBadge(tx.status)">{{ tx.status }}</span>
+          </template>
+          <template #cell-payment_status="{ row: tx }">
+            <AppBadge :variant="String(tx.payment_status).toLowerCase() === 'lunas' ? 'emerald' : 'rose'" size="sm" dot>
+              {{ String(tx.payment_status).toLowerCase() === 'lunas' ? 'Lunas' : 'Belum Lunas' }}
+            </AppBadge>
+          </template>
+          <template #cell-grand_total="{ row: tx }">
+            <span class="font-semibold text-slate-800 tabular-nums">{{ formatCurrency(tx.grand_total) }}</span>
+          </template>
+        </AppDataTable>
       </div>
     </div>
   </div>

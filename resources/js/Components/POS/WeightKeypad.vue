@@ -145,7 +145,8 @@ const handleConfirm = () => {
             <div class="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1 px-1">Jumlah Potong (Pcs)</div>
             <input 
               v-model.number="pieceCount" 
-              type="number" 
+              type="number"
+              inputmode="numeric"
               min="0"
               placeholder="Misal: 12 potong"
               class="w-full px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-hidden focus:border-indigo-500 transition-colors"

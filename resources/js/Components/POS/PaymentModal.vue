@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import axios from 'axios';
 import { X, Check, Banknote, QrCode, Clock, Loader2, Sparkles, Coins, Flower2 } from '@lucide/vue';
 import PaymentCashForm from '@/Components/POS/PaymentCashForm.vue';
-import { AppSwitch } from '@/Components/UI';
+import { AppButton, AppSwitch } from '@/Components/UI';
 import { useToast } from '@/composables/useToast';
 
 const toast = useToast();
@@ -16,7 +16,7 @@ const props = defineProps({
   isSubmitting: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['close', 'submit', 'success']);
+const emit = defineEmits(['close', 'submit', 'success', 'stale']);
 const selectedMethodId = ref(1), amountPaid = ref(0), paymentStatus = ref('belum_lunas');
 const perfumeName = ref('Lavender'), isProcessingSettlement = ref(false), settlementIdempotencyKey = ref(null);
 const completeOrder = ref(true);
@@ -79,6 +79,10 @@ const handleSubmit = async () => {
         ? 'Sesi keamanan kedaluwarsa, silakan muat ulang halaman.'
         : (e?.response?.data?.message || e.message || 'Gagal memproses pelunasan');
       toast.error(msg);
+      if (/sudah berstatus lunas|sudah dibatalkan/i.test(msg)) {
+        emit('stale');
+        emit('close');
+      }
     } finally {
       isProcessingSettlement.value = false;
     }
@@ -219,12 +223,18 @@ const handleSubmit = async () => {
       </div>
 
       <!-- Footer (Sticky) -->
-      <div class="px-5 py-3.5 border-t border-slate-100 bg-white shrink-0 flex items-center gap-2.5">
-        <button type="button" @click="$emit('close')" class="px-4 h-12 rounded-2xl border border-slate-200 hover:bg-slate-100 text-slate-600 font-semibold text-xs sm:text-sm transition-colors cursor-pointer">Batal</button>
-        <button id="btn-submit-payment" type="button" @click="handleSubmit" :disabled="isSubmitting || isProcessingSettlement" class="flex-1 h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-200/50 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer">
-          <Loader2 v-if="isSubmitting || isProcessingSettlement" class="w-5 h-5 animate-spin" />
-          <span v-else>{{ submitButtonLabel }}</span>
-        </button>
+      <div class="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white shrink-0 flex items-center gap-2.5">
+        <AppButton variant="secondary" size="md" class="h-12" @click="$emit('close')">Batal</AppButton>
+        <AppButton
+          id="btn-submit-payment"
+          variant="primary"
+          size="md"
+          :loading="isSubmitting || isProcessingSettlement"
+          class="flex-1 h-12 shadow-md shadow-indigo-200/50"
+          @click="handleSubmit"
+        >
+          {{ submitButtonLabel }}
+        </AppButton>
       </div>
     </div>
   </div>

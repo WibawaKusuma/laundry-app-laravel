@@ -12,6 +12,8 @@ const props = defineProps({
   emptyTitle: { type: String, default: 'Belum ada data' },
   emptyDescription: { type: String, default: 'Data akan muncul di sini setelah ditambahkan.' },
   wrapperClass: { type: String, default: '' },
+  headerClass: { type: String, default: '' },
+  bodyClass: { type: String, default: '' },
   rowClass: { type: String, default: '' },
 });
 
@@ -29,7 +31,7 @@ const emit = defineEmits(['rowClick']);
     <div v-if="rows.length > 0" class="overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-slate-50/80 border-b border-slate-100">
+          <tr :class="cn('bg-slate-50/80 border-b border-slate-100', headerClass)">
             <th
               v-for="col in columns"
               :key="col.key"
@@ -44,7 +46,7 @@ const emit = defineEmits(['rowClick']);
             </th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 text-xs">
+        <tbody :class="cn('divide-y divide-slate-100 text-xs', bodyClass)">
           <tr
             v-for="(row, index) in rows"
             :key="row[rowKey] ?? index"

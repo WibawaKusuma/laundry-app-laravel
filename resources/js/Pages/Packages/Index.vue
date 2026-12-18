@@ -4,8 +4,17 @@ import { Head, router, Link } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import PackageModal from '@/Components/Packages/PackageModal.vue';
 import PackageKPICards from '@/Components/Packages/PackageKPICards.vue';
-import { AppBadge, AppSwitch } from '@/Components/UI';
+import { AppBadge, AppButton, AppDataTable, AppSwitch } from '@/Components/UI';
 import { Tag, Plus, Search, Clock, Zap, Edit3 } from '@lucide/vue';
+
+const packageColumns = [
+  { key: 'name', label: 'Paket Layanan' },
+  { key: 'category', label: 'Kategori' },
+  { key: 'price', label: 'Tarif / Harga' },
+  { key: 'duration', label: 'Durasi Kerja', align: 'center' },
+  { key: 'status', label: 'Status', align: 'center' },
+  { key: 'actions', label: 'Aksi', align: 'right' },
+];
 
 const props = defineProps({
   packages: Object,
@@ -59,13 +68,15 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
           </h1>
           <p class="text-xs text-slate-500 mt-0.5 font-normal">Daftar katalog tarif kiloan, satuan khusus, dan durasi pengerjaan cucian</p>
         </div>
-        <button 
+        <AppButton
+          variant="primary"
+          size="md"
+          :icon="Plus"
+          class="h-11 rounded-xl self-start sm:self-auto shrink-0"
           @click="openAddModal"
-          class="h-11 px-4 sm:px-5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-xs shadow-indigo-200 transition-all flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
         >
-          <Plus class="w-4 h-4" />
-          <span>Tambah Paket Baru</span>
-        </button>
+          Tambah Paket Baru
+        </AppButton>
       </div>
 
       <!-- KPI Summary Cards Component -->
@@ -108,117 +119,93 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
       </div>
 
       <!-- Package Data Table -->
-      <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
-            <thead class="bg-slate-50/80 text-slate-400 font-semibold border-b border-slate-100 uppercase tracking-wider text-[10px]">
-              <tr>
-                <th class="p-4">Paket Layanan</th>
-                <th class="p-4">Kategori</th>
-                <th class="p-4">Tarif / Harga</th>
-                <th class="p-4 text-center">Durasi Kerja</th>
-                <th class="p-4 text-center">Status</th>
-                <th class="p-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 font-medium">
-              <tr v-for="pkg in packages.data" :key="pkg.id" class="hover:bg-slate-50/70 transition-colors">
-                <!-- Package Name & Service Type -->
-                <td class="p-4">
-                  <div>
-                    <span class="font-semibold text-slate-800 block text-xs sm:text-sm">{{ pkg.name }}</span>
-                    <span v-if="pkg.service_type" class="text-[11px] text-indigo-600 font-normal">
-                      Proses: {{ pkg.service_type.name }}
-                    </span>
-                    <span v-else class="text-[10px] text-slate-400 font-normal">ID: #{{ pkg.id }}</span>
-                  </div>
-                </td>
-
-                <!-- Category -->
-                <td class="p-4">
-                  <AppBadge variant="slate" size="sm">
-                    {{ pkg.category?.name || 'Umum' }}
-                  </AppBadge>
-                </td>
-
-                <!-- Price & Unit -->
-                <td class="p-4">
-                  <div class="font-semibold text-slate-900 text-xs sm:text-sm">
-                    {{ formatRupiah(pkg.price) }}
-                    <span class="text-[10px] font-normal text-slate-400 ml-0.5">/ {{ pkg.unit?.name || 'unit' }}</span>
-                  </div>
-                </td>
-
-                <!-- Duration Badge -->
-                <td class="p-4 text-center">
-                  <AppBadge :variant="pkg.duration_hours <= 4 ? 'rose' : 'slate'" size="sm">
-                    <Zap v-if="pkg.duration_hours <= 4" class="w-3 h-3 text-rose-500" />
-                    <Clock v-else class="w-3 h-3 text-slate-400" />
-                    {{ pkg.duration_hours }} Jam ({{ (pkg.duration_hours / 24).toFixed(pkg.duration_hours % 24 === 0 ? 0 : 1) }}h)
-                  </AppBadge>
-                </td>
-
-                <!-- Status Switch -->
-                <td class="p-4 text-center">
-                  <div class="inline-flex items-center justify-center gap-2">
-                    <AppSwitch
-                      :model-value="Boolean(pkg.is_active)"
-                      :title="pkg.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
-                      @update:model-value="toggleStatus(pkg.id)"
-                    />
-                    <span 
-                      class="text-[11px] font-medium hidden sm:inline-block w-14 text-left select-none"
-                      :class="pkg.is_active ? 'text-slate-700' : 'text-slate-400'"
-                    >
-                      {{ pkg.is_active ? 'Aktif' : 'Nonaktif' }}
-                    </span>
-                  </div>
-                </td>
-
-                <!-- Edit Action -->
-                <td class="p-4 text-right">
-                  <button 
-                    @click="openEditModal(pkg)"
-                    class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer inline-flex items-center justify-center"
-                    title="Edit Paket"
-                  >
-                    <Edit3 class="w-4 h-4" />
-                  </button>
-                </td>
-              </tr>
-
-              <tr v-if="!packages.data || packages.data.length === 0">
-                <td colspan="6" class="p-8 text-center text-slate-400">
-                  <Tag class="w-8 h-8 mx-auto text-slate-300 mb-2" />
-                  <p class="font-semibold text-xs text-slate-600">Tidak ada paket layanan ditemukan</p>
-                  <p class="text-[11px] mt-0.5 font-normal">Coba sesuaikan kata kunci pencarian atau kategori filter.</p>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination -->
-        <div v-if="packages.links && packages.links.length > 3" class="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
-          <div class="text-[11px] text-slate-500 font-normal">
-            Menampilkan {{ packages.from || 0 }} - {{ packages.to || 0 }} dari {{ packages.total }} paket
+      <AppDataTable
+        :columns="packageColumns"
+        :rows="packages.data || []"
+        wrapper-class="rounded-2xl sm:rounded-3xl shadow-2xs"
+        empty-title="Tidak ada paket layanan ditemukan"
+        empty-description="Coba sesuaikan kata kunci pencarian atau kategori filter."
+      >
+        <template #cell-name="{ row: pkg }">
+          <div>
+            <span class="font-semibold text-slate-800 block text-xs sm:text-sm">{{ pkg.name }}</span>
+            <span v-if="pkg.service_type" class="text-[11px] text-indigo-600 font-normal">
+              Proses: {{ pkg.service_type.name }}
+            </span>
+            <span v-else class="text-[10px] text-slate-400 font-normal">ID: #{{ pkg.id }}</span>
           </div>
-          <div class="flex items-center gap-1">
-            <Link 
-              v-for="(link, i) in packages.links" 
-              :key="i"
-              :href="link.url || '#'"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[32px] flex items-center justify-center"
-              :class="[
-                link.active ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-white',
-                !link.url ? 'opacity-40 pointer-events-none' : ''
-              ]"
-              v-html="link.label"
-              preserve-scroll
+        </template>
+
+        <template #cell-category="{ row: pkg }">
+          <AppBadge variant="slate" size="sm">
+            {{ pkg.category?.name || 'Umum' }}
+          </AppBadge>
+        </template>
+
+        <template #cell-price="{ row: pkg }">
+          <div class="font-semibold text-slate-900 text-xs sm:text-sm tabular-nums">
+            {{ formatRupiah(pkg.price) }}
+            <span class="text-[10px] font-normal text-slate-400 ml-0.5">/ {{ pkg.unit?.name || 'unit' }}</span>
+          </div>
+        </template>
+
+        <template #cell-duration="{ row: pkg }">
+          <AppBadge :variant="pkg.duration_hours <= 4 ? 'rose' : 'slate'" size="sm">
+            <Zap v-if="pkg.duration_hours <= 4" class="w-3 h-3 text-rose-500" />
+            <Clock v-else class="w-3 h-3 text-slate-400" />
+            {{ pkg.duration_hours }} Jam ({{ (pkg.duration_hours / 24).toFixed(pkg.duration_hours % 24 === 0 ? 0 : 1) }}h)
+          </AppBadge>
+        </template>
+
+        <template #cell-status="{ row: pkg }">
+          <div class="inline-flex items-center justify-center gap-2">
+            <AppSwitch
+              :model-value="Boolean(pkg.is_active)"
+              :title="pkg.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
+              @update:model-value="toggleStatus(pkg.id)"
             />
+            <span
+              class="text-[11px] font-medium hidden sm:inline-block w-14 text-left select-none"
+              :class="pkg.is_active ? 'text-slate-700' : 'text-slate-400'"
+            >
+              {{ pkg.is_active ? 'Aktif' : 'Nonaktif' }}
+            </span>
           </div>
-        </div>
-      </div>
+        </template>
+
+        <template #cell-actions="{ row: pkg }">
+          <button
+            type="button"
+            @click="openEditModal(pkg)"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition-all cursor-pointer inline-flex items-center justify-center"
+            title="Edit Paket"
+          >
+            <Edit3 class="w-4 h-4" />
+          </button>
+        </template>
+
+        <template #footer v-if="packages.links && packages.links.length > 3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="text-[11px] text-slate-500 font-normal">
+              Menampilkan {{ packages.from || 0 }} - {{ packages.to || 0 }} dari {{ packages.total }} paket
+            </div>
+            <div class="flex items-center gap-1">
+              <Link
+                v-for="(link, i) in packages.links"
+                :key="i"
+                :href="link.url || '#'"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all min-h-[32px] flex items-center justify-center"
+                :class="[
+                  link.active ? 'bg-indigo-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-white',
+                  !link.url ? 'opacity-40 pointer-events-none' : ''
+                ]"
+                v-html="link.label"
+                preserve-scroll
+              />
+            </div>
+          </div>
+        </template>
+      </AppDataTable>
     </div>
 
     <!-- Modal Form -->
