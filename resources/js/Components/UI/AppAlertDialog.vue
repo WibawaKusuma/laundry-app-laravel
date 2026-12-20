@@ -8,7 +8,6 @@ import {
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogCancel,
-  AlertDialogAction,
 } from 'reka-ui';
 import { AlertTriangle, Info, Trash2 } from '@lucide/vue';
 import AppButton from './AppButton.vue';
@@ -92,16 +91,14 @@ const confirmButtonVariant = computed(() => {
                 {{ cancelText }}
               </AppButton>
             </AlertDialogCancel>
-            <AlertDialogAction as-child>
-              <AppButton
-                :variant="confirmButtonVariant"
-                class="flex-1"
-                :loading="isBusy"
-                @click.prevent="emit('confirm')"
-              >
-                {{ confirmText }}
-              </AppButton>
-            </AlertDialogAction>
+            <AppButton
+              :variant="confirmButtonVariant"
+              class="flex-1"
+              :loading="isBusy"
+              @click="emit('confirm')"
+            >
+              {{ confirmText }}
+            </AppButton>
           </div>
         </div>
       </AlertDialogContent>

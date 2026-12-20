@@ -50,7 +50,15 @@ const selectCategory = (catId) => {
 
 const openAddModal = () => { editingPackage.value = null; showModal.value = true; };
 const openEditModal = (pkg) => { editingPackage.value = pkg; showModal.value = true; };
-const toggleStatus = (id) => router.post(`/packages/${id}/toggle-active`, {}, { preserveScroll: true });
+const togglingId = ref(null);
+const toggleStatus = (id) => {
+  if (togglingId.value === id) return;
+  togglingId.value = id;
+  router.post(`/packages/${id}/toggle-active`, {}, {
+    preserveScroll: true,
+    onFinish: () => { togglingId.value = null; },
+  });
+};
 const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
 </script>
 
@@ -161,6 +169,7 @@ const formatRupiah = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID');
           <div class="inline-flex items-center justify-center gap-2">
             <AppSwitch
               :model-value="Boolean(pkg.is_active)"
+              :disabled="togglingId === pkg.id"
               :title="pkg.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
               @update:model-value="toggleStatus(pkg.id)"
             />

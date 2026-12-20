@@ -80,3 +80,25 @@ Sistem ini menggunakan pemisahan domain multi-tenant:
   ```bash
   npm run build
   ```
+
+---
+
+## 🏢 Alur Bisnis SaaS & Multi-Tenant (Komersial)
+
+### 1. Alur Onboarding Klien Baru
+1. **Website & CTA WhatsApp**: Calon klien melihat informasi paket di website utama, lalu menghubungi CS melalui CTA WhatsApp.
+2. **Form Data & Provisioning**: Setelah sepakat, klien mengisi form pendaftaran, lalu Superadmin membuatkan tenant melalui `/superadmin/tenants` (memilih paket & durasi awal: Trial 14 hari, 1/3/6/12 bulan).
+3. **Kirim Kredensial**: Setelah database tenant terbuat otomatis, Superadmin menyalin **Template Pesan WA Kredensial** (domain login, username, password awal) untuk dikirim ke klien.
+
+### 2. Paket Dinamis & Batasan Kuota (`/superadmin/plans`)
+Aturan paket disimpan dinamis di tabel Central `plans` (tidak di-hardcode):
+* **Kuota Cabang & User**: Membatasi jumlah cabang aktif (`BranchController`) dan karyawan aktif (`StaffController`).
+* **Pembatasan Modul & Fitur**: Modul di sidebar dan route tenant otomatis mengikuti `allowed_modules` dan `allowed_features` pada paket yang dipilih.
+
+### 3. Siklus Masa Langganan (`subscription_expires_at`)
+* **H-14 Sebelum Expired**: Banner pengingat sisa hari muncul otomatis di header aplikasi tenant.
+* **Setelah Expired**: Modul transaksi inti (**Kasir POS**, input order/shift/pengeluaran baru) otomatis dikunci (*read-only lock*), sementara data historis & laporan tetap dapat dilihat Owner hingga diperpanjang lewat `/superadmin/tenants`.
+
+### 4. Pengaturan Brand & Audit Owner
+* **Profil Brand (`/settings/brand`)**: Owner dapat mengubah nama usaha, footer struk, mengunggah logo brand, dan mengatur saklar fitur yang diizinkan paketnya.
+* **Log Aktivitas (`/settings/audit-logs`)**: Rekam jejak login, void pengeluaran, dan perubahan pengaturan toko.

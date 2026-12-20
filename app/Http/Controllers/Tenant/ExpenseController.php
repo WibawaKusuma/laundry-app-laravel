@@ -9,6 +9,7 @@ use App\Http\Requests\Tenant\ExpenseRequest;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\PaymentMethod;
+use App\Services\ActivityLogger;
 use App\Services\BranchContextService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -36,20 +37,26 @@ class ExpenseController extends Controller
     {
         $branchId = BranchContextService::resolveBranchId($request->user());
         $month = (string) $request->query('month', date('Y-m'));
+        $categoryId = $request->query('expense_category_id');
         $category = $request->query('category');
         $search = $request->query('q');
 
         [$startDate, $endDate] = $this->resolveMonthRange($month);
 
-        $query = Expense::with(['user', 'paymentMethod'])
+        $query = Expense::with(['user', 'paymentMethod', 'expenseCategory'])
             ->forBranch($branchId)
             ->where('is_void', false)
             ->whereBetween('expense_date', [$startDate, $endDate]);
 
         $categories = $this->getActiveCategories();
 
-        if ($category && in_array($category, $categories, true)) {
-            $query->where('category', $category);
+        if ($categoryId) {
+            $query->where('expense_category_id', (int) $categoryId);
+        } elseif ($category) {
+            $query->where(function ($q) use ($category) {
+                $q->whereHas('expenseCategory', fn ($cq) => $cq->where('name', $category))
+                    ->orWhere('category', $category);
+            });
         }
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -57,12 +64,23 @@ class ExpenseController extends Controller
             });
         }
 
+        $expenses = $query->orderByDesc('expense_date')->orderByDesc('id')->paginate(15)->withQueryString();
+        $expenses->through(function ($exp) {
+            $exp->category = $exp->expenseCategory?->name ?? $exp->category;
+            return $exp;
+        });
+
         return Inertia::render('Expenses/Index', [
-            'expenses' => $query->orderByDesc('expense_date')->orderByDesc('id')->paginate(15)->withQueryString(),
+            'expenses' => $expenses,
             'categories' => $categories,
             'payment_methods' => DB::table('payment_methods')->where('is_active', true)->get(),
             'summary' => $this->calculateSummary($branchId, $month),
-            'filters' => ['month' => $month, 'category' => $category, 'q' => $search],
+            'filters' => [
+                'month' => $month,
+                'expense_category_id' => $categoryId ? (int) $categoryId : null,
+                'category' => $category,
+                'q' => $search,
+            ],
         ]);
     }
 
@@ -84,6 +102,9 @@ class ExpenseController extends Controller
             ->first();
 
         $defaultMethodId = PaymentMethod::cashMethodIds()[0] ?? DB::table('payment_methods')->orderBy('id')->value('id');
+        $categoryModel = !empty($validated['expense_category_id'])
+            ? ExpenseCategory::findOrFail($validated['expense_category_id'])
+            : ExpenseCategory::where('name', $validated['category'])->first();
 
         Expense::create([
             'branch_id' => $branchId,
@@ -91,7 +112,8 @@ class ExpenseController extends Controller
             'cash_shift_id' => $activeShift?->id,
             'payment_method_id' => $validated['payment_method_id'] ?? $defaultMethodId,
             'expense_date' => $validated['expense_date'],
-            'category' => $validated['category'],
+            'expense_category_id' => $categoryModel?->id,
+            'category' => $categoryModel?->name ?? $validated['category'],
             'description' => trim($validated['description']),
             'amount' => $validated['amount'],
             'notes' => $validated['notes'] ?? null,
@@ -118,6 +140,8 @@ class ExpenseController extends Controller
             'voided_by' => $request->user()?->id,
             'void_reason' => trim((string) $request->input('reason', 'Dibatalkan oleh operator')),
         ]);
+
+        ActivityLogger::log('expense.void', "Void pengeluaran '{$expense->description}' sebesar Rp " . number_format((float) $expense->amount, 0, ',', '.'), 'Expense', $expense->id, $branchId);
 
         return back()->with('success', 'Data pengeluaran berhasil dibatalkan (void).');
     }
@@ -158,7 +182,16 @@ class ExpenseController extends Controller
 
     private function getActiveCategories(): array
     {
-        $fromDb = ExpenseCategory::where('is_active', true)->orderBy('id')->pluck('name')->all();
-        return !empty($fromDb) ? $fromDb : self::CATEGORIES;
+        $fromDb = ExpenseCategory::where('is_active', true)
+            ->orderBy('id')
+            ->get(['id', 'name'])
+            ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])
+            ->all();
+
+        if (!empty($fromDb)) {
+            return $fromDb;
+        }
+
+        return array_map(fn ($name, $idx) => ['id' => $idx + 1, 'name' => $name], self::CATEGORIES, array_keys(self::CATEGORIES));
     }
 }

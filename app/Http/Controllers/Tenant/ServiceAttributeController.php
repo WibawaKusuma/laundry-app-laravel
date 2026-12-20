@@ -22,12 +22,13 @@ class ServiceAttributeController extends Controller
     {
         $expenseUsage = DB::table('expenses')
             ->where('is_void', false)
-            ->select('category', DB::raw('COUNT(*) as total'))
-            ->groupBy('category')
-            ->pluck('total', 'category');
+            ->whereNotNull('expense_category_id')
+            ->select('expense_category_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('expense_category_id')
+            ->pluck('total', 'expense_category_id');
 
         $expenseCategories = ExpenseCategory::orderBy('id')->get()->map(function ($cat) use ($expenseUsage) {
-            $cat->packages_count = (int) ($expenseUsage[$cat->name] ?? 0);
+            $cat->packages_count = (int) ($expenseUsage[$cat->id] ?? 0);
             return $cat;
         });
 
@@ -140,13 +141,22 @@ class ServiceAttributeController extends Controller
         }
 
         $cat->update(['name' => $name]);
+        DB::table('expenses')->where('expense_category_id', $id)->update(['category' => $name]);
         return back()->with('success', "Kategori pengeluaran '{$cat->name}' berhasil diperbarui.");
     }
 
     public function destroyExpenseCategory(int $id): RedirectResponse
     {
         $cat = ExpenseCategory::findOrFail($id);
-        $usageCount = DB::table('expenses')->where('is_void', false)->where('category', $cat->name)->count();
+        $usageCount = DB::table('expenses')
+            ->where('is_void', false)
+            ->where(function ($q) use ($id, $cat) {
+                $q->where('expense_category_id', $id)
+                    ->orWhere(function ($q2) use ($cat) {
+                        $q2->whereNull('expense_category_id')->where('category', $cat->name);
+                    });
+            })
+            ->count();
         if ($usageCount > 0) {
             return back()->with('error', "Kategori '{$cat->name}' tidak dapat dihapus karena masih digunakan oleh {$usageCount} catatan pengeluaran.");
         }

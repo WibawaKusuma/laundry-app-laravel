@@ -4,7 +4,7 @@ import { usePage, Link, router } from '@inertiajs/vue3';
 import { 
   Store, ShoppingBag, Layers, Users, UserCheck, Wallet, FileText, 
   Menu, X, CheckCircle2, AlertCircle, LogOut, Building2, 
-  Coins, ChevronLeft, ChevronRight, Tag, Sliders 
+  Coins, ChevronLeft, ChevronRight, Tag, Sliders, History 
 } from '@lucide/vue';
 import { AppToaster } from '@/Components/UI';
 import TenantLogo from '@/Components/Icons/TenantLogo.vue';
@@ -25,9 +25,16 @@ const configs = computed(() => page.props.configs || {});
 const flash = computed(() => page.props.flash || {});
 const isOwner = computed(() => user.value.role === 'owner');
 
+const subscription = computed(() => page.props.subscription || null);
+const allowedPlanModules = computed(() => page.props.plan?.allowed_modules || null);
+
 const navSections = computed(() => {
   const perms = user.value.permissions || [];
-  const has = (code) => isOwner.value || perms.includes(code);
+  const planModules = allowedPlanModules.value;
+  const has = (code) => {
+    const allowedByPlan = !planModules || planModules.includes(code);
+    return allowedByPlan && (isOwner.value || perms.includes(code));
+  };
   const sections = [];
 
   const operasional = [];
@@ -49,6 +56,8 @@ const navSections = computed(() => {
   if (has('reports')) manajemen.push({ name: 'Laporan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') });
   if (has('branches')) manajemen.push({ name: 'Kelola Cabang', href: '/branches', icon: Building2, current: page.url.startsWith('/branches') });
   if (has('staff')) manajemen.push({ name: 'Karyawan', href: '/staff', icon: Users, current: page.url.startsWith('/staff') });
+  if (isOwner.value && has('settings')) manajemen.push({ name: 'Profil Brand', href: '/settings/brand', icon: Store, current: page.url.startsWith('/settings/brand') });
+  if (isOwner.value && has('settings')) manajemen.push({ name: 'Log Aktivitas', href: '/settings/audit-logs', icon: History, current: page.url.startsWith('/settings/audit-logs') });
   if (manajemen.length) sections.push({ title: 'Manajemen', items: manajemen });
 
   return sections;
@@ -206,6 +215,27 @@ const handleLogout = () => {
         class="flex flex-col transition-all duration-200 min-h-0"
         :class="page.url.startsWith('/pos') ? 'flex-1 p-2 sm:p-3 lg:p-3.5 xl:p-4 lg:h-full lg:overflow-hidden' : 'flex-1 lg:flex-none p-4 sm:p-6 lg:p-8'"
       >
+        <!-- Subscription Expiry / Grace Warning Banner -->
+        <div
+          v-if="subscription?.is_expired"
+          class="mb-4 px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-2.5 shrink-0"
+        >
+          <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
+          <span>
+            <strong class="font-semibold">Langganan berakhir ({{ subscription.expires_at }}).</strong>
+            Modul Kasir POS dan transaksi baru dikunci sementara. Hubungi CS/Admin untuk perpanjangan paket.
+          </span>
+        </div>
+        <div
+          v-else-if="subscription?.is_expiring_soon"
+          class="mb-4 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm flex items-center gap-2.5 shrink-0"
+        >
+          <AlertCircle class="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            <strong class="font-semibold">Pengingat Langganan:</strong>
+            Masa aktif paket berakhir dalam <strong class="tabular-nums">{{ subscription.days_remaining }} hari</strong> ({{ subscription.expires_at }}). Segera perpanjang agar operasional kasir tidak terhenti.
+          </span>
+        </div>
         <slot />
       </main>
     </div>

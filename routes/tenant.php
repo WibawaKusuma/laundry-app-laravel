@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Tenant\AuditLogController;
 use App\Http\Controllers\Tenant\AuthController;
 use App\Http\Controllers\Tenant\BranchController;
+use App\Http\Controllers\Tenant\BrandSettingsController;
 use App\Http\Controllers\Tenant\CashShiftController;
 use App\Http\Controllers\Tenant\CustomerController;
 use App\Http\Controllers\Tenant\ExpenseController;
@@ -31,8 +33,8 @@ Route::middleware([
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
 
-    // POS Routes (Protected by module:pos)
-    Route::middleware(['module:pos'])->group(function () {
+    // POS Routes (Protected by module:pos & subscription.active)
+    Route::middleware(['module:pos', 'subscription.active'])->group(function () {
         Route::get('/pos', [POSController::class, 'index'])->name('pos.index');
         Route::get('/pos/customers/search', [POSController::class, 'searchCustomers'])->name('pos.customers.search');
         Route::post('/pos/calculate', [POSController::class, 'calculate'])
@@ -67,20 +69,26 @@ Route::middleware([
     Route::middleware(['module:orders'])->group(function () {
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{id}', [OrderController::class, 'show'])->name('orders.show');
-        Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+        Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])
+            ->name('orders.status')
+            ->middleware('subscription.active');
     });
 
     // Operational Expenses (Protected by module:expenses & feature:expenses)
     Route::middleware(['module:expenses', 'feature:expenses'])->group(function () {
         Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
-        Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+        Route::post('/expenses', [ExpenseController::class, 'store'])
+            ->name('expenses.store')
+            ->middleware('subscription.active');
         Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
     });
 
     // Cash Shifts (Protected by module:shifts)
     Route::middleware(['module:shifts'])->group(function () {
         Route::get('/shifts', [CashShiftController::class, 'index'])->name('shifts.index');
-        Route::post('/shifts/open', [CashShiftController::class, 'open'])->name('shifts.open');
+        Route::post('/shifts/open', [CashShiftController::class, 'open'])
+            ->name('shifts.open')
+            ->middleware('subscription.active');
         Route::post('/shifts/{id}/close', [CashShiftController::class, 'close'])->name('shifts.close');
         Route::post('/shifts/toggle-require', [CashShiftController::class, 'toggleRequireOpen'])
             ->name('shifts.toggle-require')
@@ -97,6 +105,15 @@ Route::middleware([
 
     // Master Atribut Layanan (Protected by module:settings)
     Route::middleware(['module:settings'])->group(function () {
+        Route::get('/settings/brand', [BrandSettingsController::class, 'index'])
+            ->name('settings.brand')
+            ->middleware('role:owner');
+        Route::post('/settings/brand', [BrandSettingsController::class, 'update'])
+            ->name('settings.brand.update')
+            ->middleware('role:owner');
+        Route::get('/settings/audit-logs', [AuditLogController::class, 'index'])
+            ->name('settings.audit-logs')
+            ->middleware('role:owner');
         Route::get('/settings/services', [ServiceAttributeController::class, 'index'])->name('settings.services');
         Route::post('/settings/categories', [ServiceAttributeController::class, 'storeCategory'])->name('settings.categories.store');
         Route::put('/settings/categories/{id}', [ServiceAttributeController::class, 'updateCategory'])->name('settings.categories.update');

@@ -22,14 +22,14 @@ const expenseToDelete = ref(null);
 
 const searchQuery = ref(props.filters.q || '');
 const activeMonth = ref(props.filters.month || new Date().toISOString().slice(0, 7));
-const activeCategory = ref(props.filters.category || '');
+const activeCategory = ref(props.filters.expense_category_id ? String(props.filters.expense_category_id) : '');
 
 let searchTimer = null;
 const applyFilters = () => {
   router.get('/expenses', {
     q: searchQuery.value || undefined,
     month: activeMonth.value || undefined,
-    category: activeCategory.value || undefined,
+    expense_category_id: activeCategory.value || undefined,
   }, { 
     preserveState: true, 
     replace: true, 
@@ -54,14 +54,18 @@ const confirmDelete = (exp) => {
   showDeleteModal.value = true;
 };
 
+const isDeleting = ref(false);
+
 const executeDelete = () => {
-  if (!expenseToDelete.value) return;
+  if (!expenseToDelete.value || isDeleting.value) return;
+  isDeleting.value = true;
   router.delete(`/expenses/${expenseToDelete.value.id}`, {
     preserveScroll: true,
     onSuccess: () => {
       showDeleteModal.value = false;
       expenseToDelete.value = null;
     },
+    onFinish: () => { isDeleting.value = false; },
   });
 };
 </script>
@@ -114,7 +118,7 @@ const executeDelete = () => {
             <!-- Category Dropdown -->
             <AppSelect
               v-model="activeCategory"
-              :options="[{ value: '', label: 'Semua Kategori' }, ...categories.map(c => ({ value: c, label: c }))]"
+              :options="[{ value: '', label: 'Semua Kategori' }, ...categories.map(c => ({ value: String(c.id), label: c.name }))]"
               size="sm"
               trigger-class="rounded-xl bg-slate-50 min-h-[42px] min-w-[155px]"
               @change="applyFilters"
@@ -158,7 +162,8 @@ const executeDelete = () => {
       title="Hapus Catatan Pengeluaran?"
       confirm-text="Ya, Hapus"
       variant="danger"
-      @close="showDeleteModal = false"
+      :loading="isDeleting"
+      @close="!isDeleting && (showDeleteModal = false)"
       @confirm="executeDelete"
     >
       <template #description>

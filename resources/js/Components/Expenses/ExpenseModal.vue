@@ -26,7 +26,7 @@ const getDefaultPaymentMethodId = () => {
 
 const form = useForm({
   expense_date: new Date().toISOString().slice(0, 10),
-  category: props.categories[0] || 'Operasional',
+  expense_category_id: props.categories[0]?.id ? String(props.categories[0].id) : '',
   payment_method_id: getDefaultPaymentMethodId(),
   description: '',
   amount: '',
@@ -106,12 +106,12 @@ const submit = () => {
               <span>Kategori</span>
             </label>
             <AppSelect
-              v-model="form.category"
-              :options="categories"
+              v-model="form.expense_category_id"
+              :options="categories.map(c => ({ value: String(c.id), label: c.name }))"
               placeholder="Pilih kategori"
               trigger-class="w-full"
             />
-            <div v-if="form.errors.category" class="text-rose-500 text-[11px] mt-1">{{ form.errors.category }}</div>
+            <div v-if="form.errors.expense_category_id || form.errors.category" class="text-rose-500 text-[11px] mt-1">{{ form.errors.expense_category_id || form.errors.category }}</div>
           </div>
         </div>
 

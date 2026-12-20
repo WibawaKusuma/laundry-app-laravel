@@ -73,18 +73,12 @@ const getRowAction = (order) => {
       onClick: () => emit('completeOrder', order),
     };
   }
-  if (order.status === 'selesai' && order.payment_status === 'lunas') {
-    return {
-      label: 'Lihat',
-      title: 'Lihat Detail Pembayaran & Order',
-      icon: ReceiptText,
-      variant: 'success',
-      onClick: () => emit('openDetail', order),
-    };
-  }
   return {
     label: 'Lihat',
-    title: 'Lihat Detail Order',
+    title:
+      order.status === 'selesai' && order.payment_status === 'lunas'
+        ? 'Lihat Detail Pembayaran & Order'
+        : 'Lihat Detail Order',
     icon: ReceiptText,
     variant: 'secondary',
     onClick: () => emit('openDetail', order),
@@ -161,12 +155,13 @@ const getRowAction = (order) => {
     </template>
 
     <template #cell-actions="{ row: order }">
-      <div class="inline-flex items-center justify-end">
+      <div class="flex items-center justify-end">
         <AppButton
           :variant="getRowAction(order).variant"
           size="xs"
           :icon="getRowAction(order).icon"
           :title="getRowAction(order).title"
+          class="w-[104px]"
           @click="getRowAction(order).onClick()"
         >
           {{ getRowAction(order).label }}

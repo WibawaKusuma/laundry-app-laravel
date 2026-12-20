@@ -4,6 +4,7 @@ import { usePage, Link, router } from '@inertiajs/vue3';
 import { 
   Building2, 
   LayoutDashboard, 
+  Layers,
   ShieldCheck, 
   LogOut, 
   CheckCircle2, 
@@ -16,6 +17,7 @@ const flash = computed(() => page.props.flash || {});
 const navItems = [
   { name: 'Dashboard SaaS', href: '/superadmin/dashboard', icon: LayoutDashboard },
   { name: 'Kelola Tenant & Brand', href: '/superadmin/tenants', icon: Building2 },
+  { name: 'Paket & Modul SaaS', href: '/superadmin/plans', icon: Layers },
 ];
 
 const handleLogout = () => {

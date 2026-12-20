@@ -57,6 +57,10 @@ class TenantFeature
 
     public static function isEnabled(string $feature): bool
     {
+        if (function_exists('tenant') && tenant() && array_key_exists($feature, PlanRegistry::ALL_FEATURES) && !PlanRegistry::allowsFeature($feature)) {
+            return false;
+        }
+
         $spec = self::FEATURE_MAP[$feature] ?? null;
         $key = $spec ? $spec['key'] : $feature;
         $default = $spec ? $spec['default'] : false;

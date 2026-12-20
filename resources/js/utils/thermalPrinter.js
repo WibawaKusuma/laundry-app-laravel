@@ -37,7 +37,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
     return Number.isInteger(num) ? num : num.toFixed(2);
   };
 
-  const storeName = cfg.company_name || 'IS LAUNDRY';
+  const storeName = cfg.company_name || 'SMART LAUNDRY';
   const storeTagline = cfg.company_tagline ? `<div class="italic">${cfg.company_tagline}</div>` : '';
   const storeAddress = (branch.address || cfg.company_address) ? `<div>${branch.address || cfg.company_address}</div>` : '';
   const storePhone = (branch.phone || cfg.company_phone) ? `<div>Telp: ${branch.phone || cfg.company_phone}</div>` : '';
@@ -169,7 +169,6 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
     <div class="row"><span>Pelanggan:</span><span class="bold">${customer.name || trx.customer_name || 'Pelanggan Umum'}</span></div>
     ${(customer.phone || trx.customer_phone) ? `<div class="row"><span>No. Telp:</span><span>${customer.phone || trx.customer_phone}</span></div>` : ''}
     <div class="row"><span>Kasir:</span><span>${cashierName}</span></div>
-    ${trx.perfume_name ? `<div class="row"><span>Parfum:</span><span>${trx.perfume_name}</span></div>` : ''}
     ${trx.total_pieces > 0 ? `<div class="row"><span>Total Pcs:</span><span>${trx.total_pieces} Pcs</span></div>` : ''}
     ${trx.rack_location ? `<div class="row"><span>Lokasi Rak:</span><span>${trx.rack_location}</span></div>` : ''}
   </div>
@@ -205,9 +204,9 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
   <div class="text-center" style="font-size: 9px; line-height: 1.3; padding-top: 2px;">
     <div class="bold">TERIMA KASIH ATAS KUNJUNGAN ANDA!</div>
     <div style="margin-top: 3px; color: #333333;">
-      Barang tidak diambil >30 hari di luar tanggung jawab kami. Klaim komplain max 1x24 jam wajib bawa nota ini.
+      Barang tidak diambil lebih dari 30 hari di luar tanggung jawab kami. Klaim komplain max 1x24 jam dan wajib membawa nota ini.
     </div>
-    <div style="margin-top: 4px; font-size: 8px; color: #555555;">Powered by Smart Laundry POS</div>
+    ${cfg.receipt_footer ? `<div style="margin-top: 3px; color: #333333;">${cfg.receipt_footer}</div>` : ''}
   </div>
 </body>
 </html>`;

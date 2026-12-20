@@ -26,6 +26,8 @@ const variantClasses = computed(() => {
       return 'bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-slate-200 disabled:text-slate-300';
     case 'outline':
       return 'bg-transparent border border-indigo-200 text-indigo-600 hover:bg-indigo-50 focus:ring-indigo-200 disabled:border-slate-200 disabled:text-slate-300';
+    case 'dark':
+      return 'bg-slate-900 hover:bg-slate-800 text-white shadow-xs focus:ring-slate-400 disabled:bg-slate-200 disabled:text-slate-400';
     default:
       return 'bg-indigo-600 text-white';
   }

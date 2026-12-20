@@ -3,6 +3,7 @@
 namespace App\Actions\Central;
 
 use App\Models\Tenant;
+use App\Support\PlanRegistry;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -13,19 +14,25 @@ class ProvisionTenantAction
      */
     public function execute(array $data): Tenant
     {
-        $maxBranches = match ($data['plan']) {
-            'enterprise' => 9999,
-            'bisnis' => 3,
-            default => 1,
+        $planMeta = PlanRegistry::forCode($data['plan'] ?? 'starter');
+        $maxBranches = (int) ($planMeta['max_branches'] ?? 1);
+
+        $duration = $data['duration'] ?? '1_month';
+        $expiresAt = match ($duration) {
+            'trial_14' => now()->addDays(14),
+            '3_months' => now()->addMonths(3),
+            '6_months' => now()->addMonths(6),
+            '12_months' => now()->addYear(),
+            default => now()->addMonth(),
         };
 
         $tenant = Tenant::create([
             'id' => strtolower(trim($data['slug'])),
             'name' => trim($data['brand_name']),
-            'plan' => $data['plan'],
+            'plan' => $planMeta['code'],
             'max_branches' => $maxBranches,
             'is_active' => true,
-            'subscription_expires_at' => now()->addMonth(),
+            'subscription_expires_at' => $expiresAt,
         ]);
 
         $tenant->domains()->create(['domain' => strtolower(trim($data['domain']))]);

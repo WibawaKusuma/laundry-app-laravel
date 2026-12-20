@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { router, Link, usePage } from '@inertiajs/vue3';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import OrderCard from '@/Components/Orders/OrderCard.vue';
@@ -22,7 +22,10 @@ const selectedOrder = ref(null), showDetailModal = ref(false), showPayModal = re
 const modalReadyWaUrl = ref(null), modalReceiptWaUrl = ref(null), page = usePage();
 const pendingStatus = ref(null), isUpdatingStatus = ref(false), pendingWaReceipt = ref(null);
 
+let searchTimer = null;
+
 const applyFilters = () => {
+  clearTimeout(searchTimer);
   router.get('/orders', {
     search: searchQuery.value || undefined,
     status: activeStatus.value !== 'semua' ? activeStatus.value : undefined,
@@ -31,6 +34,11 @@ const applyFilters = () => {
     end_date: endDate.value || undefined,
   }, { preserveState: true, replace: true });
 };
+
+watch(searchQuery, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyFilters, 300);
+});
 
 const resetDateFilters = () => { startDate.value = ''; endDate.value = ''; applyFilters(); };
 const handleStatusTab = (st) => { activeStatus.value = st; applyFilters(); };

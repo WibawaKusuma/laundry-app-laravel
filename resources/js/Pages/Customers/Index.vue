@@ -47,7 +47,15 @@ watch(searchQuery, (newVal) => {
 const openAddModal = () => { editingCustomer.value = null; showModal.value = true; };
 const openEditModal = (customer) => { editingCustomer.value = customer; showModal.value = true; };
 const openDetail = (id) => { activeDetailCustomerId.value = id; showDetailModal.value = true; };
-const toggleStatus = (id) => router.post(`/customers/${id}/toggle-active`, {}, { preserveScroll: true });
+const togglingId = ref(null);
+const toggleStatus = (id) => {
+  if (togglingId.value === id) return;
+  togglingId.value = id;
+  router.post(`/customers/${id}/toggle-active`, {}, {
+    preserveScroll: true,
+    onFinish: () => { togglingId.value = null; },
+  });
+};
 
 const getWaLink = (phone) => {
   if (!phone) return '#';
@@ -139,6 +147,7 @@ const getWaLink = (phone) => {
           <div class="inline-flex items-center justify-center gap-2">
             <AppSwitch
               :model-value="Boolean(c.is_active)"
+              :disabled="togglingId === c.id"
               :title="c.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan'"
               @update:model-value="toggleStatus(c.id)"
             />

@@ -1,6 +1,6 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import { AppBadge, AppDataTable } from '@/Components/UI';
+import { AppDataTable } from '@/Components/UI';
 import { Trash2, Calendar } from '@lucide/vue';
 
 defineProps({
@@ -30,15 +30,6 @@ const formatDate = (dateStr) => {
   }
   return dateStr;
 };
-
-const getCategoryVariant = (cat) => {
-  const c = String(cat).toLowerCase();
-  if (c.includes('deterjen') || c.includes('pewangi') || c.includes('kimia')) return 'indigo';
-  if (c.includes('listrik') || c.includes('air') || c.includes('utilitas') || c.includes('wifi') || c.includes('gas')) return 'sky';
-  if (c.includes('gaji') || c.includes('bonus')) return 'emerald';
-  if (c.includes('rawat') || c.includes('mesin') || c.includes('maintenance')) return 'amber';
-  return 'slate';
-};
 </script>
 
 <template>
@@ -56,9 +47,9 @@ const getCategoryVariant = (cat) => {
     </template>
 
     <template #cell-category="{ row: exp }">
-      <AppBadge :variant="getCategoryVariant(exp.category)" size="sm">
+      <span class="text-xs font-medium text-slate-600 whitespace-nowrap">
         {{ exp.category }}
-      </AppBadge>
+      </span>
     </template>
 
     <template #cell-description="{ row: exp }">

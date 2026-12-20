@@ -50,10 +50,10 @@ const emit = defineEmits(['toggle-require', 'open-shift', 'close-shift']);
       </AppButton>
       <AppButton
         v-else
-        variant="secondary"
+        variant="dark"
         size="md"
         :icon="Lock"
-        class="h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white border-slate-900"
+        class="h-11 rounded-xl"
         @click="emit('close-shift')"
       >
         Tutup Shift &amp; Rekonsiliasi Kas

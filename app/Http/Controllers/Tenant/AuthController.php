@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,6 +45,7 @@ class AuthController extends Controller
 
             $branchId = $user->branch_id ?? DB::table('branches')->where('is_active', true)->first()?->id;
             session(['active_branch_id' => $branchId]);
+            ActivityLogger::log('auth.login', "User '{$user->username}' ({$user->role}) berhasil login.", 'User', $user->id, $branchId, $user->id);
 
             return redirect()->intended($user->isProduksi() ? '/orders' : '/pos');
         }

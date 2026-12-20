@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StaffRequest;
 use App\Models\User;
+use App\Support\PlanRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,16 +34,23 @@ class StaffController extends Controller
             'permissions' => $u->getPermissionCodes(),
         ]);
 
+        $maxUsers = PlanRegistry::maxUsers();
+        $activeUsers = $staff->where('is_active', true)->count();
+        $allowedModules = PlanRegistry::allowedModules();
+
         return Inertia::render('Staff/Index', [
             'staff' => $staff,
             'summary' => [
                 'total' => $staff->count(),
+                'active' => $activeUsers,
+                'max_users' => $maxUsers,
+                'can_add' => $activeUsers < $maxUsers,
                 'kasir' => $staff->where('role', 'kasir')->count(),
                 'admin' => $staff->where('role', 'admin_cabang')->count(),
                 'produksi' => $staff->where('role', 'produksi')->count(),
             ],
             'branches' => DB::table('branches')->where('is_active', true)->orderBy('name')->get(),
-            'modules' => DB::table('modules')->orderBy('sort_order')->get(),
+            'modules' => DB::table('modules')->whereIn('code', $allowedModules)->orderBy('sort_order')->get(),
             'roles' => [
                 ['value' => 'owner', 'label' => 'Owner (Akses Penuh Semua Cabang)'],
                 ['value' => 'admin_cabang', 'label' => 'Admin Cabang (Manajer Outlet)'],
@@ -58,6 +66,13 @@ class StaffController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $maxUsers = PlanRegistry::maxUsers();
+        $activeUsers = User::where('is_active', true)->count();
+        if ($activeUsers >= $maxUsers) {
+            $plan = PlanRegistry::forCurrentTenant()['name'] ?? 'Starter';
+            return back()->with('error', "Kuota karyawan tercapai! Paket {$plan} hanya mengizinkan maksimal {$maxUsers} user aktif.");
+        }
+
         $validated = $request instanceof StaffRequest ? $request->validated() : $request->validate((new StaffRequest())->rules());
 
         $user = User::create([
@@ -107,6 +122,15 @@ class StaffController extends Controller
         }
 
         $user = User::findOrFail($id);
+        if (!$user->is_active) {
+            $maxUsers = PlanRegistry::maxUsers();
+            $activeUsers = User::where('is_active', true)->count();
+            if ($activeUsers >= $maxUsers) {
+                $plan = PlanRegistry::forCurrentTenant()['name'] ?? 'Starter';
+                return back()->with('error', "Kuota karyawan tercapai! Paket {$plan} maksimal {$maxUsers} user aktif.");
+            }
+        }
+
         $user->is_active = !$user->is_active;
         $user->save();
 

@@ -18,6 +18,7 @@ class Expense extends Model
         'cash_shift_id',
         'payment_method_id',
         'expense_date',
+        'expense_category_id',
         'category',
         'description',
         'amount',
@@ -53,5 +54,10 @@ class Expense extends Model
     public function paymentMethod(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
+    }
+
+    public function expenseCategory(): BelongsTo
+    {
+        return $this->belongsTo(ExpenseCategory::class, 'expense_category_id');
     }
 }

@@ -63,12 +63,19 @@ const filteredStaff = computed(() => {
 const openAddModal = () => { editingStaff.value = null; showModal.value = true; };
 const openEditModal = (u) => { editingStaff.value = u; showModal.value = true; };
 
+const togglingId = ref(null);
+
 const toggleActive = (id) => {
   if (currentUser.value.id === id) {
     toast.warning('Anda tidak dapat menonaktifkan akun yang sedang login.');
     return;
   }
-  router.post(`/staff/${id}/toggle-active`, {}, { preserveScroll: true });
+  if (togglingId.value === id) return;
+  togglingId.value = id;
+  router.post(`/staff/${id}/toggle-active`, {}, {
+    preserveScroll: true,
+    onFinish: () => { togglingId.value = null; },
+  });
 };
 
 const roleBadgeMap = {
@@ -184,7 +191,7 @@ const getRoleBadge = (role) => roleBadgeMap[role] || { label: role, variant: 'sl
           <div class="inline-flex items-center justify-center gap-2">
             <AppSwitch
               :model-value="Boolean(u.is_active)"
-              :disabled="currentUser.id === u.id"
+              :disabled="currentUser.id === u.id || togglingId === u.id"
               :title="currentUser.id === u.id ? 'Tidak dapat menonaktifkan akun sendiri' : (u.is_active ? 'Klik untuk nonaktifkan' : 'Klik untuk aktifkan')"
               @update:model-value="toggleActive(u.id)"
             />

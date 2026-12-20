@@ -76,14 +76,18 @@ const promptDelete = (item) => {
   showDeleteConfirm.value = true;
 };
 
+const isDeleting = ref(false);
+
 const confirmDelete = () => {
-  if (!itemToDelete.value) return;
+  if (!itemToDelete.value || isDeleting.value) return;
+  isDeleting.value = true;
   router.delete(`${currentTabConfig.value.deleteEndpoint}/${itemToDelete.value.id}`, {
     preserveScroll: true,
     onSuccess: () => {
       showDeleteConfirm.value = false;
       itemToDelete.value = null;
     },
+    onFinish: () => { isDeleting.value = false; },
   });
 };
 </script>
@@ -209,7 +213,8 @@ const confirmDelete = () => {
       :title="`Hapus ${currentTabConfig.label}?`"
       confirm-text="Ya, Hapus"
       variant="danger"
-      @close="showDeleteConfirm = false"
+      :loading="isDeleting"
+      @close="!isDeleting && (showDeleteConfirm = false)"
       @confirm="confirmDelete"
     >
       <template #description>

@@ -1,6 +1,6 @@
 <script setup>
 import { AppDateRangePicker, AppSelect } from '@/Components/UI';
-import { Search, Kanban, ListFilter } from '@lucide/vue';
+import { Search, Kanban, ListFilter, X } from '@lucide/vue';
 
 const paymentOptions = [
   { value: '', label: 'Semua Tagihan' },
@@ -39,8 +39,17 @@ const emit = defineEmits([
         @keyup.enter="emit('apply')"
         type="text"
         placeholder="Cari nota, nama pelanggan, atau No. HP..."
-        class="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
+        class="w-full h-10 pl-10 pr-9 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-hidden"
       />
+      <button
+        v-if="searchQuery"
+        type="button"
+        title="Hapus pencarian"
+        @click="emit('update:searchQuery', ''); emit('apply')"
+        class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+      >
+        <X class="w-3.5 h-3.5" />
+      </button>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 justify-end">

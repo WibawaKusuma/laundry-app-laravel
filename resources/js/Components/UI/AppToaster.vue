@@ -17,13 +17,8 @@ const emitFlash = (flash) => {
 };
 
 watch(
-  () => [page.props.flash?.success, page.props.flash?.error, page.props.flash?.warning, page.props.flash?.info],
-  ([s, e, w, i]) => {
-    if (s) toast.success(s);
-    if (e) toast.error(e);
-    if (w) toast.warning(w);
-    if (i) toast.info(i);
-  },
+  () => page.props.flash,
+  (flash) => emitFlash(flash),
   { immediate: true }
 );
 </script>

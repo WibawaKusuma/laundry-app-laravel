@@ -61,6 +61,7 @@ const submitButtonLabel = computed(() => {
 });
 
 const handleSubmit = async () => {
+  if (props.isSubmitting || isProcessingSettlement.value) return;
   if (isExistingOrder.value) {
     if (isSelectedMethodCash.value && amountPaid.value < effectiveGrandTotal.value) return toast.warning('Uang tunai kurang dari sisa tagihan!');
     isProcessingSettlement.value = true;
@@ -119,7 +120,7 @@ const handleSubmit = async () => {
             </span>
           </div>
         </div>
-        <button type="button" @click="$emit('close')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer transition-colors"><X class="w-5 h-5" /></button>
+        <button type="button" :disabled="isSubmitting || isProcessingSettlement" @click="!(isSubmitting || isProcessingSettlement) && $emit('close')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer transition-colors"><X class="w-5 h-5" /></button>
       </div>
 
       <!-- Body Content -->
@@ -224,7 +225,7 @@ const handleSubmit = async () => {
 
       <!-- Footer (Sticky) -->
       <div class="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white shrink-0 flex items-center gap-2.5">
-        <AppButton variant="secondary" size="md" class="h-12" @click="$emit('close')">Batal</AppButton>
+        <AppButton variant="secondary" size="md" class="h-12" :disabled="isSubmitting || isProcessingSettlement" @click="!(isSubmitting || isProcessingSettlement) && $emit('close')">Batal</AppButton>
         <AppButton
           id="btn-submit-payment"
           variant="primary"

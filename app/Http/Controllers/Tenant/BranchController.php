@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Tenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\BranchRequest;
 use App\Http\Requests\Tenant\SwitchBranchRequest;
+use App\Support\PlanRegistry;
 use App\Support\TenantFeature;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ class BranchController extends Controller
             ->orderBy('branches.id')
             ->get();
 
-        $maxBranches = (int) (tenant('max_branches') ?: 1);
+        $maxBranches = PlanRegistry::maxBranches();
         $activeCount = DB::table('branches')->where('is_active', true)->count();
         $totalStaff = (int) DB::table('users')->count();
         $activeBranchId = (int) (session('active_branch_id') ?: $request->user()?->branch_id ?: DB::table('branches')->first()?->id);
@@ -52,11 +53,11 @@ class BranchController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $maxBranches = (int) (tenant('max_branches') ?: 1);
+        $maxBranches = PlanRegistry::maxBranches();
         $activeCount = DB::table('branches')->where('is_active', true)->count();
         if ($activeCount >= $maxBranches) {
-            $plan = ucfirst((string) (tenant('plan') ?: 'starter'));
-            return back()->with('error', "Batas cabang tercapai! Paket {$plan} hanya mengizinkan {$maxBranches} cabang.");
+            $plan = PlanRegistry::forCurrentTenant()['name'] ?? 'Starter';
+            return back()->with('error', "Batas cabang tercapai! Paket {$plan} hanya mengizinkan {$maxBranches} cabang aktif.");
         }
 
         $validated = $request instanceof BranchRequest ? $request->validated() : $request->validate((new BranchRequest())->rules());
@@ -83,12 +84,23 @@ class BranchController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $validated = $request instanceof BranchRequest ? $request->validated() : $request->validate((new BranchRequest())->rules());
+        $existing = DB::table('branches')->where('id', $id)->first();
+        $wantsActive = (bool) ($validated['is_active'] ?? true);
+
+        if ($existing && !$existing->is_active && $wantsActive) {
+            $maxBranches = PlanRegistry::maxBranches();
+            $activeCount = DB::table('branches')->where('is_active', true)->count();
+            if ($activeCount >= $maxBranches) {
+                $plan = PlanRegistry::forCurrentTenant()['name'] ?? 'Starter';
+                return back()->with('error', "Batas cabang aktif tercapai! Paket {$plan} maksimal {$maxBranches} cabang.");
+            }
+        }
 
         DB::table('branches')->where('id', $id)->update([
             'name' => trim($validated['name']),
             'phone' => $validated['phone'] ?? null,
             'address' => $validated['address'] ?? null,
-            'is_active' => (bool) ($validated['is_active'] ?? true),
+            'is_active' => $wantsActive,
             'updated_at' => now(),
         ]);
 

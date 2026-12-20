@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\CentralUser;
 use App\Models\User;
+use App\Support\PlanRegistry;
 use App\Support\TenantFeature;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -146,6 +147,8 @@ class HandleInertiaRequests extends Middleware
             'tenant' => $tenantData,
             'configs' => $tenantConfigs,
             'features' => $tenantData !== null ? TenantFeature::all() : [],
+            'plan' => $tenantData !== null ? PlanRegistry::forCurrentTenant() : null,
+            'subscription' => $tenantData !== null ? PlanRegistry::subscriptionStatus() : null,
             'active_branch' => $activeBranch,
             'available_branches' => $availableBranches,
             'flash' => [
@@ -153,6 +156,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'warning' => fn () => $request->session()->get('warning'),
                 'info' => fn () => $request->session()->get('info'),
+                'provisioned_credentials' => fn () => $request->session()->get('provisioned_credentials'),
             ],
         ];
     }

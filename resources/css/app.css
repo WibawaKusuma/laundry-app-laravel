@@ -48,3 +48,9 @@
     touch-action: manipulation;
     user-select: none;
 }
+
+/* Hide native Edge/IE password reveal button to prevent duplicate eye icons */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}

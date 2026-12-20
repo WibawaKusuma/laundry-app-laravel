@@ -32,6 +32,8 @@ const qtyString = ref('0');
 const pieceCount = ref(0);
 const notes = ref('');
 
+const isConfirming = ref(false);
+
 const isValidQty = computed(() => {
   const val = parseFloat(qtyString.value);
   return !isNaN(val) && val > 0;
@@ -39,6 +41,7 @@ const isValidQty = computed(() => {
 
 watch(() => props.show, (val) => {
   if (val) {
+    isConfirming.value = false;
     qtyString.value = props.isEditing ? String(props.initialQty ?? '0') : '0';
     pieceCount.value = props.isEditing ? (Number(props.initialPieceCount) || 0) : 0;
     notes.value = props.isEditing ? (props.initialNotes || '') : '';
@@ -72,7 +75,8 @@ const addPreset = (val) => {
 };
 
 const handleConfirm = () => {
-  if (!isValidQty.value) return;
+  if (!isValidQty.value || isConfirming.value) return;
+  isConfirming.value = true;
   const finalQty = parseFloat(qtyString.value);
   emit('confirm', {
     package: props.pkg,
@@ -169,7 +173,7 @@ const handleConfirm = () => {
             <button 
               type="button"
               @click="handleConfirm"
-              :disabled="!isValidQty"
+              :disabled="!isValidQty || isConfirming"
               class="w-full h-11 sm:h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed text-white font-semibold text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
             >
               <span>{{ isEditing ? 'Simpan Perubahan' : 'Tambah ke Keranjang' }}</span>
@@ -220,7 +224,7 @@ const handleConfirm = () => {
         <button 
           type="button"
           @click="handleConfirm"
-          :disabled="!isValidQty"
+          :disabled="!isValidQty || isConfirming"
           class="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:border disabled:border-slate-200 disabled:shadow-none disabled:cursor-not-allowed text-white font-semibold text-sm shadow-xs shadow-indigo-200 flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer"
         >
           <span>{{ isEditing ? 'Simpan Perubahan' : 'Tambah ke Keranjang' }}</span>

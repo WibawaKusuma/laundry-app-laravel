@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\PlanRegistry;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +24,19 @@ class CheckModuleAccess
                 : redirect()->guest('/login');
         }
 
-        // Owner always has full access
+        if (function_exists('tenant') && tenant() && !PlanRegistry::allowsModule($module)) {
+            $planName = PlanRegistry::forCurrentTenant()['name'] ?? 'Saat Ini';
+            $msg = "Modul '{$module}' tidak termasuk dalam paket {$planName}. Silakan hubungi admin untuk upgrade paket.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg], 403);
+            }
+
+            $fallback = $module !== 'orders' ? '/orders' : '/login';
+            return redirect($fallback)->with('error', $msg);
+        }
+
+        // Owner always has full access within plan modules
         if ($user->isOwner()) {
             return $next($request);
         }

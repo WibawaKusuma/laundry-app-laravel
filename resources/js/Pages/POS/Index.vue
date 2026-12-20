@@ -128,6 +128,7 @@ const onConfirmKeypad = ({ package: pkg, qty, piece_count, notes }) => {
 };
 
 const onSubmitPayment = async (paymentData) => {
+  if (isSubmittingOrder.value) return;
   if (!checkoutIdempotencyKey.value) {
     checkoutIdempotencyKey.value = generateUuid();
   }
