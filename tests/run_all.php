@@ -10,6 +10,7 @@ $files = [
     'tests/Regression/test_step10_central_superadmin.php' => 'Step 10: Central Superadmin & SaaS Plans',
     'tests/Regression/test_step11_security_and_e2e.php' => 'Step 11: Security Hardening & E2E Lifecycle',
     'tests/Regression/test_step12_saas_plans_and_subscription.php' => 'Step 12: Dynamic Plans, Subscription & Audit',
+    'tests/Regression/test_step13_promo_events.php' => 'Step 13: Promo Events & Snapshot Billing',
 ];
 
 echo "====================================================================\n";

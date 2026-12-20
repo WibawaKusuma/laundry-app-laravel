@@ -148,6 +148,13 @@ const getRowAction = (order) => {
         <div class="font-semibold text-slate-900 text-xs sm:text-sm tabular-nums">
           Rp {{ Number(order.grand_total).toLocaleString('id-ID') }}
         </div>
+        <div
+          v-if="Number(order.discount_total) > 0"
+          class="text-[10px] font-medium text-emerald-600 tabular-nums"
+          :title="order.promo_name_snapshot || 'Diskon Promo'"
+        >
+          {{ order.promo_name_snapshot ? `${order.promo_name_snapshot} · ` : 'Diskon ' }}-Rp {{ Number(order.discount_total).toLocaleString('id-ID') }}
+        </div>
         <AppBadge :variant="paymentBadge(order).variant" size="sm" class="tabular-nums">
           {{ paymentBadge(order).label }}
         </AppBadge>

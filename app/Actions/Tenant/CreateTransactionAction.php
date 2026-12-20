@@ -66,6 +66,8 @@ class CreateTransactionAction
 
             $enrichedItems[] = [
                 'package_id' => $pkg->id,
+                'category_id' => (int) $pkg->category_id,
+                'service_type_id' => (int) ($pkg->service_type_id ?? 0),
                 'name' => $pkg->name,
                 'category_name' => $pkg->category_name,
                 'unit_name' => $pkg->unit_name ?? 'Item',
@@ -76,8 +78,8 @@ class CreateTransactionAction
             ];
         }
 
-        // 2. Benefit Calculation (guest/umum placeholder before atomic customer resolution)
-        $benefitResult = $this->calculator->calculate($enrichedItems, (object) ['customer_type' => 'umum']);
+        // 2. Benefit Calculation (guest/umum placeholder + active branch promo event)
+        $benefitResult = $this->calculator->calculate($enrichedItems, (object) ['customer_type' => 'umum'], false, null, $branchId);
 
         // 4. Payment Preparation
         $rawPaymentStatus = strtolower($data['payment_status'] ?? 'lunas');
@@ -225,7 +227,8 @@ class CreateTransactionAction
                 'cashier_id' => $cashierId,
                 'subtotal_normal' => $benefitResult['subtotal_normal'],
                 'discount_total' => $benefitResult['discount_total'],
-                'promo_name_snapshot' => null,
+                'promo_id' => $benefitResult['promo_id'] ?? null,
+                'promo_name_snapshot' => $benefitResult['promo_label'] ?? $benefitResult['benefit_description'] ?? null,
                 'grand_total' => $benefitResult['grand_total'],
                 'paid_amount' => $paidAmount,
                 'change_amount' => $change,
@@ -234,19 +237,24 @@ class CreateTransactionAction
                 'updated_at' => $entryDate,
             ]);
 
+            $itemAllocations = $benefitResult['item_allocations'] ?? [];
             $remainingDiscount = round((float) ($benefitResult['discount_total'] ?? 0), 2);
             $subtotalNormal = (float) ($benefitResult['subtotal_normal'] ?? 0);
             $itemCount = count($enrichedItems);
 
             foreach ($enrichedItems as $index => $item) {
                 $grossSubtotal = round((float) $item['qty'] * (float) $item['price'], 2);
-                $itemDiscount = 0.0;
-                if ($remainingDiscount > 0 && $subtotalNormal > 0) {
-                    if ($index === $itemCount - 1) {
-                        $itemDiscount = min($grossSubtotal, $remainingDiscount);
-                    } else {
-                        $itemDiscount = min($grossSubtotal, round(($grossSubtotal / $subtotalNormal) * (float) $benefitResult['discount_total'], 2));
-                        $remainingDiscount = round($remainingDiscount - $itemDiscount, 2);
+                if (array_key_exists($index, $itemAllocations)) {
+                    $itemDiscount = (float) $itemAllocations[$index];
+                } else {
+                    $itemDiscount = 0.0;
+                    if ($remainingDiscount > 0 && $subtotalNormal > 0) {
+                        if ($index === $itemCount - 1) {
+                            $itemDiscount = min($grossSubtotal, $remainingDiscount);
+                        } else {
+                            $itemDiscount = min($grossSubtotal, round(($grossSubtotal / $subtotalNormal) * (float) $benefitResult['discount_total'], 2));
+                            $remainingDiscount = round($remainingDiscount - $itemDiscount, 2);
+                        }
                     }
                 }
 

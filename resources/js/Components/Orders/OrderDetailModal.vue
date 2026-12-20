@@ -197,13 +197,13 @@ const formatDate = (dateStr) => {
           </div>
 
           <!-- Total Breakdown Snapshot -->
-          <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs">
+          <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs tabular-nums">
             <div class="flex justify-between text-slate-600">
               <span>Subtotal Normal</span>
               <span>Rp {{ Number(order.subtotal_normal || 0).toLocaleString('id-ID') }}</span>
             </div>
             <div v-if="Number(order.discount_total) > 0" class="flex justify-between text-emerald-600 font-medium">
-              <span>Diskon</span>
+              <span>{{ order.promo_name_snapshot ? `Diskon (${order.promo_name_snapshot})` : 'Diskon' }}</span>
               <span>- Rp {{ Number(order.discount_total).toLocaleString('id-ID') }}</span>
             </div>
             <div class="flex justify-between text-base font-semibold text-slate-900 pt-1 border-t border-slate-200">

@@ -12,6 +12,7 @@ use App\Http\Controllers\Tenant\ExpenseController;
 use App\Http\Controllers\Tenant\OrderController;
 use App\Http\Controllers\Tenant\PackageController;
 use App\Http\Controllers\Tenant\POSController;
+use App\Http\Controllers\Tenant\PromoController;
 use App\Http\Controllers\Tenant\ReportController;
 use App\Http\Controllers\Tenant\ServiceAttributeController;
 use App\Http\Controllers\Tenant\StaffController;
@@ -114,6 +115,14 @@ Route::middleware([
         Route::get('/settings/audit-logs', [AuditLogController::class, 'index'])
             ->name('settings.audit-logs')
             ->middleware('role:owner');
+
+        Route::middleware(['role:owner'])->prefix('promos')->name('promos.')->group(function () {
+            Route::get('/', [PromoController::class, 'index'])->name('index');
+            Route::post('/', [PromoController::class, 'store'])->name('store');
+            Route::put('/{id}', [PromoController::class, 'update'])->name('update');
+            Route::post('/{id}/toggle-active', [PromoController::class, 'toggleActive'])->name('toggle');
+            Route::delete('/{id}', [PromoController::class, 'destroy'])->name('destroy');
+        });
         Route::get('/settings/services', [ServiceAttributeController::class, 'index'])->name('settings.services');
         Route::post('/settings/categories', [ServiceAttributeController::class, 'storeCategory'])->name('settings.categories.store');
         Route::put('/settings/categories/{id}', [ServiceAttributeController::class, 'updateCategory'])->name('settings.categories.update');

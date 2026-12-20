@@ -135,11 +135,24 @@ const handleSubmit = async () => {
                 <div v-if="discount > 0 && !isExistingOrder" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 tabular-nums">
                   <Sparkles class="w-3 h-3 text-emerald-600" /><span>{{ benefitDescription }} • -{{ formatCurrency(discount) }}</span>
                 </div>
+                <div v-else-if="isExistingOrder && Number(transaction?.discount_total) > 0" class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 tabular-nums">
+                  <Sparkles class="w-3 h-3 text-emerald-600" /><span>{{ transaction.promo_name_snapshot || 'Diskon Promo' }} • -{{ formatCurrency(transaction.discount_total) }}</span>
+                </div>
               </div>
 
               <!-- Rincian Finansial & Opsi Serah Terima untuk Pelunasan Order -->
               <div v-if="isExistingOrder && transaction" class="space-y-3">
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 text-xs space-y-2">
+                  <template v-if="Number(transaction.discount_total) > 0">
+                    <div class="flex justify-between text-slate-500 font-medium">
+                      <span>Subtotal Normal:</span>
+                      <span class="tabular-nums">{{ formatCurrency(transaction.subtotal_normal) }}</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-600 font-medium">
+                      <span>{{ transaction.promo_name_snapshot ? `Diskon (${transaction.promo_name_snapshot}):` : 'Diskon:' }}</span>
+                      <span class="tabular-nums">-{{ formatCurrency(transaction.discount_total) }}</span>
+                    </div>
+                  </template>
                   <div class="flex justify-between text-slate-500 font-medium">
                     <span>Total Tagihan:</span>
                     <span class="font-semibold text-slate-700 tabular-nums">{{ formatCurrency(transaction.grand_total) }}</span>

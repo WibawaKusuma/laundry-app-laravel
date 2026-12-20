@@ -4,7 +4,7 @@ import { usePage, Link, router } from '@inertiajs/vue3';
 import { 
   Store, ShoppingBag, Layers, Users, UserCheck, Wallet, FileText, 
   Menu, X, CheckCircle2, AlertCircle, LogOut, Building2, 
-  Coins, ChevronLeft, ChevronRight, Tag, Sliders, History 
+  Coins, ChevronLeft, ChevronRight, Tag, Sliders, History, Percent 
 } from '@lucide/vue';
 import { AppToaster } from '@/Components/UI';
 import TenantLogo from '@/Components/Icons/TenantLogo.vue';
@@ -56,6 +56,7 @@ const navSections = computed(() => {
   if (has('reports')) manajemen.push({ name: 'Laporan', href: '/reports', icon: FileText, current: page.url.startsWith('/reports') });
   if (has('branches')) manajemen.push({ name: 'Kelola Cabang', href: '/branches', icon: Building2, current: page.url.startsWith('/branches') });
   if (has('staff')) manajemen.push({ name: 'Karyawan', href: '/staff', icon: Users, current: page.url.startsWith('/staff') });
+  if (isOwner.value && has('settings')) manajemen.push({ name: 'Promo Event', href: '/promos', icon: Percent, current: page.url.startsWith('/promos') });
   if (isOwner.value && has('settings')) manajemen.push({ name: 'Profil Brand', href: '/settings/brand', icon: Store, current: page.url.startsWith('/settings/brand') });
   if (isOwner.value && has('settings')) manajemen.push({ name: 'Log Aktivitas', href: '/settings/audit-logs', icon: History, current: page.url.startsWith('/settings/audit-logs') });
   if (manajemen.length) sections.push({ title: 'Manajemen', items: manajemen });

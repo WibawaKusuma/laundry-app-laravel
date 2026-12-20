@@ -78,13 +78,30 @@ class POSController extends Controller
     public function calculate(Request $request, BenefitCalculatorService $calculator): JsonResponse
     {
         $branchId = BranchContextService::resolveBranchId($request->user());
-        $items = $request->input('items', []);
+        $rawItems = $request->input('items', []);
         $customerId = $request->input('customer_id');
+
+        $pkgIds = collect($rawItems)->pluck('package_id')->filter()->unique()->values()->all();
+        $packages = !empty($pkgIds)
+            ? DB::table('packages')->whereIn('id', $pkgIds)->get()->keyBy('id')
+            : collect();
+
+        $hydratedItems = array_map(function ($item) use ($packages) {
+            $pkgId = (int) ($item['package_id'] ?? 0);
+            $pkg = $packages->get($pkgId);
+            return [
+                'package_id' => $pkgId,
+                'category_id' => $pkg ? (int) $pkg->category_id : (int) ($item['category_id'] ?? 0),
+                'service_type_id' => $pkg ? (int) ($pkg->service_type_id ?? 0) : (int) ($item['service_type_id'] ?? 0),
+                'price' => $pkg ? (float) $pkg->price : (float) ($item['price'] ?? 0),
+                'qty' => (float) ($item['qty'] ?? 0),
+            ];
+        }, is_array($rawItems) ? $rawItems : []);
 
         $customer = $customerId
             ? DB::table('customers')->where('id', $customerId)->where('branch_id', $branchId)->first()
             : null;
-        $result = $calculator->calculate($items, $customer);
+        $result = $calculator->calculate($hydratedItems, $customer, false, null, $branchId);
 
         return response()->json($result);
     }

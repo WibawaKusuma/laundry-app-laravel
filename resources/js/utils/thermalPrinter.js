@@ -65,7 +65,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
 
   const discountHtml = Number(trx.discount_total) > 0 ? `
     <div style="display: flex; justify-content: space-between; font-weight: bold;">
-      <span>${trx.benefit_description || 'Diskon'}:</span>
+      <span>${trx.promo_name_snapshot || trx.benefit_description || 'Diskon'}:</span>
       <span>-Rp ${formatNumber(trx.discount_total)}</span>
     </div>
   ` : '';
