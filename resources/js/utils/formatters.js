@@ -74,3 +74,11 @@ export function formatDate(val, options = {}) {
   }
 }
 
+/**
+ * Escape teks sebelum disisipkan ke string HTML (mis. struk cetak), agar isian
+ * seperti nama pelanggan tidak pernah dijalankan sebagai kode.
+ */
+export const escapeHtml = (val) => String(val ?? '').replace(
+  /[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
+);

@@ -1,4 +1,5 @@
 import { useToast } from '@/composables/useToast';
+import { escapeHtml } from '@/utils/formatters';
 
 /**
  * Dedicated Thermal Receipt Printer Helper
@@ -38,9 +39,9 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
   };
 
   const storeName = cfg.company_name || 'SMART LAUNDRY';
-  const storeTagline = cfg.company_tagline ? `<div class="italic">${cfg.company_tagline}</div>` : '';
-  const storeAddress = (branch.address || cfg.company_address) ? `<div>${branch.address || cfg.company_address}</div>` : '';
-  const storePhone = (branch.phone || cfg.company_phone) ? `<div>Telp: ${branch.phone || cfg.company_phone}</div>` : '';
+  const storeTagline = cfg.company_tagline ? `<div class="italic">${escapeHtml(cfg.company_tagline)}</div>` : '';
+  const storeAddress = (branch.address || cfg.company_address) ? `<div>${escapeHtml(branch.address || cfg.company_address)}</div>` : '';
+  const storePhone = (branch.phone || cfg.company_phone) ? `<div>Telp: ${escapeHtml(branch.phone || cfg.company_phone)}</div>` : '';
 
   let itemsHtml = '';
   details.forEach(item => {
@@ -49,13 +50,13 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
     const unit = item.unit_name || 'kg';
     const price = formatNumber(item.price);
     const subtotal = formatNumber(item.subtotal);
-    const pcs = item.piece_count ? ` (${item.piece_count} pcs)` : '';
-    const notes = item.customer_notes ? `<div style="font-size: 9px; font-style: italic; color: #444;">Catatan: ${item.customer_notes}</div>` : '';
+    const pcs = item.piece_count ? ` (${escapeHtml(item.piece_count)} pcs)` : '';
+    const notes = item.customer_notes ? `<div style="font-size: 9px; font-style: italic; color: #444;">Catatan: ${escapeHtml(item.customer_notes)}</div>` : '';
     itemsHtml += `
       <div style="margin-bottom: 4px;">
-        <div style="font-weight: bold;">${name}${pcs}</div>
+        <div style="font-weight: bold;">${escapeHtml(name)}${pcs}</div>
         <div style="display: flex; justify-content: space-between;">
-          <span>${qty} ${unit} x ${price}</span>
+          <span>${qty} ${escapeHtml(unit)} x ${price}</span>
           <span>Rp ${subtotal}</span>
         </div>
         ${notes}
@@ -65,7 +66,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
 
   const discountHtml = Number(trx.discount_total) > 0 ? `
     <div style="display: flex; justify-content: space-between; font-weight: bold;">
-      <span>${trx.promo_name_snapshot || trx.benefit_description || 'Diskon'}:</span>
+      <span>${escapeHtml(trx.promo_name_snapshot || trx.benefit_description || 'Diskon')}:</span>
       <span>-Rp ${formatNumber(trx.discount_total)}</span>
     </div>
   ` : '';
@@ -110,7 +111,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Struk - ${trx.invoice_code || 'Nota'}</title>
+  <title>Struk - ${escapeHtml(trx.invoice_code || 'Nota')}</title>
   <style>
     @page {
       margin: 0;
@@ -154,7 +155,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
 </head>
 <body>
   <div class="text-center" style="padding-bottom: 4px;">
-    <div class="bold" style="font-size: 13px; letter-spacing: 0.5px;">${storeName}</div>
+    <div class="bold" style="font-size: 13px; letter-spacing: 0.5px;">${escapeHtml(storeName)}</div>
     ${storeTagline}
     ${storeAddress}
     ${storePhone}
@@ -163,14 +164,14 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
   <div class="divider"></div>
 
   <div style="font-size: 10px; line-height: 1.4;">
-    <div class="row"><span>No. Nota:</span><span class="bold">${trx.invoice_code || '-'}</span></div>
+    <div class="row"><span>No. Nota:</span><span class="bold">${escapeHtml(trx.invoice_code || '-')}</span></div>
     <div class="row"><span>Tgl Masuk:</span><span>${formatDate(trx.entry_date)}</span></div>
     ${trx.deadline ? `<div class="row"><span>Est. Selesai:</span><span class="bold">${formatDate(trx.deadline)}</span></div>` : ''}
-    <div class="row"><span>Pelanggan:</span><span class="bold">${customer.name || trx.customer_name || 'Pelanggan Umum'}</span></div>
-    ${(customer.phone || trx.customer_phone) ? `<div class="row"><span>No. Telp:</span><span>${customer.phone || trx.customer_phone}</span></div>` : ''}
-    <div class="row"><span>Kasir:</span><span>${cashierName}</span></div>
-    ${trx.total_pieces > 0 ? `<div class="row"><span>Total Pcs:</span><span>${trx.total_pieces} Pcs</span></div>` : ''}
-    ${trx.rack_location ? `<div class="row"><span>Lokasi Rak:</span><span>${trx.rack_location}</span></div>` : ''}
+    <div class="row"><span>Pelanggan:</span><span class="bold">${escapeHtml(customer.name || trx.customer_name || 'Pelanggan Umum')}</span></div>
+    ${(customer.phone || trx.customer_phone) ? `<div class="row"><span>No. Telp:</span><span>${escapeHtml(customer.phone || trx.customer_phone)}</span></div>` : ''}
+    <div class="row"><span>Kasir:</span><span>${escapeHtml(cashierName)}</span></div>
+    ${trx.total_pieces > 0 ? `<div class="row"><span>Total Pcs:</span><span>${escapeHtml(trx.total_pieces)} Pcs</span></div>` : ''}
+    ${trx.rack_location ? `<div class="row"><span>Lokasi Rak:</span><span>${escapeHtml(trx.rack_location)}</span></div>` : ''}
   </div>
 
   <div class="divider"></div>
@@ -206,7 +207,7 @@ export function printThermalReceipt(orderData, configs = {}, activeBranch = {}, 
     <div style="margin-top: 3px; color: #333333;">
       Barang tidak diambil lebih dari 30 hari di luar tanggung jawab kami. Klaim komplain max 1x24 jam dan wajib membawa nota ini.
     </div>
-    ${cfg.receipt_footer ? `<div style="margin-top: 3px; color: #333333;">${cfg.receipt_footer}</div>` : ''}
+    ${cfg.receipt_footer ? `<div style="margin-top: 3px; color: #333333;">${escapeHtml(cfg.receipt_footer)}</div>` : ''}
   </div>
 </body>
 </html>`;
