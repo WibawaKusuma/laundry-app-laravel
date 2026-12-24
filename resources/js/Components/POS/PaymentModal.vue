@@ -53,6 +53,9 @@ const selectStatus = (id) => {
   amountPaid.value = id === 'belum_lunas' ? 0 : (id === 'lunas' ? effectiveGrandTotal.value : Math.round(effectiveGrandTotal.value * 0.5));
 };
 
+// Total berubah saat modal terbuka (promo/cabang): nominal lama tidak berlaku lagi.
+watch(() => props.grandTotal, () => { if (props.show && !isExistingOrder.value) selectStatus(paymentStatus.value); });
+
 const submitButtonLabel = computed(() => {
   if (isExistingOrder.value) return completeOrder.value ? 'Bayar & Tandai Sudah Diambil' : 'Proses Pelunasan Tagihan';
   if (paymentStatus.value === 'belum_lunas') return 'Simpan Pesanan';

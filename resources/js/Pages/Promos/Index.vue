@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
+import { today, getLocalTimeZone } from '@internationalized/date';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
 import { AppAlertDialog, AppBadge, AppButton, AppDataTable, AppDatePicker, AppSelect, AppSwitch } from '@/Components/UI';
 import { Percent, Plus, Pencil, Trash2, Check, X } from '@lucide/vue';
@@ -17,6 +18,8 @@ const editingPromo = ref(null);
 const pendingDelete = ref(null);
 const isDeleting = ref(false);
 const togglingId = ref(null);
+
+const todayLocal = () => today(getLocalTimeZone()).toString();
 
 const discountTypeOptions = [
   { value: 'percentage', label: 'Persentase (%)' },
@@ -36,8 +39,8 @@ const form = useForm({
   category_ids: [],
   apply_to_all_service_types: true,
   service_type_ids: [],
-  start_date: new Date().toISOString().slice(0, 10),
-  end_date: new Date().toISOString().slice(0, 10),
+  start_date: todayLocal(),
+  end_date: todayLocal(),
   is_active: true,
 });
 
@@ -45,8 +48,8 @@ const openCreate = () => {
   editingPromo.value = null;
   form.reset();
   form.clearErrors();
-  form.start_date = new Date().toISOString().slice(0, 10);
-  form.end_date = new Date().toISOString().slice(0, 10);
+  form.start_date = todayLocal();
+  form.end_date = todayLocal();
   showModal.value = true;
 };
 
@@ -65,8 +68,8 @@ const openEdit = (p) => {
   form.category_ids = (p.categories || []).map((c) => c.id);
   form.apply_to_all_service_types = p.apply_to_all_service_types === undefined ? true : Boolean(p.apply_to_all_service_types);
   form.service_type_ids = (p.service_types || []).map((s) => s.id);
-  form.start_date = String(p.start_at).slice(0, 10);
-  form.end_date = String(p.end_at).slice(0, 10);
+  form.start_date = p.start_date;
+  form.end_date = p.end_date;
   form.is_active = Boolean(p.is_active);
   showModal.value = true;
 };
@@ -238,7 +241,7 @@ const runtimeBadge = (status) => {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block font-medium text-slate-700 mb-1">Tipe Diskon</label>
               <AppSelect v-model="form.discount_type" :options="discountTypeOptions" trigger-class="w-full min-h-[44px]" />
@@ -252,7 +255,7 @@ const runtimeBadge = (status) => {
               <label class="block font-medium text-slate-700 mb-1">Maks Potongan (Rp)</label>
               <input v-model="form.max_discount_amount" type="number" min="0" placeholder="Opsional" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm tabular-nums min-h-[44px]" />
             </div>
-            <div v-else>
+            <div>
               <label class="block font-medium text-slate-700 mb-1">Min. Belanja (Rp)</label>
               <input v-model.number="form.min_order_amount" type="number" min="0" inputmode="numeric" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm tabular-nums min-h-[44px]" />
             </div>
@@ -277,6 +280,7 @@ const runtimeBadge = (status) => {
                 <span>{{ b.name }}</span>
               </button>
             </div>
+            <div v-if="form.errors.branch_ids" class="text-rose-500 text-[11px]">{{ form.errors.branch_ids }}</div>
           </div>
 
           <!-- Category Scope -->
@@ -298,6 +302,7 @@ const runtimeBadge = (status) => {
                 <span>{{ c.name }}</span>
               </button>
             </div>
+            <div v-if="form.errors.category_ids" class="text-rose-500 text-[11px]">{{ form.errors.category_ids }}</div>
           </div>
 
           <!-- Service Type Scope -->
@@ -319,6 +324,7 @@ const runtimeBadge = (status) => {
                 <span>{{ s.name }}</span>
               </button>
             </div>
+            <div v-if="form.errors.service_type_ids" class="text-rose-500 text-[11px]">{{ form.errors.service_type_ids }}</div>
           </div>
 
           <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">

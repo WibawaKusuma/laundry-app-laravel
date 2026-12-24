@@ -12,29 +12,14 @@ const useReward = ref(false);
 const notes = ref('');
 const isCalculating = ref(false);
 
-const liveCalculation = ref({
-  subtotal_normal: 0,
-  discount_total: 0,
-  grand_total: 0,
-  benefit_type: null,
-  benefit_description: null,
-  reward_points_used: 0,
-  can_earn_points: false,
-});
+// null = belum ada hasil dari server. Total 0 adalah hasil yang sah (diskon penuh).
+const liveCalculation = ref(null);
 
 let debounceTimer = null;
 
 const runLiveCalculation = async () => {
   if (items.value.length === 0) {
-    liveCalculation.value = {
-      subtotal_normal: 0,
-      discount_total: 0,
-      grand_total: 0,
-      benefit_type: null,
-      benefit_description: null,
-      reward_points_used: 0,
-      can_earn_points: false,
-    };
+    liveCalculation.value = null;
     return;
   }
 
@@ -56,6 +41,7 @@ const runLiveCalculation = async () => {
     });
     liveCalculation.value = data;
   } catch (err) {
+    liveCalculation.value = null;
     console.error('Error in live calculation:', err);
   } finally {
     isCalculating.value = false;
@@ -85,23 +71,23 @@ export function useCart() {
   });
 
   const subtotalNormal = computed(() => {
-    return liveCalculation.value.subtotal_normal || localSubtotal.value;
+    return liveCalculation.value?.subtotal_normal ?? localSubtotal.value;
   });
 
   const discountTotal = computed(() => {
-    return liveCalculation.value.discount_total || 0;
+    return liveCalculation.value?.discount_total ?? 0;
   });
 
   const grandTotal = computed(() => {
-    return (liveCalculation.value.grand_total > 0) ? liveCalculation.value.grand_total : subtotalNormal.value;
+    return liveCalculation.value?.grand_total ?? subtotalNormal.value;
   });
 
   const benefitDescription = computed(() => {
-    return liveCalculation.value.benefit_description;
+    return liveCalculation.value?.benefit_description ?? null;
   });
 
   const benefitType = computed(() => {
-    return liveCalculation.value.benefit_type;
+    return liveCalculation.value?.benefit_type ?? null;
   });
 
   const totalQty = computed(() => items.value.reduce((acc, item) => acc + Number(item.qty), 0));

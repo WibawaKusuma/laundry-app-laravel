@@ -99,52 +99,40 @@ class BenefitCalculatorService
 
     private function findActivePromoForBranch(int $branchId): ?object
     {
-        try {
-            $now = now();
-            return DB::table('promos')
-                ->where('is_active', true)
-                ->where('start_at', '<=', $now)
-                ->where('end_at', '>=', $now)
-                ->where(function ($q) use ($branchId) {
-                    $q->where('apply_to_all_branches', true)
-                        ->orWhereExists(function ($sub) use ($branchId) {
-                            $sub->select(DB::raw(1))
-                                ->from('promo_branches')
-                                ->whereColumn('promo_branches.promo_id', 'promos.id')
-                                ->where('promo_branches.branch_id', $branchId);
-                        });
-                })
-                ->orderBy('id')
-                ->first();
-        } catch (\Throwable) {
-            return null;
-        }
+        $now = now();
+        return DB::table('promos')
+            ->where('is_active', true)
+            ->where('start_at', '<=', $now)
+            ->where('end_at', '>=', $now)
+            ->where(function ($q) use ($branchId) {
+                $q->where('apply_to_all_branches', true)
+                    ->orWhereExists(function ($sub) use ($branchId) {
+                        $sub->select(DB::raw(1))
+                            ->from('promo_branches')
+                            ->whereColumn('promo_branches.promo_id', 'promos.id')
+                            ->where('promo_branches.branch_id', $branchId);
+                    });
+            })
+            ->orderBy('id')
+            ->first();
     }
 
     private function getPromoCategoryIds(int $promoId): array
     {
-        try {
-            return DB::table('promo_categories')
-                ->where('promo_id', $promoId)
-                ->pluck('category_id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-        } catch (\Throwable) {
-            return [];
-        }
+        return DB::table('promo_categories')
+            ->where('promo_id', $promoId)
+            ->pluck('category_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     private function getPromoServiceTypeIds(int $promoId): array
     {
-        try {
-            return DB::table('promo_service_types')
-                ->where('promo_id', $promoId)
-                ->pluck('service_type_id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
-        } catch (\Throwable) {
-            return [];
-        }
+        return DB::table('promo_service_types')
+            ->where('promo_id', $promoId)
+            ->pluck('service_type_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     private function computePromoDiscount(object $promo, float $eligibleSubtotal): float
