@@ -44,7 +44,24 @@ class TenantDatabaseSeeder extends Seeder
             );
         }
 
-        // 3. User Karyawan Default (Owner, Admin Cabang, Kasir, Produksi)
+        // 3. Akun demo, hanya untuk tenant contoh di komputer developer.
+        // Brand lain mendapat akun owner dari form provisioning (ProvisionTenantAction).
+        if (app()->environment('local', 'testing') && tenant('id') === 'islaundry') {
+            $this->seedDemoUsers((int) $branchId);
+        }
+
+        // 4. Master Data Lengkap dari Sistem Lama (Kategori, Tipe, Satuan, Metode Bayar, 99 Paket, 170 Pelanggan)
+        (new TenantMasterDataSeeder())->run();
+
+        // 6. Master Modul & Hak Akses
+        (new TenantModuleSeeder())->run();
+    }
+
+    /**
+     * Password akun ini tertulis di README, jadi jangan pernah dibuat di server publik.
+     */
+    private function seedDemoUsers(int $branchId): void
+    {
         $defaultUsers = [
             [
                 'branch_id' => null,
@@ -87,11 +104,5 @@ class TenantDatabaseSeeder extends Seeder
                 $u
             );
         }
-
-        // 4. Master Data Lengkap dari Sistem Lama (Kategori, Tipe, Satuan, Metode Bayar, 99 Paket, 170 Pelanggan)
-        (new TenantMasterDataSeeder())->run();
-
-        // 6. Master Modul & Hak Akses
-        (new TenantModuleSeeder())->run();
     }
 }

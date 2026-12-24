@@ -46,6 +46,8 @@ Sistem ini menggunakan pemisahan domain multi-tenant:
 ## 🔑 Kredensial Akun Default (Demo & Testing)
 
 ### Akun Tenant Laundry (`islaundry`):
+> Akun demo ini hanya dibuat untuk tenant `islaundry` dengan `APP_ENV=local` atau `testing`. Brand baru hanya mendapat akun owner dari form Superadmin.
+
 | Role | Username | Password | PIN Cepat Kasir | Hak Akses |
 | :--- | :--- | :--- | :--- | :--- |
 | **Owner** | `owner` | `owner123` | `9999` | Akses penuh seluruh cabang, laporan, & pengaturan |
