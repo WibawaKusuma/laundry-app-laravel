@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import axios from 'axios';
 import TenantLayout from '@/Layouts/TenantLayout.vue';
@@ -67,7 +67,7 @@ const { isConnected, printerName } = useBluetoothPrinter();
 
 const { 
   items, customer, useReward, subtotalNormal, discountTotal, grandTotal, 
-  benefitDescription, totalQty, addItem, updateItem, setCustomer, clearCart 
+  benefitDescription, totalQty, addItem, updateItem, setCustomer, clearCart, refreshCalculation 
 } = useCart();
 
 const selectedCategoryId = ref(null), selectedSpeed = ref('all'), searchQuery = ref('');
@@ -76,6 +76,8 @@ const initialInputQty = ref(0), initialInputNotes = ref(''), initialInputPieceCo
 const speedFilters = [{ label: 'Semua Durasi', value: 'all' }, { label: 'Express', value: 'express' }, { label: '1 Hari', value: 'oneday' }, { label: 'Reguler', value: 'regular' }];
 const showKeypadModal = ref(false), showPaymentModal = ref(false), showCustomerModal = ref(false), showReceiptModal = ref(false), showPrinterModal = ref(false), showMobileCart = ref(false), isSubmittingOrder = ref(false), lastOrderData = ref(null);
 const checkoutIdempotencyKey = ref(null);
+// Promo bergantung pada cabang & waktu: hitung ulang saat cabang berganti dan saat modal bayar dibuka.
+watch([() => branch.value.id, showPaymentModal], () => refreshCalculation(), { immediate: true });
 const generateUuid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pos-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
 
@@ -147,6 +149,7 @@ const onSubmitPayment = async (paymentData) => {
       amount_paid: paymentData.amount_paid,
       estimated_days: paymentData.estimated_days,
       idempotency_key: checkoutIdempotencyKey.value,
+      expected_total: grandTotal.value,
     };
 
     const { data: result } = await axios.post('/pos/transactions', payload);
@@ -163,6 +166,7 @@ const onSubmitPayment = async (paymentData) => {
       ? 'Sesi keamanan kedaluwarsa, silakan muat ulang halaman.'
       : (err?.response?.data?.message || err.message || 'Gagal menyimpan transaksi');
     toast.error(message);
+    if (err?.response?.status === 422) refreshCalculation();
   } finally { isSubmittingOrder.value = false; }
 };
 </script>

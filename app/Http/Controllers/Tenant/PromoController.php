@@ -26,6 +26,9 @@ class PromoController extends Controller
             ->map(function ($p) {
                 $now = now();
                 $p->runtime_status = !$p->is_active ? 'nonaktif' : ($now->lt($p->start_at) ? 'terjadwal' : ($now->gt($p->end_at) ? 'berakhir' : 'berjalan'));
+                // Tanggal lokal untuk form edit; start_at/end_at terkirim sebagai UTC.
+                $p->start_date = $p->start_at->toDateString();
+                $p->end_date = $p->end_at->toDateString();
                 return $p;
             });
 
@@ -52,8 +55,8 @@ class PromoController extends Controller
             return back()->withErrors(['start_date' => "Jadwal bertabrakan dengan promo aktif '{$conflict->name}'. Nonaktifkan promo tersebut terlebih dahulu."]);
         }
 
-        $promo = Promo::create($this->buildPayload($validated, $startAt, $endAt, $request->user()?->id));
-        $conflictService->syncRelations($promo, $validated);
+        $payload = $this->buildPayload($validated, $startAt, $endAt, $request->user()?->id);
+        $promo = DB::transaction(fn () => tap(Promo::create($payload), fn (Promo $p) => $conflictService->syncRelations($p, $validated)));
         ActivityLogger::log('promo.created', "Membuat promo event '{$promo->name}'.", 'Promo', $promo->id);
 
         return back()->with('success', "Promo Event '{$promo->name}' berhasil disimpan.");
@@ -75,8 +78,11 @@ class PromoController extends Controller
             return back()->withErrors(['start_date' => "Jadwal bertabrakan dengan promo aktif '{$conflict->name}'."]);
         }
 
-        $promo->update($this->buildPayload($validated, $startAt, $endAt, $promo->created_by));
-        $conflictService->syncRelations($promo, $validated);
+        $payload = $this->buildPayload($validated, $startAt, $endAt, $promo->created_by);
+        DB::transaction(function () use ($promo, $payload, $validated, $conflictService) {
+            $promo->update($payload);
+            $conflictService->syncRelations($promo, $validated);
+        });
         ActivityLogger::log('promo.updated', "Memperbarui promo event '{$promo->name}'.", 'Promo', $promo->id);
 
         return back()->with('success', "Promo Event '{$promo->name}' berhasil diperbarui.");

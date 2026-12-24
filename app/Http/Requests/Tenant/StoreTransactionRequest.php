@@ -28,6 +28,7 @@ class StoreTransactionRequest extends FormRequest
             'payment_method_id' => 'nullable|integer|exists:payment_methods,id',
             'payment_status' => 'required|in:lunas,dp,belum_lunas',
             'amount_paid' => 'nullable|numeric|min:0',
+            'expected_total' => 'nullable|numeric|min:0',
             'estimated_days' => 'nullable|integer|min:1|max:30',
             'idempotency_key' => 'nullable|string|max:64',
         ];

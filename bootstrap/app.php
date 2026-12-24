@@ -30,5 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Penolakan aturan bisnis dikirim ke kasir sebagai pesan, bukan error 500.
+        $exceptions->render(function (\DomainException $e, Request $request) {
+            return $request->expectsJson() && !$request->header('X-Inertia')
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : null;
+        });
     })->create();

@@ -81,6 +81,8 @@ class CreateTransactionAction
         // 2. Benefit Calculation (guest/umum placeholder + active branch promo event)
         $benefitResult = $this->calculator->calculate($enrichedItems, (object) ['customer_type' => 'umum'], false, null, $branchId);
 
+        $this->ensureTotalMatchesCashier($data, (float) $benefitResult['grand_total'], $branchId);
+
         // 4. Payment Preparation
         $rawPaymentStatus = strtolower($data['payment_status'] ?? 'lunas');
         $grandTotal = (float) $benefitResult['grand_total'];
@@ -97,7 +99,12 @@ class CreateTransactionAction
         $change = 0.0;
         $remainingBalance = $grandTotal;
 
-        if ($rawPaymentStatus === 'lunas') {
+        if ($grandTotal <= 0) {
+            // Diskon menutup seluruh tagihan: tidak ada yang perlu dibayar, jadi langsung lunas.
+            $paymentStatus = 'lunas';
+            $change = max(0, $amountTendered);
+            $remainingBalance = 0.0;
+        } elseif ($rawPaymentStatus === 'lunas') {
             if ($isCashMethod && $amountTendered < $grandTotal) {
                 throw new DomainException('Uang tunai yang diterima kurang dari total tagihan!');
             }
@@ -342,6 +349,25 @@ class CreateTransactionAction
                 'change' => $change,
             ];
         });
+    }
+
+    /**
+     * Tolak checkout jika total di layar kasir berbeda dari hitungan server
+     * (promo baru mulai/berakhir atau cabang aktif berganti).
+     */
+    private function ensureTotalMatchesCashier(array $data, float $grandTotal, int $branchId): void
+    {
+        if (!isset($data['expected_total']) || abs((float) $data['expected_total'] - $grandTotal) < 1) {
+            return;
+        }
+
+        // Kirim ulang nota yang sudah tersimpan tetap harus mengembalikan nota itu.
+        $key = substr(trim((string) ($data['idempotency_key'] ?? '')), 0, 64);
+        if ($key !== '' && DB::table('transactions')->where('idempotency_key', $key)->where('branch_id', $branchId)->exists()) {
+            return;
+        }
+
+        throw new DomainException('Total tagihan berubah menjadi Rp ' . number_format($grandTotal, 0, ',', '.') . '. Periksa kembali sebelum menyimpan.');
     }
 
     /**
