@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\Tenant\CreateTransactionAction;
+use App\Actions\Tenant\ProcessPaymentAction;
 use App\Actions\Tenant\UpdateOrderStatusAction;
 use App\Http\Controllers\Tenant\PromoController;
 use App\Http\Requests\Tenant\PromoRequest;
@@ -85,6 +86,30 @@ class PromoBillingTest extends TestCase
 
         $result = app(UpdateOrderStatusAction::class)->execute((int) $trx->id, 'selesai', 1, null, null, 1);
         $this->assertSame('selesai', $result['status']);
+    }
+
+    public function test_old_unpaid_zero_total_order_can_be_settled(): void
+    {
+        $id = DB::table('transactions')->insertGetId([
+            'branch_id' => 1, 'payment_status' => 'belum_lunas', 'status' => 'siap_diambil',
+            'grand_total' => 0, 'paid_amount' => 0, 'remaining_balance' => 0,
+        ]);
+
+        $result = app(ProcessPaymentAction::class)->execute($id, 1, 0, 1, 1, null, true);
+
+        $this->assertSame('lunas', $result['payment_status']);
+        $this->assertTrue($result['order_completed']);
+        $this->assertEquals(0, DB::table('transaction_payments')->count());
+    }
+
+    public function test_zero_payment_is_rejected_when_a_balance_remains(): void
+    {
+        DB::table('payment_methods')->insert(['id' => 2, 'name' => 'QRIS', 'is_cash' => 0, 'is_active' => 1]);
+        $trx = $this->checkout(['payment_status' => 'belum_lunas'])['transaction'];
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('lebih dari Rp 0');
+        app(ProcessPaymentAction::class)->execute((int) $trx->id, 2, 0, 1, 1);
     }
 
     public function test_checkout_is_rejected_when_cashier_total_is_outdated(): void

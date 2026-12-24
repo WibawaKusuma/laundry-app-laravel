@@ -71,6 +71,9 @@ class ProcessPaymentAction
 
             $change = max(0, $amountTendered - $remaining);
             $settledAmount = min($amountTendered, $remaining);
+            if ($remaining > 0 && $settledAmount <= 0) {
+                throw new DomainException('Nominal pembayaran harus lebih dari Rp 0!');
+            }
             $newPaidAmount = $previouslyPaid + $settledAmount;
             $newRemaining = max(0, $grandTotal - $newPaidAmount);
             $newPaymentStatus = $newRemaining <= 0 ? 'lunas' : 'dp';
@@ -109,24 +112,27 @@ class ProcessPaymentAction
                 ->orderByRaw('CASE WHEN user_id = ? THEN 0 ELSE 1 END', [$effectiveCashierId])
                 ->first();
 
-            DB::table('transaction_payments')->insert([
-                'transaction_id' => $transactionId,
-                'idempotency_key' => $cleanKey,
-                'branch_id' => $branchId,
-                'cash_shift_id' => $activeShift?->id,
-                'cashier_id' => $effectiveCashierId,
-                'payment_type' => $newPaymentStatus === 'lunas' ? ($previouslyPaid > 0 ? 'pelunasan' : 'lunas_awal') : 'dp',
-                'amount' => $settledAmount,
-                'tendered' => $amountTendered,
-                'change_due' => $change,
-                'payment_method_id' => $paymentMethodId,
-                'payment_method_name_snapshot' => $paymentMethod->name,
-                'notes' => $previouslyPaid > 0 ? 'Pelunasan sisa tagihan laundry' : 'Pembayaran laundry',
-                'is_void' => false,
-                'paid_at' => $now,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            // Tagihan Rp 0 (diskon penuh) cukup ditandai lunas, tanpa baris pembayaran.
+            if ($settledAmount > 0) {
+                DB::table('transaction_payments')->insert([
+                    'transaction_id' => $transactionId,
+                    'idempotency_key' => $cleanKey,
+                    'branch_id' => $branchId,
+                    'cash_shift_id' => $activeShift?->id,
+                    'cashier_id' => $effectiveCashierId,
+                    'payment_type' => $newPaymentStatus === 'lunas' ? ($previouslyPaid > 0 ? 'pelunasan' : 'lunas_awal') : 'dp',
+                    'amount' => $settledAmount,
+                    'tendered' => $amountTendered,
+                    'change_due' => $change,
+                    'payment_method_id' => $paymentMethodId,
+                    'payment_method_name_snapshot' => $paymentMethod->name,
+                    'notes' => $previouslyPaid > 0 ? 'Pelunasan sisa tagihan laundry' : 'Pembayaran laundry',
+                    'is_void' => false,
+                    'paid_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
 
             if ($shouldCompleteOrder) {
                 DB::table('order_status_logs')->insert([
