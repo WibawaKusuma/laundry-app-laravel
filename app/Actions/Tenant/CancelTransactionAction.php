@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tenant;
 
+use App\Services\ActivityLogger;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -11,13 +12,14 @@ class CancelTransactionAction
         int $transactionId,
         string $reason,
         ?int $cancelledBy = null,
-        ?int $branchId = null
+        ?int $branchId = null,
+        ?string $actorRole = null
     ): array {
         if (empty(trim($reason))) {
             throw new DomainException('Alasan pembatalan transaksi wajib diisi!');
         }
 
-        return DB::transaction(function () use ($transactionId, $reason, $cancelledBy, $branchId) {
+        return DB::transaction(function () use ($transactionId, $reason, $cancelledBy, $branchId, $actorRole) {
             $trx = DB::table('transactions')->where('id', $transactionId)->lockForUpdate()->first();
             if (!$trx) {
                 throw new DomainException("Transaksi #{$transactionId} tidak ditemukan!");
@@ -29,6 +31,17 @@ class CancelTransactionAction
 
             if ($trx->status === 'batal') {
                 throw new DomainException("Transaksi #{$transactionId} sudah dibatalkan sebelumnya!");
+            }
+
+            $hasPayments = DB::table('transaction_payments')
+                ->where('transaction_id', $transactionId)
+                ->where('is_void', false)
+                ->where('payment_type', '!=', 'refund')
+                ->exists();
+
+            $isElevatedRequired = $hasPayments || $trx->payment_status !== 'belum_lunas' || $trx->status === 'selesai';
+            if ($isElevatedRequired && $actorRole !== null && !in_array($actorRole, ['owner', 'admin_cabang'], true)) {
+                throw new DomainException('Order yang sudah dibayar atau selesai hanya dapat dibatalkan oleh Owner atau Admin Cabang.');
             }
 
             $now = now();
@@ -100,7 +113,7 @@ class CancelTransactionAction
                 }
             }
 
-            // 4. Record audit status timeline
+            // 4. Record audit status timeline & owner activity log
             DB::table('order_status_logs')->insert([
                 'transaction_id' => $transactionId,
                 'from_status' => $trx->status,
@@ -110,6 +123,15 @@ class CancelTransactionAction
                 'user_id' => $cancelledBy,
                 'created_at' => $now,
             ]);
+
+            ActivityLogger::log(
+                'transaction.cancelled',
+                "Membatalkan nota {$trx->invoice_code}. Alasan: {$cleanReason}",
+                'Transaction',
+                $transactionId,
+                (int) $trx->branch_id,
+                $cancelledBy
+            );
 
             $cancelledTrx = DB::table('transactions')->where('id', $transactionId)->first();
             return [

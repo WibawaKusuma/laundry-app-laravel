@@ -4,25 +4,15 @@ import OrderStatusBadge from './OrderStatusBadge.vue';
 import OrderPaymentHistory from './OrderPaymentHistory.vue';
 import OrderStatusTimeline from './OrderStatusTimeline.vue';
 import { AppBadge } from '@/Components/UI';
-import { 
-  X, MessageCircle, Printer, CreditCard, Calendar, Clock, 
-  AlertCircle, Phone, MapPin, Sparkles, Layers, ListFilter, History,
-  Flower2, Shirt
+import { formatPhone } from '@/utils/formatters';
+import {
+  X, CreditCard, AlertCircle, Phone, MapPin,
+  ListFilter, History, Flower2, Shirt, Ban
 } from '@lucide/vue';
 
-const props = defineProps({
-  show: Boolean,
-  order: Object,
-  readyWaUrl: String,
-  receiptWaUrl: String,
-});
-
-const emit = defineEmits(['close', 'updateStatus', 'openPay', 'printReceipt']);
-
-const activeTab = ref('items'); // items, payments, timeline
-const newRackLocation = ref('');
-const isEditingRack = ref(false);
-
+const props = defineProps({ show: Boolean, order: Object, readyWaUrl: String, receiptWaUrl: String });
+const emit = defineEmits(['close', 'updateStatus', 'openPay']);
+const activeTab = ref('items'), newRackLocation = ref(''), isEditingRack = ref(false);
 const isPaid = computed(() => props.order?.payment_status === 'lunas');
 
 const steps = [
@@ -32,33 +22,10 @@ const steps = [
 
 const isStepActive = (step) => step.activeMatches.includes(props.order?.status);
 
-const canChangeTo = (targetKey) => {
-  if (!props.order) return false;
-  if (props.order.status === 'batal') return false;
-  if (props.order.status === 'selesai' && targetKey !== 'selesai') return false;
-  return true;
-};
-
-const handleStepClick = (targetKey) => {
-  if (targetKey === 'selesai' && !isPaid.value) {
-    emit('openPay', props.order);
-    return;
-  }
-  emit('updateStatus', props.order, targetKey);
-};
-
-const handleSaveRack = () => {
-  if (!newRackLocation.value) return;
-  emit('updateStatus', props.order, props.order.status, { rack_location: newRackLocation.value });
-  isEditingRack.value = false;
-};
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(dateStr));
-};
+const canChangeTo = (targetKey) => (!props.order || props.order.status === 'batal' || (props.order.status === 'selesai' && targetKey !== 'selesai')) ? false : true;
+const handleStepClick = (targetKey) => targetKey === 'selesai' && !isPaid.value ? emit('openPay', props.order) : emit('updateStatus', props.order, targetKey);
+const handleSaveRack = () => { if (!newRackLocation.value) return; emit('updateStatus', props.order, props.order.status, { rack_location: newRackLocation.value }); isEditingRack.value = false; };
+const formatDate = (d) => d ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(d)) : '-';
 </script>
 
 <template>
@@ -80,6 +47,18 @@ const formatDate = (dateStr) => {
 
       <!-- Scrollable Body -->
       <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+        <!-- Cancellation Audit Banner -->
+        <div v-if="order.status === 'batal'" class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+          <div class="font-semibold flex items-center gap-1.5">
+            <Ban class="w-4 h-4 text-rose-600" />
+            <span>Nota ini telah dibatalkan</span>
+          </div>
+          <p><strong>Alasan:</strong> {{ order.cancel_reason || '-' }}</p>
+          <p class="text-[11px] text-rose-700/90 tabular-nums">
+            Oleh: <strong>{{ order.cancelled_by_name || '-' }}</strong> · {{ formatDate(order.cancelled_at) }}
+          </p>
+        </div>
+
         <!-- Customer & Attributes Card -->
         <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
@@ -94,9 +73,9 @@ const formatDate = (dateStr) => {
                     {{ order.customer_type || 'umum' }}
                   </span>
                 </div>
-                <div class="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                <div class="text-xs text-slate-500 flex items-center gap-1 mt-0.5 tabular-nums">
                   <Phone class="w-3.5 h-3.5" />
-                  <span>{{ order.customer_phone || '-' }}</span>
+                  <span>{{ formatPhone(order.customer_phone) || '-' }}</span>
                 </div>
               </div>
             </div>
@@ -179,66 +158,69 @@ const formatDate = (dateStr) => {
           </button>
         </div>
 
-        <!-- Tab 1: Itemized Breakdown -->
-        <div v-if="activeTab === 'items'" class="space-y-3">
-          <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100">
-            <div v-for="(item, idx) in order.items || []" :key="idx" class="p-3 flex items-center justify-between text-xs">
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="font-semibold text-slate-800">{{ item.qty }} {{ item.unit_name }} - {{ item.package_name }}</span>
-                  <span v-if="item.piece_count > 0" class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
-                    {{ item.piece_count }} pcs
-                  </span>
+        <!-- Anchored Tab Content Area (Zero Layout Shift) -->
+        <div class="min-h-[176px]">
+          <!-- Tab 1: Itemized Breakdown -->
+          <div v-if="activeTab === 'items'" class="space-y-3">
+            <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-100">
+              <div v-for="(item, idx) in order.items || []" :key="idx" class="p-3 flex items-center justify-between text-xs gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="font-semibold text-slate-800">{{ item.qty }} {{ item.unit_name }} - {{ item.package_name }}</span>
+                    <span v-if="item.service_type_name_snapshot" class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                      {{ item.service_type_name_snapshot }}<template v-if="item.duration_hours_snapshot"> · {{ item.duration_hours_snapshot }}j</template>
+                    </span>
+                    <span v-if="item.piece_count > 0" class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">
+                      {{ item.piece_count }} pcs
+                    </span>
+                  </div>
+                  <p v-if="item.customer_notes" class="text-slate-400 italic text-[11px] mt-0.5">Catatan: {{ item.customer_notes }}</p>
                 </div>
-                <p v-if="item.customer_notes" class="text-slate-400 italic text-[11px] mt-0.5">Catatan: {{ item.customer_notes }}</p>
+                <span class="font-semibold text-slate-900 tabular-nums shrink-0">Rp {{ Number(item.line_total ?? item.subtotal).toLocaleString('id-ID') }}</span>
               </div>
-              <span class="font-semibold text-slate-900">Rp {{ Number(item.subtotal).toLocaleString('id-ID') }}</span>
+            </div>
+
+            <!-- Total Breakdown Snapshot -->
+            <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs tabular-nums">
+              <div class="flex justify-between text-slate-600">
+                <span>Subtotal Normal</span>
+                <span>Rp {{ Number(order.subtotal_normal || 0).toLocaleString('id-ID') }}</span>
+              </div>
+              <div v-if="Number(order.discount_total) > 0" class="flex justify-between text-emerald-600 font-medium">
+                <span>{{ order.promo_name_snapshot ? `Diskon (${order.promo_name_snapshot})` : 'Diskon' }}</span>
+                <span>- Rp {{ Number(order.discount_total).toLocaleString('id-ID') }}</span>
+              </div>
+              <div class="flex justify-between text-base font-semibold text-slate-900 pt-1 border-t border-slate-200">
+                <span>Total Tagihan</span>
+                <span>Rp {{ Number(order.grand_total || 0).toLocaleString('id-ID') }}</span>
+              </div>
             </div>
           </div>
 
-          <!-- Total Breakdown Snapshot -->
-          <div class="space-y-1.5 pt-2 border-t border-slate-100 text-xs tabular-nums">
-            <div class="flex justify-between text-slate-600">
-              <span>Subtotal Normal</span>
-              <span>Rp {{ Number(order.subtotal_normal || 0).toLocaleString('id-ID') }}</span>
-            </div>
-            <div v-if="Number(order.discount_total) > 0" class="flex justify-between text-emerald-600 font-medium">
-              <span>{{ order.promo_name_snapshot ? `Diskon (${order.promo_name_snapshot})` : 'Diskon' }}</span>
-              <span>- Rp {{ Number(order.discount_total).toLocaleString('id-ID') }}</span>
-            </div>
-            <div class="flex justify-between text-base font-semibold text-slate-900 pt-1 border-t border-slate-200">
-              <span>Total Tagihan</span>
-              <span>Rp {{ Number(order.grand_total || 0).toLocaleString('id-ID') }}</span>
-            </div>
-          </div>
+          <!-- Tab 2: Payments History -->
+          <OrderPaymentHistory v-else-if="activeTab === 'payments'" :order="order" :payments="order.payments || []" @openPay="emit('openPay', order)" />
+
+          <!-- Tab 3: Status Logs Timeline -->
+          <OrderStatusTimeline v-else-if="activeTab === 'timeline'" :logs="order.status_logs || []" />
         </div>
-
-        <!-- Tab 2: Payments History -->
-        <OrderPaymentHistory v-else-if="activeTab === 'payments'" :order="order" :payments="order.payments || []" @openPay="emit('openPay', order)" />
-
-        <!-- Tab 3: Status Logs Timeline -->
-        <OrderStatusTimeline v-else-if="activeTab === 'timeline'" :logs="order.status_logs || []" />
       </div>
 
-      <!-- Modal Footer -->
-      <div class="p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <a v-if="receiptWaUrl" :href="receiptWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] transition-colors">
-            <MessageCircle class="w-4 h-4" /><span>WA Nota</span>
-          </a>
-          <span v-else-if="order.customer_phone && order.customer_phone !== '-' && order.customer_phone !== '0'" class="px-3 py-2 rounded-xl bg-emerald-600/50 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] cursor-wait select-none">
-            <MessageCircle class="w-4 h-4" /><span>WA Nota</span>
-          </span>
-          <a v-if="readyWaUrl && order.status !== 'selesai' && order.status !== 'batal'" :href="readyWaUrl" target="_blank" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[44px] transition-colors">
-            <MessageCircle class="w-4 h-4" /><span>WA Siap Ambil</span>
-          </a>
-          <button @click="emit('printReceipt', order)" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 min-h-[44px] cursor-pointer">
-            <Printer class="w-4 h-4" /><span>Cetak Thermal</span>
-          </button>
-        </div>
-
-        <button v-if="!isPaid && order.status !== 'batal'" @click="emit('openPay', order)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2 min-h-[44px] shadow-sm cursor-pointer">
-          <CreditCard class="w-4 h-4" /><span>{{ Number(order.remaining_balance) < Number(order.grand_total) ? 'Pelunasan & Ambil' : 'Bayar & Ambil' }}</span>
+      <!-- Clean 1-Row Anchored Modal Footer -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          @click="emit('close')"
+          class="h-11 px-5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium cursor-pointer shrink-0"
+        >
+          Tutup
+        </button>
+        <button
+          v-if="!isPaid && order.status !== 'batal'"
+          @click="emit('openPay', order)"
+          class="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer shrink-0"
+        >
+          <CreditCard class="w-4 h-4" />
+          <span>{{ Number(order.remaining_balance) < Number(order.grand_total) ? 'Pelunasan & Ambil' : 'Bayar & Ambil' }}</span>
         </button>
       </div>
     </div>

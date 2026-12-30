@@ -26,7 +26,7 @@ class OrderQueryService
             ->paginate($perPage)
             ->withQueryString();
 
-        $this->attachDetails($orders);
+        $this->attachDetails($orders, $status === 'batal');
 
         return $orders;
     }
@@ -36,13 +36,15 @@ class OrderQueryService
         $trx = DB::table('transactions')
             ->leftJoin('customers', 'transactions.customer_id', '=', 'customers.id')
             ->leftJoin('branches', 'transactions.branch_id', '=', 'branches.id')
+            ->leftJoin('users as canceller', 'transactions.cancelled_by', '=', 'canceller.id')
             ->where('transactions.id', $id)
             ->where('transactions.branch_id', $branchId)
             ->select(
                 'transactions.*',
                 DB::raw('COALESCE(transactions.customer_name_snapshot, customers.name) as customer_name'),
                 DB::raw('COALESCE(transactions.customer_phone_snapshot, customers.phone) as customer_phone'),
-                'branches.name as branch_name'
+                'branches.name as branch_name',
+                'canceller.name as cancelled_by_name'
             )
             ->first();
 
@@ -136,18 +138,23 @@ class OrderQueryService
         return $query;
     }
 
-    private function attachDetails(LengthAwarePaginator $orders): void
+    private function attachDetails(LengthAwarePaginator $orders, bool $includeCancelled = false): void
     {
         $orderIds = collect($orders->items())->pluck('id')->toArray();
         if (empty($orderIds)) {
             return;
         }
 
-        $details = DB::table('transaction_details')
+        $query = DB::table('transaction_details')
             ->leftJoin('packages', 'transaction_details.package_id', '=', 'packages.id')
             ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
-            ->whereIn('transaction_details.transaction_id', $orderIds)
-            ->where('transaction_details.is_cancelled', false)
+            ->whereIn('transaction_details.transaction_id', $orderIds);
+
+        if (!$includeCancelled) {
+            $query->where('transaction_details.is_cancelled', false);
+        }
+
+        $details = $query
             ->select(
                 'transaction_details.*',
                 DB::raw('COALESCE(transaction_details.package_name_snapshot, packages.name) as package_name'),

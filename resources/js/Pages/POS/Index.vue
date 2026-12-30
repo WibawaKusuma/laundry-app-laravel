@@ -27,6 +27,7 @@ const props = defineProps({
   packages: { type: Array, default: () => [] },
   customers: { type: Array, default: () => [] },
   payment_methods: { type: Array, default: () => [] },
+  duplicate_order: { type: Object, default: null },
   has_open_shift: { type: Boolean, default: true },
   is_stale_shift: { type: Boolean, default: false },
   stale_opened_date: { type: String, default: null },
@@ -80,6 +81,17 @@ const showKeypadModal = ref(false), showPaymentModal = ref(false), showCustomerM
 const checkoutIdempotencyKey = ref(null);
 // Promo bergantung pada cabang & waktu: hitung ulang saat cabang berganti dan saat modal bayar dibuka.
 watch([() => branch.value.id, showPaymentModal], () => refreshCalculation(), { immediate: true });
+if (props.duplicate_order) {
+  clearCart();
+  if (props.duplicate_order.customer) setCustomer(props.duplicate_order.customer);
+  for (const item of props.duplicate_order.items || []) {
+    addItem(item, item.qty, item.customer_notes || '', item.piece_count || 0);
+  }
+  toast.info(`Data nota ${props.duplicate_order.invoice_code} dimuat untuk input ulang.`);
+  if (typeof window !== 'undefined' && window.location.search.includes('duplicate_from')) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
 const generateUuid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pos-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
 
 

@@ -43,8 +43,9 @@ class CreateTransactionAction
         $packages = DB::table('packages')
             ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
             ->leftJoin('categories', 'packages.category_id', '=', 'categories.id')
+            ->leftJoin('service_types', 'packages.service_type_id', '=', 'service_types.id')
             ->whereIn('packages.id', $packageIds)
-            ->select('packages.*', 'units.name as unit_name', 'categories.name as category_name')
+            ->select('packages.*', 'units.name as unit_name', 'categories.name as category_name', 'service_types.name as service_type_name')
             ->get()
             ->keyBy('id');
 
@@ -70,6 +71,8 @@ class CreateTransactionAction
                 'service_type_id' => (int) ($pkg->service_type_id ?? 0),
                 'name' => $pkg->name,
                 'category_name' => $pkg->category_name,
+                'service_type_name' => $pkg->service_type_name,
+                'duration_hours' => (int) ($pkg->duration_hours ?? 0),
                 'unit_name' => $pkg->unit_name ?? 'Item',
                 'price' => (float) $pkg->price,
                 'qty' => $qty,
@@ -265,16 +268,21 @@ class CreateTransactionAction
                     }
                 }
 
+                $lineTotal = max(0.0, round($grossSubtotal - $itemDiscount, 2));
+
                 DB::table('transaction_details')->insert([
                     'transaction_id' => $trxId,
                     'package_id' => $item['package_id'],
                     'package_name_snapshot' => $item['name'],
                     'category_name_snapshot' => $item['category_name'] ?? 'Lainnya',
+                    'service_type_name_snapshot' => $item['service_type_name'] ?? null,
+                    'duration_hours_snapshot' => $item['duration_hours'] ?? null,
                     'unit_name_snapshot' => $item['unit_name'],
                     'qty' => $item['qty'],
                     'price' => $item['price'],
                     'discount_amount' => $itemDiscount,
                     'subtotal' => $grossSubtotal,
+                    'line_total' => $lineTotal,
                     'piece_count' => $item['piece_count'],
                     'customer_notes' => $item['customer_notes'],
                     'is_cancelled' => false,

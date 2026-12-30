@@ -1,6 +1,9 @@
 <script setup>
+import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
 import { AppDataTable, AppBadge, AppButton } from '@/Components/UI';
 import OrderStatusBadge from './OrderStatusBadge.vue';
+import OrderActionMenu from './OrderActionMenu.vue';
 import { formatPhone } from '@/utils/formatters';
 import { MapPin, Flower2, Shirt, CreditCard, CheckCircle2, ReceiptText } from '@lucide/vue';
 
@@ -11,7 +14,14 @@ defineProps({
   },
 });
 
-const emit = defineEmits(['openDetail', 'openPay', 'completeOrder']);
+const emit = defineEmits(['openDetail', 'openPay', 'completeOrder', 'openCancel', 'printReceipt']);
+const page = usePage();
+const isOwnerOrAdmin = computed(() => ['owner', 'admin_cabang'].includes(page.props.auth?.user?.role));
+const canCancelOrder = (order) => {
+  if (!order || order.status === 'batal') return false;
+  if (order.status === 'selesai' || order.payment_status !== 'belum_lunas') return isOwnerOrAdmin.value;
+  return true;
+};
 
 const columns = [
   { key: 'order', label: 'Order & Pelanggan' },
@@ -162,7 +172,7 @@ const getRowAction = (order) => {
     </template>
 
     <template #cell-actions="{ row: order }">
-      <div class="flex items-center justify-end">
+      <div class="flex items-center justify-end gap-1.5">
         <AppButton
           :variant="getRowAction(order).variant"
           size="xs"
@@ -173,6 +183,17 @@ const getRowAction = (order) => {
         >
           {{ getRowAction(order).label }}
         </AppButton>
+        <OrderActionMenu
+          :order="order"
+          :can-cancel="canCancelOrder(order)"
+          compact
+          show-view-detail
+          lazy-fetch
+          align="end"
+          @open-detail="emit('openDetail', order)"
+          @print-receipt="emit('printReceipt', order)"
+          @open-cancel="emit('openCancel', order)"
+        />
       </div>
     </template>
   </AppDataTable>

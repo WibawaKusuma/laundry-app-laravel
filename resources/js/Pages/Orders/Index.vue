@@ -5,6 +5,7 @@ import TenantLayout from '@/Layouts/TenantLayout.vue';
 import OrderCard from '@/Components/Orders/OrderCard.vue';
 import OrderTableView from '@/Components/Orders/OrderTableView.vue';
 import OrderDetailModal from '@/Components/Orders/OrderDetailModal.vue';
+import OrderCancelModal from '@/Components/Orders/OrderCancelModal.vue';
 import OrderFilterToolbar from '@/Components/Orders/OrderFilterToolbar.vue';
 import PaymentModal from '@/Components/POS/PaymentModal.vue';
 import { AppAlertDialog } from '@/Components/UI';
@@ -18,7 +19,7 @@ const toast = useToast();
 
 const searchQuery = ref(props.filters.search || ''), activeStatus = ref(props.filters.status || 'semua');
 const activePaymentStatus = ref(props.filters.payment_status || ''), startDate = ref(props.filters.start_date || ''), endDate = ref(props.filters.end_date || ''), viewMode = ref('table');
-const selectedOrder = ref(null), showDetailModal = ref(false), showPayModal = ref(false);
+const selectedOrder = ref(null), showDetailModal = ref(false), showPayModal = ref(false), showCancelModal = ref(false);
 const modalReadyWaUrl = ref(null), modalReceiptWaUrl = ref(null), page = usePage();
 const pendingStatus = ref(null), isUpdatingStatus = ref(false), pendingWaReceipt = ref(null);
 
@@ -92,6 +93,17 @@ const openOrderDetail = async (order) => {
 };
 
 const openPayModalForOrder = (order) => { selectedOrder.value = order; showPayModal.value = true; };
+const openCancelModalForOrder = (order) => { selectedOrder.value = order; showCancelModal.value = true; };
+
+const handleOrderCancelled = ({ order, duplicateAfter }) => {
+  showCancelModal.value = false;
+  showDetailModal.value = false;
+  if (duplicateAfter && order?.id) {
+    router.visit(`/pos?duplicate_from=${order.id}`);
+    return;
+  }
+  router.reload({ only: ['orders', 'counts'], preserveScroll: true });
+};
 
 const handlePaymentSuccess = async (paymentResult = null) => {
   showPayModal.value = false;
@@ -178,6 +190,7 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
             { key: 'semua', label: 'Semua Order', count: counts.semua },
             { key: 'proses', label: 'Sedang Proses', count: counts.proses },
             { key: 'selesai', label: 'Sudah Diambil', count: counts.selesai },
+            { key: 'batal', label: 'Dibatalkan', count: counts.batal ?? 0 },
           ]"
           :key="tab.key"
           @click="handleStatusTab(tab.key)"
@@ -222,10 +235,19 @@ const getColumnOrders = (filterFn) => (props.orders?.data || []).filter(filterFn
       </div>
 
       <!-- List / Table View -->
-      <OrderTableView v-else :orders="orders?.data || []" @openDetail="openOrderDetail" @openPay="openPayModalForOrder" @completeOrder="requestStatusChange($event, 'selesai')" />
+      <OrderTableView
+        v-else
+        :orders="orders?.data || []"
+        @openDetail="openOrderDetail"
+        @openPay="openPayModalForOrder"
+        @completeOrder="requestStatusChange($event, 'selesai')"
+        @openCancel="openCancelModalForOrder"
+        @printReceipt="handleThermalPrint"
+      />
     </div>
 
-    <OrderDetailModal :show="showDetailModal" :order="selectedOrder" :readyWaUrl="modalReadyWaUrl" :receiptWaUrl="modalReceiptWaUrl" @close="showDetailModal = false" @updateStatus="requestStatusChange" @openPay="openPayModalForOrder" @printReceipt="handleThermalPrint" />
+    <OrderDetailModal :show="showDetailModal" :order="selectedOrder" :readyWaUrl="modalReadyWaUrl" :receiptWaUrl="modalReceiptWaUrl" @close="showDetailModal = false" @updateStatus="requestStatusChange" @openPay="openPayModalForOrder" @openCancel="openCancelModalForOrder" @printReceipt="handleThermalPrint" />
+    <OrderCancelModal :show="showCancelModal" :order="selectedOrder" @close="showCancelModal = false" @cancelled="handleOrderCancelled" />
     <PaymentModal v-if="showPayModal && selectedOrder" :show="showPayModal" :transaction="selectedOrder" @close="showPayModal = false" @success="handlePaymentSuccess" @stale="router.reload({ only: ['orders', 'counts'], preserveScroll: true })" />
 
     <AppAlertDialog

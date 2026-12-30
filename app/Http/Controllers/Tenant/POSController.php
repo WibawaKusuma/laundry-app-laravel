@@ -51,6 +51,7 @@ class POSController extends Controller
             ->get();
         $paymentMethods = DB::table('payment_methods')->where('is_active', true)->get();
         $shiftStatus = app(CashShiftService::class)->getShiftBannerStatus($branchId);
+        $duplicateFromId = (int) $request->query('duplicate_from', 0);
 
         return Inertia::render('POS/Index', [
             'categories' => $categories,
@@ -58,6 +59,7 @@ class POSController extends Controller
             'packages' => $packages,
             'customers' => $customers,
             'payment_methods' => $paymentMethods,
+            'duplicate_order' => $duplicateFromId > 0 ? $this->loadDuplicateOrder($branchId, $duplicateFromId) : null,
             'has_open_shift' => $shiftStatus['has_open_shift'],
             'is_stale_shift' => $shiftStatus['is_stale_shift'],
             'stale_opened_date' => $shiftStatus['stale_opened_date'],
@@ -222,7 +224,7 @@ class POSController extends Controller
         $validated = $request->validated();
 
         try {
-            $result = $action->execute($id, $validated['reason'], $request->user()?->id, $branchId);
+            $result = $action->execute($id, $validated['reason'], $request->user()?->id, $branchId, $request->user()?->role);
             return $request->wantsJson()
                 ? response()->json($result)
                 : back()->with('success', $result['message']);
@@ -231,5 +233,35 @@ class POSController extends Controller
                 ? response()->json(['message' => $e->getMessage()], 422)
                 : back()->with('error', $e->getMessage());
         }
+    }
+
+    private function loadDuplicateOrder(int $branchId, int $trxId): ?array
+    {
+        $trx = DB::table('transactions')
+            ->leftJoin('customers', 'transactions.customer_id', '=', 'customers.id')
+            ->where('transactions.id', $trxId)
+            ->where('transactions.branch_id', $branchId)
+            ->select('transactions.id', 'transactions.invoice_code', 'transactions.customer_id', 'transactions.customer_type', 'transactions.perfume_name', 'customers.name as customer_name', 'customers.phone as customer_phone')
+            ->first();
+
+        if (!$trx) {
+            return null;
+        }
+
+        $items = DB::table('transaction_details')
+            ->join('packages', 'transaction_details.package_id', '=', 'packages.id')
+            ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
+            ->leftJoin('categories', 'packages.category_id', '=', 'categories.id')
+            ->where('transaction_details.transaction_id', $trxId)
+            ->where('packages.is_active', true)
+            ->select('transaction_details.qty', 'transaction_details.piece_count', 'transaction_details.customer_notes', 'packages.id', 'packages.name', 'packages.price', 'packages.category_id', 'packages.service_type_id', 'packages.duration_hours', 'units.name as unit_name', 'categories.name as category_name')
+            ->get();
+
+        return [
+            'invoice_code' => $trx->invoice_code,
+            'perfume_name' => $trx->perfume_name,
+            'customer' => $trx->customer_id ? ['id' => $trx->customer_id, 'name' => $trx->customer_name, 'phone' => $trx->customer_phone, 'customer_type' => $trx->customer_type] : null,
+            'items' => $items,
+        ];
     }
 }
