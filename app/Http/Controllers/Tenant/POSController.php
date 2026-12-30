@@ -26,12 +26,19 @@ class POSController extends Controller
     public function index(Request $request): Response
     {
         $branchId = BranchContextService::resolveBranchId($request->user());
-        $categories = DB::table('categories')->get();
+        $categories = DB::table('categories')->orderBy('id')->get();
+        $serviceTypes = DB::table('service_types')->orderBy('id')->get();
         $packages = DB::table('packages')
             ->leftJoin('categories', 'packages.category_id', '=', 'categories.id')
+            ->leftJoin('service_types', 'packages.service_type_id', '=', 'service_types.id')
             ->leftJoin('units', 'packages.unit_id', '=', 'units.id')
             ->where('packages.is_active', true)
-            ->select('packages.*', 'categories.name as category_name', 'units.name as unit_name')
+            ->select(
+                'packages.*',
+                'categories.name as category_name',
+                'service_types.name as service_type_name',
+                'units.name as unit_name'
+            )
             ->orderBy('packages.id')
             ->get();
 
@@ -47,6 +54,7 @@ class POSController extends Controller
 
         return Inertia::render('POS/Index', [
             'categories' => $categories,
+            'service_types' => $serviceTypes,
             'packages' => $packages,
             'customers' => $customers,
             'payment_methods' => $paymentMethods,

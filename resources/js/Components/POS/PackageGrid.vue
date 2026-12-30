@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { getSpeedBadge } from '@/utils/packageSpeed';
 
 const props = defineProps({
   packages: {
@@ -16,38 +16,6 @@ const formatCurrency = (val) => {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(val || 0);
-};
-
-const getSpeedBadge = (pkg) => {
-  const nameLower = (pkg.name || '').toLowerCase();
-  const dur = Number(pkg.duration_hours || 0);
-
-  if (dur <= 6 || nameLower.includes('express')) {
-    return {
-      label: dur > 0 && dur <= 6 ? `Express ${dur}j` : 'Express',
-      classes: 'bg-amber-50 text-amber-700 border-amber-200/90',
-    };
-  }
-  if (dur === 24 || nameLower.includes('satu hari')) {
-    return {
-      label: '1 Hari (24j)',
-      classes: 'bg-sky-50 text-sky-700 border-sky-200/90',
-    };
-  }
-  if (dur > 0 && dur <= 48) {
-    return {
-      label: `${dur} Jam`,
-      classes: 'bg-slate-100 text-slate-600 border-slate-200',
-    };
-  }
-  if (dur > 48) {
-    const days = Math.round(dur / 24);
-    return {
-      label: `${days} Hari`,
-      classes: 'bg-purple-50 text-purple-700 border-purple-200/90',
-    };
-  }
-  return null;
 };
 
 const getCategoryBadgeClass = (categoryName) => {
@@ -88,10 +56,13 @@ const getCategoryBadgeClass = (categoryName) => {
           </span>
         </div>
 
-        <!-- Service Name -->
+        <!-- Service Name & Process Type -->
         <h4 class="font-semibold text-slate-800 text-sm leading-snug group-hover:text-indigo-600 transition-colors line-clamp-2">
           {{ pkg.name }}
         </h4>
+        <p v-if="pkg.service_type_name" class="text-[11px] font-medium text-indigo-600/80 mt-0.5 truncate">
+          {{ pkg.service_type_name }}
+        </p>
       </div>
 
       <!-- Bottom: Price + Unit -->

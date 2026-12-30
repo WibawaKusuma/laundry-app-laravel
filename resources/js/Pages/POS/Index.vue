@@ -16,12 +16,14 @@ import PrinterModal from '@/Components/POS/PrinterModal.vue';
 import { useCart } from '@/composables/useCart';
 import { useBluetoothPrinter } from '@/utils/escpos';
 import { useToast } from '@/composables/useToast';
+import { getSpeedTier } from '@/utils/packageSpeed';
 import { Search, Printer, Bluetooth } from '@lucide/vue';
 
 const toast = useToast();
 
 const props = defineProps({
   categories: { type: Array, default: () => [] },
+  service_types: { type: Array, default: () => [] },
   packages: { type: Array, default: () => [] },
   customers: { type: Array, default: () => [] },
   payment_methods: { type: Array, default: () => [] },
@@ -70,10 +72,10 @@ const {
   benefitDescription, totalQty, addItem, updateItem, setCustomer, clearCart, refreshCalculation 
 } = useCart();
 
-const selectedCategoryId = ref(null), selectedSpeed = ref('all'), searchQuery = ref('');
+const selectedCategoryId = ref(null), selectedSpeed = ref('all'), selectedServiceTypeId = ref(null), searchQuery = ref('');
 const activePackageForInput = ref(null), editingItemIndex = ref(null);
 const initialInputQty = ref(0), initialInputNotes = ref(''), initialInputPieceCount = ref(0);
-const speedFilters = [{ label: 'Semua Durasi', value: 'all' }, { label: 'Express', value: 'express' }, { label: '1 Hari', value: 'oneday' }, { label: 'Reguler', value: 'regular' }];
+const speedFilters = [{ label: 'Semua', value: 'all' }, { label: 'Express', value: 'express' }, { label: '1 Hari', value: 'oneday' }, { label: 'Reguler', value: 'regular' }];
 const showKeypadModal = ref(false), showPaymentModal = ref(false), showCustomerModal = ref(false), showReceiptModal = ref(false), showPrinterModal = ref(false), showMobileCart = ref(false), isSubmittingOrder = ref(false), lastOrderData = ref(null);
 const checkoutIdempotencyKey = ref(null);
 // Promo bergantung pada cabang & waktu: hitung ulang saat cabang berganti dan saat modal bayar dibuka.
@@ -82,19 +84,16 @@ const generateUuid = () => (typeof crypto !== 'undefined' && crypto.randomUUID ?
 
 
 const filteredPackages = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
   return props.packages.filter(p => {
     const matchCat = selectedCategoryId.value === null || p.category_id === selectedCategoryId.value;
-    const matchSearch = !searchQuery.value || p.name.toLowerCase().includes(searchQuery.value.toLowerCase());
-    
-    let matchSpeed = true;
-    if (selectedSpeed.value !== 'all') {
-      const dur = Number(p.duration_hours || 0);
-      const name = (p.name || '').toLowerCase();
-      if (selectedSpeed.value === 'express') matchSpeed = (dur > 0 && dur <= 6) || name.includes('express');
-      else if (selectedSpeed.value === 'oneday') matchSpeed = dur === 24 || name.includes('satu hari');
-      else if (selectedSpeed.value === 'regular') matchSpeed = dur > 24 || (!name.includes('express') && !name.includes('satu hari') && dur !== 24);
-    }
-    return matchCat && matchSearch && matchSpeed;
+    const matchType = selectedServiceTypeId.value === null || p.service_type_id === selectedServiceTypeId.value;
+    const matchSearch = !q
+      || (p.name || '').toLowerCase().includes(q)
+      || (p.category_name || '').toLowerCase().includes(q)
+      || (p.service_type_name || '').toLowerCase().includes(q);
+    const matchSpeed = selectedSpeed.value === 'all' || getSpeedTier(p.duration_hours) === selectedSpeed.value;
+    return matchCat && matchType && matchSearch && matchSpeed;
   });
 });
 
@@ -211,23 +210,51 @@ const onSubmitPayment = async (paymentData) => {
             </button>
           </div>
 
-          <!-- Category Tabs -->
-          <CategoryTabs :categories="categories" :selected-category-id="selectedCategoryId" @select="(id) => selectedCategoryId = id" />
+          <!-- Unified Filter Rows (Layanan, Durasi, Proses) -->
+          <div class="space-y-1.5 pb-0.5">
+            <CategoryTabs :categories="categories" :selected-category-id="selectedCategoryId" @select="(id) => selectedCategoryId = id" />
 
-          <!-- Quick Speed Filters -->
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none no-scrollbar touch-pan-x">
-            <button
-              v-for="filter in speedFilters"
-              :key="filter.value"
-              type="button"
-              @click="selectedSpeed = filter.value"
-              class="h-8 px-2 w-[112px] sm:w-[120px] rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all flex items-center justify-center text-center gap-1 border shrink-0 cursor-pointer select-none"
-              :class="selectedSpeed === filter.value 
-                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs' 
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
-            >
-              <span class="truncate">{{ filter.label }}</span>
-            </button>
+            <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar touch-pan-x">
+              <span class="text-[11px] font-medium text-slate-400 w-14 shrink-0 select-none">Durasi</span>
+              <button
+                v-for="filter in speedFilters"
+                :key="filter.value"
+                type="button"
+                @click="selectedSpeed = filter.value"
+                class="h-8 px-3 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all flex items-center justify-center border shrink-0 cursor-pointer select-none"
+                :class="selectedSpeed === filter.value
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+              >
+                {{ filter.label }}
+              </button>
+            </div>
+
+            <div v-if="service_types.length" class="flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar touch-pan-x">
+              <span class="text-[11px] font-medium text-slate-400 w-14 shrink-0 select-none">Proses</span>
+              <button
+                type="button"
+                @click="selectedServiceTypeId = null"
+                class="h-8 px-3 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all flex items-center justify-center border shrink-0 cursor-pointer select-none"
+                :class="selectedServiceTypeId === null
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+              >
+                Semua
+              </button>
+              <button
+                v-for="st in service_types"
+                :key="st.id"
+                type="button"
+                @click="selectedServiceTypeId = st.id"
+                class="h-8 px-3 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all flex items-center justify-center border shrink-0 cursor-pointer select-none"
+                :class="selectedServiceTypeId === st.id
+                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'"
+              >
+                {{ st.name }}
+              </button>
+            </div>
           </div>
         </div>
 
