@@ -11,7 +11,6 @@ use App\Support\PlanRegistry;
 use App\Support\TenantFeature;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,13 +34,12 @@ class BrandSettingsController extends Controller
             'company_name' => $companyName,
             'receipt_footer' => trim((string) ($validated['receipt_footer'] ?? '')),
             'enable_expenses' => (PlanRegistry::allowsFeature('expenses') && ($validated['enable_expenses'] ?? false)) ? '1' : '0',
-            'enable_point_system' => (PlanRegistry::allowsFeature('points') && ($validated['enable_point_system'] ?? false)) ? '1' : '0',
         ];
 
         if ($request->hasFile('logo')) {
             $tenantId = (string) (tenant('id') ?: 'default');
             $path = $request->file('logo')->store("tenant-logos/{$tenantId}", 'public');
-            $updates['brand_logo_url'] = Storage::disk('public')->url($path);
+            $updates['brand_logo_url'] = route('stancl.tenancy.asset', ['path' => $path], false);
         }
 
         foreach ($updates as $key => $val) {

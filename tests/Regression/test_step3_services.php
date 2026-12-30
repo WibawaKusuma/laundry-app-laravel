@@ -42,7 +42,7 @@ assertCondition("Mixed garment and footwear calculation succeeds cleanly (35000 
 
 $mitraCustomer = (object) ['id' => 99, 'name' => 'Villa Cantik', 'customer_type' => 'mitra'];
 $mitraRes = $calc->calculate([$garmentItem], $mitraCustomer);
-assertCondition("Mitra customer gets 0 discount and 0 points", $mitraRes['discount_total'] == 0 && !$mitraRes['can_earn_points']);
+assertCondition("Mitra customer gets 0 discount", $mitraRes['discount_total'] == 0);
 
 $regularCustomer = (object) ['id' => 1, 'name' => 'Budi', 'customer_type' => 'umum'];
 $daily7Kg = ['name' => 'Cuci Komplit Reguler', 'price' => 7000, 'qty' => 7, 'unit_name' => 'kg'];

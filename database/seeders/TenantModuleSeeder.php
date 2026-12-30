@@ -53,7 +53,7 @@ class TenantModuleSeeder extends Seeder
         [
             'code' => 'customers',
             'name' => 'Data Pelanggan',
-            'description' => 'Master database pelanggan, riwayat cucian, saldo poin & tier member',
+            'description' => 'Master database pelanggan, riwayat cucian & tier member',
             'group' => 'Master Data',
             'icon' => 'Users',
             'sort_order' => 6,

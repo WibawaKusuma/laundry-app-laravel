@@ -14,7 +14,6 @@ const props = defineProps({
 
 const allowedFeatures = computed(() => props.plan?.allowed_features || []);
 const canExpenses = computed(() => allowedFeatures.value.includes('expenses'));
-const canPoints = computed(() => allowedFeatures.value.includes('points'));
 
 const logoPreview = ref(props.configs?.brand_logo_url || null);
 
@@ -22,7 +21,6 @@ const form = useForm({
   company_name: props.configs?.company_name || '',
   receipt_footer: props.configs?.receipt_footer || '',
   enable_expenses: props.configs?.enable_expenses === '1' || props.configs?.enable_expenses === 1,
-  enable_point_system: props.configs?.enable_point_system === '1' || props.configs?.enable_point_system === 1,
   logo: null,
 });
 
@@ -134,17 +132,6 @@ const submit = () => {
               <p class="text-[11px] text-slate-500 mt-0.5">Aktifkan pencatatan biaya harian cabang dan pemotongan laci kasir.</p>
             </div>
             <AppSwitch v-model="form.enable_expenses" :disabled="!canExpenses" />
-          </div>
-
-          <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-            <div>
-              <div class="text-xs font-semibold text-slate-800 flex items-center gap-2">
-                <span>Sistem Poin Member &amp; Reward</span>
-                <AppBadge v-if="!canPoints" variant="slate" size="sm">Tidak termasuk di paket</AppBadge>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-0.5">Pelanggan mendapatkan poin otomatis dari transaksi lunas untuk ditukar reward.</p>
-            </div>
-            <AppSwitch v-model="form.enable_point_system" :disabled="!canPoints" />
           </div>
         </div>
 

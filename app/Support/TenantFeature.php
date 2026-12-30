@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 class TenantFeature
 {
     private const FEATURE_MAP = [
-        'points' => ['key' => 'enable_point_system', 'default' => false],
         'expenses' => ['key' => 'enable_expenses', 'default' => true],
         'whatsapp_auto' => ['key' => 'enable_whatsapp_gateway', 'default' => false],
     ];
@@ -76,7 +75,6 @@ class TenantFeature
     public static function all(): array
     {
         return [
-            'points' => self::isEnabled('points'),
             'expenses' => self::isEnabled('expenses'),
             'whatsapp_auto' => self::isEnabled('whatsapp_auto'),
         ];

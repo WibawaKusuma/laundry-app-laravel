@@ -93,7 +93,6 @@ class BenefitCalculatorService
             'promo_unit' => null,
             'promo_label' => $promoLabel,
             'item_allocations' => $itemAllocations,
-            'can_earn_points' => false,
         ];
     }
 

@@ -77,7 +77,7 @@ const getWaLink = (phone) => {
             <Users class="w-5 h-5 text-indigo-600" />
             <span>Master Pelanggan</span>
           </h1>
-          <p class="text-xs text-slate-500 mt-0.5 font-normal">Kelola direktori kontak pelanggan, saldo poin loyalty, dan tier kemitraan</p>
+          <p class="text-xs text-slate-500 mt-0.5 font-normal">Kelola direktori kontak pelanggan dan tier kemitraan</p>
         </div>
         <button 
           @click="openAddModal"

@@ -25,7 +25,6 @@ class PlanRegistry
 
     public const ALL_FEATURES = [
         'expenses' => 'Modul Pengeluaran',
-        'points' => 'Poin Member & Reward',
         'whatsapp_auto' => 'WhatsApp Gateway Otomatis',
     ];
 
@@ -55,7 +54,7 @@ class PlanRegistry
             'max_branches' => 9999,
             'max_users' => 9999,
             'allowed_modules' => ['pos', 'orders', 'customers', 'packages', 'shifts', 'expenses', 'reports', 'branches', 'staff', 'settings'],
-            'allowed_features' => ['expenses', 'points', 'whatsapp_auto'],
+            'allowed_features' => ['expenses', 'whatsapp_auto'],
         ],
     ];
 

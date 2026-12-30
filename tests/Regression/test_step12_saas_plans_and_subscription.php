@@ -9,7 +9,6 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\ActivityLogger;
-use App\Services\PointLedgerService;
 use App\Support\PlanRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +28,7 @@ function assertStep12(string $label, bool $condition, int &$passed, int &$failed
     }
 }
 
-echo "=== STEP 12: DYNAMIC PLANS, SUBSCRIPTION LOCK, POINTS LEDGER & AUDIT ===\n";
+echo "=== STEP 12: DYNAMIC PLANS, SUBSCRIPTION LOCK & AUDIT ===\n";
 
 $tenant = Tenant::findOrFail('islaundry');
 $origExpires = $tenant->subscription_expires_at;
@@ -44,7 +43,7 @@ try {
     assertStep12('Central plans table seeds starter/bisnis/enterprise', Plan::count() >= 3, $passed, $failed);
     assertStep12('Starter plan max_users = 3, max_branches = 1', $starter['max_users'] === 3 && $starter['max_branches'] === 1, $passed, $failed);
     assertStep12('Bisnis plan includes reports & expenses', in_array('reports', $bisnis['allowed_modules'], true) && in_array('expenses', $bisnis['allowed_modules'], true), $passed, $failed);
-    assertStep12('Enterprise plan allows points feature', in_array('points', $enterprise['allowed_features'], true), $passed, $failed);
+    assertStep12('Enterprise plan excludes retired points feature', !in_array('points', $enterprise['allowed_features'], true), $passed, $failed);
 
     // 2. Subscription Status (Expiring Soon <= 14 days & Expired Lock)
     $tenant->subscription_expires_at = now()->addDays(10);
@@ -76,19 +75,11 @@ try {
     $activeRes = $mw->handle($posReq, fn () => response('OK', 200));
     assertStep12('Active subscription allows POS request (HTTP 200)', $activeRes->getStatusCode() === 200, $passed, $failed);
 
-    // 3. PointLedgerService double-entry invariant
+    // 3. Retired member points schema check
+    assertStep12('Member points column and log table are removed', !\Illuminate\Support\Facades\Schema::hasColumn('customers', 'poin_member') && !\Illuminate\Support\Facades\Schema::hasTable('poin_member_log'), $passed, $failed);
+
     $customer = DB::table('customers')->first();
     $branchId = (int) $customer->branch_id;
-    $origPts = (int) ($customer->poin_member ?? 0);
-    $ledger = new PointLedgerService();
-    $afterEarn = $ledger->earn($branchId, (int) $customer->id, null, 25, $owner->id, 'Test earn step 12');
-    $afterRedeem = $ledger->redeem($branchId, (int) $customer->id, null, 10, $owner->id, 'Test redeem step 12');
-    $dbPts = (int) DB::table('customers')->where('id', $customer->id)->value('poin_member');
-    assertStep12('PointLedgerService earn(+25) & redeem(-10) syncs customers.poin_member', $afterEarn === ($origPts + 25) && $afterRedeem === ($origPts + 15) && $dbPts === ($origPts + 15), $passed, $failed);
-
-    // Cleanup test point logs & restore customer points
-    DB::table('poin_member_log')->where('customer_id', $customer->id)->whereIn('description', ['Test earn step 12', 'Test redeem step 12'])->delete();
-    DB::table('customers')->where('id', $customer->id)->update(['poin_member' => $origPts]);
 
     // 4. ActivityLogger writes to activity_logs
     ActivityLogger::log('test.step12', 'Verifikasi audit log step 12', 'System', null, $branchId, $owner->id);

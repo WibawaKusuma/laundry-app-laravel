@@ -241,7 +241,6 @@ class ImportLegacyDataCommand extends Command
             $phone = $this->cleanVal($r[3]) ?: '0';
             $active = (bool)($this->cleanVal($r[4]) ?? '1');
             $type = $this->cleanVal($r[5]) ?: 'umum';
-            $points = (int)($this->cleanVal($r[6] ?? '0'));
 
             DB::table('customers')->updateOrInsert(
                 ['id' => $id],
